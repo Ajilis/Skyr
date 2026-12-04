@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "source": "Subset of Yogurt's catalog/catalog.json at commit d72d90fa4ba75573581201e95e543ed1907bcae4: the models that fit a phone. Same files, same pinned URLs, same SHA-256. sizeGB is for display; bytes, when given, is exact.",
+  "models": [
+    {
+      "id": "parakeet-tdt-0.6b-v3-q8_0",
+      "role": "asr",
+      "name": "Parakeet TDT 0.6B v3",
+      "license": "CC-BY-4.0",
+      "attribution": "Parakeet TDT 0.6B v3 by NVIDIA (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), licensed under CC BY 4.0. GGML q8_0 conversion from ggml-org/parakeet-GGUF.",
+      "url": "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q8_0.bin",
+      "sha256": "4d64e9e96c2792186d072fde0034df0ad670cf680a2f53069052ead827fd600e",
+      "bytes": 668757119,
+      "languages": [
+        "bg",
+        "hr",
+        "cs",
+        "da",
+        "nl",
+        "en",
+        "et",
+        "fi",
+        "fr",
+        "de",
+        "el",
+        "hu",
+        "it",
+        "lv",
+        "lt",
+        "mt",
+        "pl",
+        "pt",
+        "ro",
+        "sk",
+        "sl",
+        "es",
+        "sv",
+        "ru",
+        "uk"
+      ],
+      "sizeGB": 0.67
+    },
+    {
+      "id": "whisper-small-q5_1",
+      "role": "asr",
+      "name": "Whisper small",
+      "license": "MIT",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin",
+      "sha256": "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
+      "bytes": 190085487,
+      "sizeGB": 0.19
+    },
+    {
+      "id": "whisper-base-q5_1",
+      "role": "asr",
+      "name": "Whisper base",
+      "license": "MIT",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin",
+      "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+      "bytes": 59707625,
+      "sizeGB": 0.06
+    },
+    {
+      "id": "gemma-4-e4b",
+      "role": "notes",
+      "name": "Gemma 4 E4B",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf",
+      "sha256": "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
+      "contextMax": 131072,
+      "agentScore": 7,
+      "chatScore": 7,
+      "sizeGB": 5.15
+    },
+    {
+      "id": "gemma-4-e2b",
+      "role": "notes",
+      "name": "Gemma 4 E2B",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B_q4_0-it.gguf",
+      "sha256": "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
+      "contextMax": 131072,
+      "agentScore": 5,
+      "chatScore": 5,
+      "sizeGB": 3.35
+    },
+    {
+      "id": "qwen3-1.7b",
+      "role": "notes",
+      "name": "Qwen3 1.7B",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q8_0.gguf",
+      "sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a",
+      "contextMax": 32768,
+      "agentScore": 2,
+      "chatScore": 3,
+      "sizeGB": 1.83
+    },
+    {
+      "id": "embeddinggemma-300m-q8_0",
+      "role": "embedding",
+      "name": "EmbeddingGemma 300M",
+      "license": "Gemma",
+      "url": "https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF/resolve/0f741b5a6585bd53aeb15cd1372c56f2a0f65e12/embeddinggemma-300M-Q8_0.gguf",
+      "sha256": "b5ce9d77a3fc4b3b39ccb5643c36777911cc4eb46a66962eadfa3f5f60490d63",
+      "bytes": 333590944,
+      "sizeGB": 0.33
+    }
+  ]
+}

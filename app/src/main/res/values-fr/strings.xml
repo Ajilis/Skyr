@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_note">Nouvelle note</string>
+    <string name="untitled">Sans titre</string>
+    <string name="empty_title">Aucune réunion pour l\'instant</string>
+    <string name="empty_body">Touchez « Nouvelle note » avant une réunion. L\'audio, les transcriptions et les notes restent sur ce téléphone.</string>
+    <string name="fake_engines">Version d\'aperçu : transcriptions et notes sont factices en attendant les modèles locaux.</string>
+    <string name="back">Retour</string>
+    <string name="share">Partager</string>
+    <string name="my_notes">Mes notes</string>
+    <string name="notes">Notes</string>
+    <string name="transcript">Transcription</string>
+    <string name="record">Démarrer l\'enregistrement</string>
+    <string name="resume">Reprendre l\'enregistrement</string>
+    <string name="stop">Arrêter</string>
+    <string name="recording_in_progress">Enregistrement · %1$s</string>
+    <string name="recording_elsewhere">Une autre réunion est en cours d\'enregistrement.</string>
+    <string name="recording_silenced">Android coupe le micro pour Skyr : un appel ou une autre appli l\'utilise.</string>
+    <string name="consent_reminder">Prévenez les participants que vous enregistrez.</string>
+    <string name="mic_denied">Skyr a besoin du micro pour enregistrer.</string>
+    <string name="recording_channel">Enregistrement</string>
+    <string name="recording_notification_title">Skyr enregistre</string>
+    <string name="recording_notification_text">L\'audio reste sur ce téléphone.</string>
+    <string name="state_draft">Pas encore enregistrée</string>
+    <string name="state_recording">En cours d\'enregistrement</string>
+    <string name="state_stopped">En attente</string>
+    <string name="state_transcribing">Transcription…</string>
+    <string name="state_writing_notes">Rédaction des notes…</string>
+    <string name="state_ready">Prête</string>
+    <string name="state_failed">Un problème est survenu</string>
+    <string name="retry">Réessayer</string>
+    <string name="rewrite_notes">Réécrire les notes</string>
+</resources>

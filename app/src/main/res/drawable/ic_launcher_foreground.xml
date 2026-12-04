@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A microphone in the 66dp safe zone of a 108dp adaptive icon. Placeholder until the project has its own mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M46,30h16a8,8 0,0 1,8 8v18a8,8 0,0 1,-8 8h-16a8,8 0,0 1,-8 -8v-18a8,8 0,0 1,8 -8z" />
+    <path
+        android:pathData="M32,52a22,22 0,0 0,44 0"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,74v8M44,82h20"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+</vector>

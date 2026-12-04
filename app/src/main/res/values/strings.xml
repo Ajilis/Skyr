@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Skyr</string>
+    <string name="new_note">New note</string>
+    <string name="untitled">Untitled</string>
+    <string name="empty_title">No meetings yet</string>
+    <string name="empty_body">Tap New note before a meeting. Audio, transcripts and notes stay on this phone.</string>
+    <string name="fake_engines">Preview build: transcripts and notes are stand-ins until the on-device models are in.</string>
+    <string name="back">Back</string>
+    <string name="share">Share</string>
+    <string name="my_notes">My notes</string>
+    <string name="notes">Notes</string>
+    <string name="transcript">Transcript</string>
+    <string name="record">Start recording</string>
+    <string name="resume">Resume recording</string>
+    <string name="stop">Stop</string>
+    <string name="recording_in_progress">Recording · %1$s</string>
+    <string name="recording_elsewhere">Another meeting is being recorded.</string>
+    <string name="recording_silenced">Android is giving Skyr silence: a call or another app has the microphone.</string>
+    <string name="consent_reminder">Let everyone know you are recording.</string>
+    <string name="mic_denied">Skyr needs the microphone to record.</string>
+    <string name="recording_channel">Recording</string>
+    <string name="recording_notification_title">Skyr is recording</string>
+    <string name="recording_notification_text">The audio stays on this phone.</string>
+    <string name="state_draft">Not recorded</string>
+    <string name="state_recording">Recording</string>
+    <string name="state_stopped">Waiting</string>
+    <string name="state_transcribing">Transcribing…</string>
+    <string name="state_writing_notes">Writing notes…</string>
+    <string name="state_ready">Ready</string>
+    <string name="state_failed">Something went wrong</string>
+    <string name="retry">Try again</string>
+    <string name="rewrite_notes">Write the notes again</string>
+</resources>

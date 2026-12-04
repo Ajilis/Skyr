@@ -1,0 +1,47 @@
+package io.github.ajilis.skyr.core.engine
+
+import io.github.ajilis.skyr.core.model.Segment
+import java.io.File
+
+/**
+ * The three on-device engines, as the rest of the app sees them. Each has a stand-in in [FakeEngines] so the app runs
+ * end to end before the native engines exist (Yogurt does the same with its fake.ts files), and tests use them too.
+ *
+ *  - [Transcriber]: whisper.cpp through the NDK, running Parakeet TDT 0.6B v3 or Whisper (milestone M2)
+ *  - [Llm]: llama.cpp through the NDK, running Gemma 4 E2B / E4B or Qwen3 1.7B (milestone M3)
+ *  - [Embedder]: llama.cpp with EmbeddingGemma 300M, for Ask (milestone M4)
+ */
+interface Transcriber {
+    /**
+     * The lines of a 16 kHz mono 16-bit WAV file, in order. [language] is an ISO 639-1 code, or null to detect it.
+     * [onProgress] gets 0..1 as the file is read.
+     */
+    suspend fun transcribe(wav: File, language: String?, onProgress: (Float) -> Unit = {}): List<Segment>
+}
+
+/** Mirrors the `Llm` type of Yogurt's notes/enhance.ts, so the ported notes code reads the same. */
+interface Llm {
+    /** tokens the loaded model can read at once */
+    val contextSize: Int
+
+    /** tokens in each text, by the loaded model's own tokenizer */
+    suspend fun count(texts: List<String>): List<Int>
+
+    /** one answer; [onToken] gets the text as it is written */
+    suspend fun chat(prompt: String, onToken: (String) -> Unit = {}, options: ChatOptions = ChatOptions()): String
+}
+
+data class ChatOptions(
+    /** a part of a long meeting, not shown */
+    val summary: Boolean = false,
+    val maxTokens: Int? = null,
+    /** an earlier prompt and its answer, in that order, that this one follows on from */
+    val before: List<String> = emptyList(),
+    /** colder sampling for an answer that must come out the same each time */
+    val temperature: Float? = null,
+)
+
+interface Embedder {
+    val dimensions: Int
+    suspend fun embed(texts: List<String>): List<FloatArray>
+}

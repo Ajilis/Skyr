@@ -1,0 +1,53 @@
+# Notices
+
+## Yogurt
+
+Skyr ports the features and philosophy of [Yogurt](https://github.com/FrigadeHQ/yogurt) to Android. The prompts, text
+handling and model catalog in these files are translated from Yogurt's TypeScript, at commit
+`d72d90fa4ba75573581201e95e543ed1907bcae4`:
+
+| Skyr | Yogurt |
+| --- | --- |
+| `core/.../notes/NotesPrompts.kt`, `NotesText.kt`, `NotesWriter.kt` | `app/src/main/notes/enhance.ts` |
+| `core/.../ask/AskPrompt.kt` | `app/src/main/library/prompt.ts`, `library/chunks.ts`, `askAbout.ts` |
+| `core/.../audio/WavWriter.kt` (`isCanonical`) | `app/src/main/companion/phoneImport.ts` (`phoneWavOk`) |
+| `core/src/main/resources/catalog.json` | `catalog/catalog.json` |
+
+Skyr is not affiliated with Frigade, and does not use the Yogurt name or brand.
+
+Yogurt's license:
+
+```
+MIT License
+
+Copyright (c) 2026 Frigade
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Models
+
+Skyr ships no model. On first use it downloads, after asking, the files listed in `core/src/main/resources/catalog.json`,
+each under its own license. The app must show these in an About screen (milestone M5):
+
+- Parakeet TDT 0.6B v3 by NVIDIA, CC BY 4.0 — https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+- Whisper (OpenAI), MIT, GGML conversions by the whisper.cpp project
+- Gemma 4 E2B / E4B (Google), Apache 2.0
+- Qwen3 1.7B (Alibaba Qwen), Apache 2.0
+- EmbeddingGemma 300M (Google), Gemma Terms of Use

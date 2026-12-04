@@ -1,0 +1,76 @@
+package io.github.ajilis.skyr.core.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * One meeting, stored as `meeting.json` in its own folder (see MeetingStore). The file is meant to stay readable by a
+ * person: plain names, lowercase states, no ids for anything that has a name.
+ */
+@Serializable
+data class Meeting(
+    val id: String,
+    val title: String = "",
+    val titleSource: TitleSource = TitleSource.GENERIC,
+    val createdAt: Long,
+    val startedAt: Long? = null,
+    val endedAt: Long? = null,
+    val state: MeetingState = MeetingState.DRAFT,
+    val source: Source = Source.RECORDING,
+    /** ISO 639-1 code of the spoken language, or null for Auto (the language is heard, not guessed from settings) */
+    val language: String? = null,
+    val folderId: String? = null,
+    val attendees: List<Person> = emptyList(),
+    val trashedAt: Long? = null,
+    /** what went wrong last time, shown to the person; null when nothing did */
+    val error: String? = null,
+) {
+    val durationMs: Long? get() = if (startedAt != null && endedAt != null) endedAt - startedAt else null
+}
+
+@Serializable
+data class Person(val name: String, val email: String? = null)
+
+/** Who wrote the title: a typed one is never replaced by the model, a generic or model-written one can be. */
+@Serializable
+enum class TitleSource {
+    @SerialName("generic") GENERIC,
+    @SerialName("auto") AUTO,
+    @SerialName("user") USER,
+}
+
+@Serializable
+enum class MeetingState {
+    @SerialName("draft") DRAFT,
+    @SerialName("recording") RECORDING,
+    @SerialName("stopped") STOPPED,
+    @SerialName("transcribing") TRANSCRIBING,
+    @SerialName("writing-notes") WRITING_NOTES,
+    @SerialName("ready") READY,
+    @SerialName("failed") FAILED,
+}
+
+@Serializable
+enum class Source {
+    @SerialName("recording") RECORDING,
+    @SerialName("audio-file") AUDIO_FILE,
+}
+
+/**
+ * One line of the transcript. A phone hears the room on one microphone, so a line has no "You" or "Them" track like
+ * Yogurt's desktop: [speaker] is null until voices are told apart ("Speaker 1", "Speaker 2"…), or a name the person typed.
+ */
+@Serializable
+data class Segment(
+    val startMs: Long,
+    val endMs: Long,
+    val text: String,
+    val speaker: String? = null,
+)
+
+/** The person's own notes (typed before or during the meeting) and the notes the model wrote from them and the transcript. */
+@Serializable
+data class Notes(
+    val mine: String = "",
+    val enhanced: String? = null,
+)
