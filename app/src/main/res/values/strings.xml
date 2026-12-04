@@ -31,4 +31,12 @@
     <string name="state_failed">Something went wrong</string>
     <string name="retry">Try again</string>
     <string name="rewrite_notes">Write the notes again</string>
+    <string name="import_file">Import</string>
+    <string name="importing">Importing the file… %1$d %%</string>
+    <string name="import_failed">Couldn\'t import this file: %1$s</string>
+    <string name="close">Close</string>
+    <string name="long_silence">No sound for 5 minutes. Has the meeting ended?</string>
+    <string name="keep_going">Keep recording</string>
+    <string name="tile_record">Record a meeting</string>
+    <string name="tile_stop">Stop recording</string>
 </resources>

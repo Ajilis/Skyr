@@ -15,6 +15,8 @@ sealed interface RecorderStatus {
         val level: Float = 0f,
         /** Android is handing Skyr silence: a call or a privileged app holds the microphone */
         val silenced: Boolean = false,
+        /** the room has been quiet for minutes: the meeting may be over, so the app asks */
+        val longSilence: Boolean = false,
         val durationMs: Long = 0,
     ) : RecorderStatus
 

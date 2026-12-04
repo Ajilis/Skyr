@@ -1,5 +1,7 @@
 package io.github.ajilis.skyr.ui
 
+import android.net.Uri
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.ajilis.skyr.AppGraph
@@ -9,6 +11,7 @@ import io.github.ajilis.skyr.core.model.Meeting
 import io.github.ajilis.skyr.core.model.Notes
 import io.github.ajilis.skyr.core.model.Segment
 import io.github.ajilis.skyr.core.model.TitleSource
+import io.github.ajilis.skyr.recording.RecordingService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +33,10 @@ class MeetingsViewModel(private val graph: AppGraph) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val usingFakeEngines = graph.usingFakeEngines
+    val imports = graph.imports
+
+    fun importAudio(uri: Uri) = graph.importAudio(uri)
+    fun dismissImportError() = graph.dismissImportError()
 
     fun newMeeting(onCreated: (String) -> Unit) {
         viewModelScope.launch {
@@ -72,6 +79,9 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     }
 
     fun typed(text: String) { typing.value = text }
+
+    /** "Keep recording" after the long-silence question */
+    fun keepRecording(context: Context) = RecordingService.keepGoing(context)
 
     fun rename(title: String) {
         viewModelScope.launch(Dispatchers.IO) {

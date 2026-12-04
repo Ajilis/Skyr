@@ -30,4 +30,12 @@
     <string name="state_failed">Un problème est survenu</string>
     <string name="retry">Réessayer</string>
     <string name="rewrite_notes">Réécrire les notes</string>
+    <string name="import_file">Importer</string>
+    <string name="importing">Import du fichier… %1$d %%</string>
+    <string name="import_failed">Impossible d\'importer ce fichier : %1$s</string>
+    <string name="close">Fermer</string>
+    <string name="long_silence">Aucun son depuis 5 minutes. La réunion est-elle finie ?</string>
+    <string name="keep_going">Continuer</string>
+    <string name="tile_record">Enregistrer une réunion</string>
+    <string name="tile_stop">Arrêter l\'enregistrement</string>
 </resources>

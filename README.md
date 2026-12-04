@@ -6,8 +6,8 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : squelette (jalon M0).** L'enregistrement fonctionne ; la transcription et les notes passent par des moteurs
-> factices, clairement signalés dans l'appli, en attendant whisper.cpp (M2) et llama.cpp (M3).
+> **État : jalon M1 en cours.** L'enregistrement et l'import de fichiers fonctionnent ; la transcription et les notes
+> passent par des moteurs factices, clairement signalés dans l'appli, en attendant whisper.cpp (M2) et llama.cpp (M3).
 
 ## Principes
 
@@ -27,6 +27,11 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
 - Réparation d'un enregistrement interrompu par un plantage, reprise du traitement au redémarrage.
 - Chaîne complète enregistrement → transcription → notes → titre, avec les moteurs factices.
 - Partage de la réunion en Markdown par la feuille de partage Android.
+- Import d'un fichier audio (MP3, M4A, WAV…) par le bouton « Importer » ou par « Partager » depuis une autre appli :
+  décodage par Android, conversion en mono et rééchantillonnage à 16 kHz sur le téléphone.
+- Tuile Réglages rapides : un geste ouvre une nouvelle note qui enregistre ; un second arrête l'enregistrement.
+- Après 5 minutes sans son, l'appli et la notification proposent d'arrêter (sans jamais arrêter seules).
+- Notes affichées en Markdown (titres, puces, gras).
 - Dans `:core`, testé sur JVM : prompts de notes et d'Ask portés de Yogurt, découpage des longues réunions, nettoyage
   des réponses du modèle, catalogue et téléchargement vérifié des modèles, stockage en fichiers.
 
@@ -42,8 +47,8 @@ audio importés. Détails dans le document de cadrage.
 core/   Kotlin pur (JVM), testé sans Android
   model/        Meeting, Segment, Notes
   store/        MeetingStore : un dossier par réunion
-  audio/        WavWriter : WAV canonique, ajout, réparation
-  notes/        prompts, découpage et nettoyage portés de Yogurt ; NotesWriter
+  audio/        WavWriter (WAV canonique, ajout, réparation), Resampler, SilenceDetector
+  notes/        prompts, découpage et nettoyage portés de Yogurt ; NotesWriter ; Markdown
   ask/          prompt d'Ask et découpage en extraits (jalon M4)
   catalog/      catalogue de modèles, choix selon la RAM, téléchargement vérifié
   engine/       interfaces Transcriber / Llm / Embedder + moteurs factices
@@ -51,7 +56,9 @@ core/   Kotlin pur (JVM), testé sans Android
   export/       export Markdown
 app/    l'appli Android
   recording/    RecordingService (premier plan, micro) et son état
-  ui/           écrans Compose : liste des réunions, réunion
+  importing/    AudioImporter : fichier audio → audio.wav 16 kHz
+  tile/         tuile Réglages rapides
+  ui/           écrans Compose : liste des réunions, réunion, rendu Markdown
 ```
 
 ## Construire

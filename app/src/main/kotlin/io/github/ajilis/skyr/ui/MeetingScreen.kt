@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,7 +50,13 @@ import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MeetingScreen(vm: MeetingViewModel, onBack: () -> Unit) {
+fun MeetingScreen(
+    vm: MeetingViewModel,
+    onBack: () -> Unit,
+    /** opened from the Quick Settings tile: start recording at once (asking for the microphone if needed) */
+    autoRecord: Boolean = false,
+    onAutoRecordHandled: () -> Unit = {},
+) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val recorder by vm.recorder.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -61,6 +68,12 @@ fun MeetingScreen(vm: MeetingViewModel, onBack: () -> Unit) {
     val askForMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         micDenied = granted[Manifest.permission.RECORD_AUDIO] != true
         if (!micDenied) RecordingService.start(context, vm.id)
+    }
+    LaunchedEffect(autoRecord) {
+        if (autoRecord) {
+            onAutoRecordHandled()
+            askForMic.launch(permissions())
+        }
     }
     val labels = ExportLabels(
         untitled = stringResource(R.string.untitled),
@@ -98,7 +111,11 @@ fun MeetingScreen(vm: MeetingViewModel, onBack: () -> Unit) {
                             Text(stringResource(R.string.recording_in_progress, clock(rec.durationMs)), style = MaterialTheme.typography.titleMedium)
                             LinearProgressIndicator(progress = { rec.level }, modifier = Modifier.fillMaxWidth())
                             if (rec.silenced) Text(stringResource(R.string.recording_silenced), color = MaterialTheme.colorScheme.error)
-                            Button(onClick = { RecordingService.stop(context) }) { Text(stringResource(R.string.stop)) }
+                            if (rec.longSilence) Text(stringResource(R.string.long_silence), style = MaterialTheme.typography.bodyMedium)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { RecordingService.stop(context) }) { Text(stringResource(R.string.stop)) }
+                                if (rec.longSilence) OutlinedButton(onClick = { vm.keepRecording(context) }) { Text(stringResource(R.string.keep_going)) }
+                            }
                         }
                         rec is RecorderStatus.Recording -> Text(stringResource(R.string.recording_elsewhere))
                         else -> {
@@ -127,8 +144,7 @@ fun MeetingScreen(vm: MeetingViewModel, onBack: () -> Unit) {
 
             ui.notes.enhanced?.let { notes ->
                 Section(stringResource(R.string.notes)) {
-                    // TODO(M3): render the Markdown (headings, bullets, bold) instead of showing it as text
-                    SelectionContainer { Text(notes) }
+                    SelectionContainer { MarkdownText(notes) }
                     if (meeting.state == MeetingState.READY) {
                         OutlinedButton(onClick = vm::process) { Text(stringResource(R.string.rewrite_notes)) }
                     }
