@@ -175,6 +175,7 @@ private fun ModelCard(
                     TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
                 }
                 status is DownloadStatus.Running -> {
+                    if (status.retrying) Text(stringResource(R.string.download_retrying), style = MaterialTheme.typography.bodySmall)
                     val total = status.total
                     if (total != null && total > 0) {
                         LinearProgressIndicator(progress = { status.done.toFloat() / total }, modifier = Modifier.fillMaxWidth())

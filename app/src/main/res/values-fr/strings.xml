@@ -68,8 +68,11 @@
     <string name="error_model_missing">Le modèle de reconnaissance vocale n\'est pas encore sur ce téléphone.</string>
     <string name="transcribing_percent">Transcription… %1$d %%</string>
     <string name="retranscribe">Transcrire à nouveau</string>
-    <string name="processing_channel">Transcription</string>
+    <string name="processing_channel">Transcriptions, imports et téléchargements</string>
     <string name="processing_title">Skyr transcrit</string>
     <string name="processing_percent">%1$d %% effectués. L\'audio reste sur ce téléphone.</string>
     <string name="processing_many">%1$d réunions</string>
+    <string name="download_retrying">Connexion perdue. Nouvel essai dans un instant…</string>
+    <string name="work_import_title">Skyr importe un fichier</string>
+    <string name="work_download_title">Skyr télécharge un modèle</string>
 </resources>

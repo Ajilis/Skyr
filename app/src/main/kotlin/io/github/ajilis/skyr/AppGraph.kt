@@ -3,6 +3,7 @@ package io.github.ajilis.skyr
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.util.Log
 import io.github.ajilis.skyr.core.catalog.Catalog
 import io.github.ajilis.skyr.core.catalog.ModelDownloader
 import io.github.ajilis.skyr.core.catalog.ModelEntry
@@ -24,12 +25,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.IOException
 
 /** Where an audio file import stands, for the meetings screen. */
 sealed interface ImportStatus {
@@ -40,8 +45,15 @@ sealed interface ImportStatus {
 
 /** Where a model download stands. */
 sealed interface DownloadStatus {
-    data class Running(val done: Long, val total: Long?) : DownloadStatus
+    /** [retrying]: the network dropped, the download waits a little and resumes where it stopped */
+    data class Running(val done: Long, val total: Long?, val retrying: Boolean = false) : DownloadStatus
     data class Failed(val reason: String) : DownloadStatus
+}
+
+/** What the app is doing that must go on with the screen locked: ProcessingService keeps the app alive meanwhile. */
+data class Busy(val work: Map<String, Float>, val importing: ImportStatus, val downloads: Map<String, DownloadStatus>) {
+    val running: List<DownloadStatus.Running> get() = downloads.values.filterIsInstance<DownloadStatus.Running>()
+    val any: Boolean get() = work.isNotEmpty() || importing is ImportStatus.Running || running.isNotEmpty()
 }
 
 /** Why a download didn't start: the person decides what to do about it. */
@@ -89,6 +101,10 @@ class AppGraph(context: Context) {
     /** ids of the models on the phone, checked against their SHA-256 when they were downloaded */
     val installed: StateFlow<Set<String>> = _installed.asStateFlow()
 
+    /** transcriptions, the import and the downloads under way, together */
+    val busy: Flow<Busy> = combine(work, imports, downloads) { w, i, d -> Busy(w, i, d) }
+    fun busyNow() = Busy(work.value, imports.value, downloads.value)
+
     /** the speech model meetings in this language need */
     fun speechModel(language: String? = settings.language.value): ModelEntry = ModelPicker.speechModel(catalog, language)
 
@@ -124,11 +140,14 @@ class AppGraph(context: Context) {
     fun importAudio(uri: Uri) {
         if (_imports.value is ImportStatus.Running) return
         _imports.value = ImportStatus.Running(0f)
+        // started while the person is in the app: Android allows it then, and it lets the import go on screen locked
+        ProcessingService.keepAlive(app)
         scope.launch {
             try {
                 val meeting = importer.import(uri) { _imports.value = ImportStatus.Running(it) }
-                _imports.value = ImportStatus.Idle
+                // the transcription is queued before the import ends, so the app is never left without a reason to live
                 process(meeting.id)
+                _imports.value = ImportStatus.Idle
             } catch (e: CancellationException) {
                 _imports.value = ImportStatus.Idle
                 throw e
@@ -144,7 +163,8 @@ class AppGraph(context: Context) {
 
     /**
      * Downloads a model the person asked for, unless the network or the storage says no (returned, nothing started).
-     * The download resumes where it stopped if the app is closed meanwhile.
+     * It goes on with the screen locked (ProcessingService), resumes by itself after a network cut, and resumes where
+     * it stopped when asked again after the app was closed.
      */
     fun download(model: ModelEntry): DownloadRefusal? {
         if (_downloads.value[model.id] is DownloadStatus.Running || models.isReady(model)) return null
@@ -154,23 +174,38 @@ class AppGraph(context: Context) {
         val needed = (model.bytes ?: (model.sizeGB * 1e9).toLong()) + SPACE_MARGIN
         if (app.filesDir.usableSpace < needed) return DownloadRefusal.NO_SPACE
         _downloads.update { it + (model.id to DownloadStatus.Running(0, model.bytes)) }
+        ProcessingService.keepAlive(app)
         scope.launch {
             try {
                 var shown = -1L
-                models.download(model) { done, total ->
-                    // a few hundred updates for the whole file, not one per 64 KB read
-                    val step = done / PROGRESS_STEP
-                    if (step != shown) {
-                        shown = step
-                        _downloads.update { it + (model.id to DownloadStatus.Running(done, total)) }
+                var lastDone = 0L
+                for (attempt in 0..RETRY_DELAYS_S.size) {
+                    try {
+                        models.download(model) { done, total ->
+                            lastDone = done
+                            // a few hundred updates for the whole file, not one per 64 KB read
+                            val step = done / PROGRESS_STEP
+                            if (step != shown) {
+                                shown = step
+                                _downloads.update { it + (model.id to DownloadStatus.Running(done, total)) }
+                            }
+                        }
+                        break
+                    } catch (e: IOException) {
+                        // the network dropped (Wi-Fi lost, a server hiccup): wait, then resume from the .part file
+                        if (attempt == RETRY_DELAYS_S.size) throw e
+                        Log.w(TAG, "download of ${model.id} cut, try ${attempt + 2} soon", e)
+                        _downloads.update { it + (model.id to DownloadStatus.Running(lastDone, model.bytes, retrying = true)) }
+                        shown = -1L
+                        delay(RETRY_DELAYS_S[attempt] * 1000L)
                     }
                 }
                 _installed.update { it + model.id }
-                _downloads.update { it - model.id }
-                // the meetings that were waiting for this model
+                // the meetings that were waiting for this model, queued before the download leaves the busy list
                 store.list()
                     .filter { it.state == MeetingState.FAILED && it.error == MissingModelException.MISSING_MODEL + model.id }
                     .forEach { process(it.id) }
+                _downloads.update { it - model.id }
             } catch (e: CancellationException) {
                 _downloads.update { it - model.id }
                 throw e
@@ -197,5 +232,8 @@ class AppGraph(context: Context) {
         /** room left on the phone after a download */
         const val SPACE_MARGIN = 500L * 1024 * 1024
         const val PROGRESS_STEP = 2L * 1024 * 1024
+        /** waits before each new try after a network cut: about four minutes in all */
+        val RETRY_DELAYS_S = longArrayOf(5, 15, 30, 60, 120)
+        const val TAG = "Skyr"
     }
 }

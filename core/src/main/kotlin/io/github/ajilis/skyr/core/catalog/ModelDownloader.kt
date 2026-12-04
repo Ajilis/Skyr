@@ -6,6 +6,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.security.MessageDigest
@@ -30,22 +31,61 @@ class ModelDownloader(private val dir: File) {
         return file.isFile && marker.isFile && marker.length() <= 128 && marker.readText() == model.sha256
     }
 
-    /** Downloads [model] unless it is already there. [onProgress] gets bytes so far and the total when known. */
+    /**
+     * Downloads [model] unless it is already there. [onProgress] gets bytes so far and the total when known.
+     *
+     * A network cut ends in an [IOException], with what came so far kept in the `.part` file: calling again resumes
+     * there. Anything else (a file that isn't the one in the catalog, a page that doesn't exist) is an
+     * [IllegalStateException], and calling again won't help.
+     */
     suspend fun download(model: ModelEntry, onProgress: (Long, Long?) -> Unit = { _, _ -> }): File = withContext(Dispatchers.IO) {
         val target = fileFor(model)
         if (isReady(model)) return@withContext target
         dir.mkdirs()
         val part = File(dir, model.fileName + ".part")
+        if (model.bytes != null && part.length() > model.bytes) part.delete()
+        // whole already: cut off between the last byte and the check
+        if (model.bytes == null || part.length() < model.bytes) fetch(model, part, onProgress)
+        val size = part.length()
+        // the connection ended early without an error: what came is kept, the next try resumes after it
+        if (model.bytes != null && size < model.bytes) throw IOException("download of ${model.id} stopped at $size of ${model.bytes} bytes")
+        if (model.bytes != null && size != model.bytes) {
+            part.delete()
+            error("download of ${model.id} has $size bytes, expected ${model.bytes}")
+        }
+        val hash = sha256(part)
+        if (!hash.equals(model.sha256, ignoreCase = true)) {
+            part.delete()
+            error("download of ${model.id} doesn't match its SHA-256")
+        }
+        if (target.exists()) target.delete()
+        check(part.renameTo(target)) { "could not move ${part.name} into place" }
+        File(dir, model.fileName + ".ok").writeText(model.sha256)
+        target
+    }
+
+    private suspend fun fetch(model: ModelEntry, part: File, onProgress: (Long, Long?) -> Unit) {
         val connection = URI(model.url).toURL().openConnection()
         val already = if (part.exists()) part.length() else 0L
-        if (already > 0 && connection is HttpURLConnection) connection.setRequestProperty("Range", "bytes=$already-")
+        if (connection is HttpURLConnection) {
+            if (already > 0) connection.setRequestProperty("Range", "bytes=$already-")
+            // a fresh connection for each try: one the network dropped while the phone slept is never reused
+            connection.setRequestProperty("Connection", "close")
+        }
         connection.connectTimeout = 30_000
         connection.readTimeout = 60_000
         connection.connect()
-        val resumed = connection is HttpURLConnection && connection.responseCode == HttpURLConnection.HTTP_PARTIAL
-        if (connection is HttpURLConnection && connection.responseCode !in 200..299) {
-            error("download failed: HTTP ${connection.responseCode} for ${model.id}")
+        val code = (connection as? HttpURLConnection)?.responseCode ?: 200
+        when {
+            code == 416 -> {
+                // the server no longer agrees with what is in the .part file: start over
+                part.delete()
+                throw IOException("download of ${model.id} must start over (HTTP 416)")
+            }
+            code == 408 || code == 429 || code >= 500 -> throw IOException("download failed: HTTP $code for ${model.id}")
+            code !in 200..299 -> error("download failed: HTTP $code for ${model.id}")
         }
+        val resumed = code == HttpURLConnection.HTTP_PARTIAL
         val start = if (resumed) already else 0L
         val total = model.bytes ?: connection.contentLengthLong.takeIf { it > 0 }?.plus(start)
         var done = start
@@ -62,20 +102,6 @@ class ModelDownloader(private val dir: File) {
                 }
             }
         }
-        val size = part.length()
-        if (model.bytes != null && size != model.bytes) {
-            part.delete()
-            error("download of ${model.id} has $size bytes, expected ${model.bytes}")
-        }
-        val hash = sha256(part)
-        if (!hash.equals(model.sha256, ignoreCase = true)) {
-            part.delete()
-            error("download of ${model.id} doesn't match its SHA-256")
-        }
-        if (target.exists()) target.delete()
-        check(part.renameTo(target)) { "could not move ${part.name} into place" }
-        File(dir, model.fileName + ".ok").writeText(model.sha256)
-        target
     }
 
     /** Removes a model and its marker; the marker goes first, so a half-removed model is never taken for a whole one. */

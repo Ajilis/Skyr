@@ -28,7 +28,9 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
 - Réparation d'un enregistrement interrompu par un plantage, reprise du traitement au redémarrage.
 - Transcription sur le téléphone avec whisper.cpp : Parakeet TDT 0.6B v3 pour 25 langues européennes (et le mode
   automatique), Whisper small pour les autres. L'audio est lu par tranches de 30 s coupées dans les silences ; les
-  passages muets sont sautés. Un service de premier plan garde la transcription en vie appli fermée, écran éteint.
+  passages muets sont sautés.
+- Un service de premier plan garde en vie transcriptions, imports et téléchargements appli fermée, écran verrouillé.
+  Un téléchargement coupé par le réseau reprend seul là où il s'était arrêté.
 - Écran Réglages : langue des réunions, téléchargement des modèles de transcription (après accord, Wi-Fi seulement par
   défaut, vérification d'espace libre et du SHA-256), suppression. Les réunions qui attendaient un modèle repartent
   seules une fois celui-ci téléchargé.

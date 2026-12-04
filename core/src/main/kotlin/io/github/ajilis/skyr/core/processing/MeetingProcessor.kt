@@ -4,6 +4,7 @@ import io.github.ajilis.skyr.core.audio.WavWriter
 import io.github.ajilis.skyr.core.engine.Llm
 import io.github.ajilis.skyr.core.engine.Transcriber
 import io.github.ajilis.skyr.core.model.MeetingState
+import io.github.ajilis.skyr.core.model.Source
 import io.github.ajilis.skyr.core.model.TitleSource
 import io.github.ajilis.skyr.core.notes.EnhanceInput
 import io.github.ajilis.skyr.core.notes.NotesWriter
@@ -60,7 +61,8 @@ class MeetingProcessor(
 
     /**
      * After the app was killed: a recording left open is closed and its file repaired (the audio up to the last header
-     * flush is kept), and the ids of meetings whose processing was cut short are returned to run again.
+     * flush is kept), and the ids of meetings whose processing was cut short are returned to run again. A file import
+     * cut short is removed: Android took back the right to read the file with the app, so it has to be picked again.
      */
     fun recoverInterrupted(now: Long = System.currentTimeMillis()): List<String> {
         val again = mutableListOf<String>()
@@ -73,6 +75,8 @@ class MeetingProcessor(
                     if (m.trashedAt == null) again += m.id
                 }
                 MeetingState.STOPPED, MeetingState.TRANSCRIBING, MeetingState.WRITING_NOTES -> if (m.trashedAt == null) again += m.id
+                // an import is a draft only until its file is decoded (AudioImporter)
+                MeetingState.DRAFT -> if (m.source == Source.AUDIO_FILE) store.deleteForever(m.id)
                 else -> Unit
             }
         }

@@ -69,8 +69,11 @@
     <string name="error_model_missing">The speech model isn\'t on this phone yet.</string>
     <string name="transcribing_percent">Transcribing… %1$d %%</string>
     <string name="retranscribe">Transcribe again</string>
-    <string name="processing_channel">Transcription</string>
+    <string name="processing_channel">Transcriptions, imports and downloads</string>
     <string name="processing_title">Skyr is transcribing</string>
     <string name="processing_percent">%1$d %% done. The audio stays on this phone.</string>
     <string name="processing_many">%1$d meetings</string>
+    <string name="download_retrying">Connection lost. Trying again in a moment…</string>
+    <string name="work_import_title">Skyr is importing a file</string>
+    <string name="work_download_title">Skyr is downloading a model</string>
 </resources>

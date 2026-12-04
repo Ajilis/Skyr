@@ -7,6 +7,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.util.Log
 import io.github.ajilis.skyr.core.audio.Resampler
 import io.github.ajilis.skyr.core.audio.WavWriter
 import io.github.ajilis.skyr.core.audio.toMono
@@ -14,6 +15,7 @@ import io.github.ajilis.skyr.core.model.Meeting
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.Source
 import io.github.ajilis.skyr.core.store.MeetingStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -35,14 +37,36 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
         val meeting = store.create(title = title, source = Source.AUDIO_FILE)
         try {
             val audio = store.audioFile(meeting.id)
-            decode(uri, audio, onProgress)
+            decodeWithRetries(uri, audio, onProgress)
             val durationMs = WavWriter.durationMs(audio)
-            check(durationMs > 0) { "the file holds no audio" }
+            if (durationMs <= 0) throw NotAudioException("the file holds no audio")
             val now = System.currentTimeMillis()
             store.update(meeting.id) { it.copy(state = MeetingState.STOPPED, startedAt = now - durationMs, endedAt = now) }
         } catch (e: Throwable) {
             store.deleteForever(meeting.id)
             throw e
+        }
+    }
+
+    /**
+     * Android may take a decoder back from an app it no longer shows (MediaCodec's "reclaimed" error), or stop it while
+     * the app was frozen: the file is then decoded again from the start, a few times, before giving up.
+     */
+    private suspend fun decodeWithRetries(uri: Uri, target: File, onProgress: (Float) -> Unit) {
+        var attempt = 1
+        while (true) {
+            try {
+                return decode(uri, target, onProgress)
+            } catch (e: CancellationException) {
+                // an IllegalStateException too, but a stop asked for, not a decoder taken back
+                throw e
+            } catch (e: IllegalStateException) {
+                // MediaCodec.CodecException is one; a file that isn't audio is a NotAudioException, not retried
+                if (attempt == DECODE_TRIES) throw e
+                Log.w(TAG, "decoder stopped (try $attempt), decoding again", e)
+                attempt++
+                onProgress(0f)
+            }
         }
     }
 
@@ -58,7 +82,7 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
             extractor.setDataSource(context, uri, null)
             val track = (0 until extractor.trackCount).firstOrNull {
                 extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-            } ?: error("no audio track in this file")
+            } ?: throw NotAudioException("no audio track in this file")
             extractor.selectTrack(track)
             val input = extractor.getTrackFormat(track)
             val durationUs = if (input.containsKey(MediaFormat.KEY_DURATION)) input.getLong(MediaFormat.KEY_DURATION) else 0L
@@ -147,5 +171,10 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
 
     private companion object {
         const val TIMEOUT_US = 10_000L
+        const val DECODE_TRIES = 3
+        const val TAG = "SkyrImport"
     }
 }
+
+/** the file can't be turned into audio: trying again won't help */
+class NotAudioException(message: String) : Exception(message)

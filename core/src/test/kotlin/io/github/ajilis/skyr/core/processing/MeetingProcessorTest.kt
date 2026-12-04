@@ -6,10 +6,12 @@ import io.github.ajilis.skyr.core.engine.FakeEngines.FakeLlm
 import io.github.ajilis.skyr.core.engine.FakeEngines.FakeTranscriber
 import io.github.ajilis.skyr.core.engine.Llm
 import io.github.ajilis.skyr.core.model.MeetingState
+import io.github.ajilis.skyr.core.model.Source
 import io.github.ajilis.skyr.core.model.TitleSource
 import io.github.ajilis.skyr.core.store.MeetingStore
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
@@ -73,5 +75,17 @@ class MeetingProcessorTest {
         val after = store.get(m.id)!!
         assertEquals(MeetingState.STOPPED, after.state)
         assertEquals(11_000L, after.endedAt)
+    }
+
+    @Test fun `after a crash, an import cut short is removed and a draft note is kept`() {
+        val import = store.create(title = "Dictaphone 13", source = Source.AUDIO_FILE)
+        store.audioFile(import.id).writeBytes(WavWriter.header(0) + ByteArray(3_200))
+        val draft = store.create()
+
+        val again = MeetingProcessor(store, FakeTranscriber(), FakeLlm()).recoverInterrupted()
+
+        assertTrue(again.isEmpty())
+        assertNull(store.get(import.id))
+        assertEquals(MeetingState.DRAFT, store.get(draft.id)!!.state)
     }
 }

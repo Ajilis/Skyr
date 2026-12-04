@@ -55,4 +55,19 @@ class CatalogTest {
         assertFalse(downloader.isReady(bad))
         assertFalse(File(dir, source.name + ".part").exists())
     }
+
+    @Test fun `a download cut short resumes, and a whole one left unchecked is only checked`() = runTest {
+        val source = Files.createTempFile("model", ".bin").toFile().apply { writeText("weights") }
+        val dir = Files.createTempDirectory("models").toFile()
+        val downloader = ModelDownloader(dir)
+        val model = ModelEntry(
+            id = "test", role = Role.NOTES, name = "Test", license = "MIT", url = source.toURI().toURL().toString(),
+            sha256 = ModelDownloader.sha256(source), sizeGB = 0.0, bytes = source.length(),
+        )
+        // the whole file arrived, then the app was killed before the check: no second download
+        File(dir, source.name + ".part").writeText("weights")
+        source.delete()
+        assertEquals("weights", downloader.download(model).readText())
+        assertTrue(downloader.isReady(model))
+    }
 }
