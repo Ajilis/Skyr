@@ -50,6 +50,7 @@ import io.github.ajilis.skyr.recording.RecorderStatus
 import io.github.ajilis.skyr.recording.RecordingService
 import io.github.ajilis.skyr.speech.LocalTranscriber
 import java.text.DateFormat
+import java.text.NumberFormat
 import java.util.Date
 import kotlin.math.roundToInt
 
@@ -164,6 +165,15 @@ fun MeetingScreen(
             val done = meeting.state == MeetingState.READY || meeting.state == MeetingState.FAILED
             if (ui.transcript.isNotEmpty() || (done && ui.hasAudio)) {
                 Section(stringResource(R.string.transcript)) {
+                    meeting.transcription?.takeIf { it.tookMs > 0 && it.audioMs > 0 }?.let { run ->
+                        val speed = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(run.audioMs.toDouble() / run.tookMs)
+                        val text = stringResource(R.string.transcribed_in, spoken(run.audioMs), spoken(run.tookMs), speed)
+                        Text(
+                            run.model?.let { "$text · $it" } ?: text,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     SelectionContainer {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ui.transcript.forEach { s ->
@@ -218,6 +228,19 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         content()
+    }
+}
+
+/** "1 h 02 min", "6 min 12 s", "45 s" */
+private fun spoken(ms: Long): String {
+    val total = (ms + 500) / 1000
+    val h = total / 3600
+    val m = total % 3600 / 60
+    val s = total % 60
+    return when {
+        h > 0 -> "$h h ${"%02d".format(m)} min"
+        m > 0 -> "$m min ${"%02d".format(s)} s"
+        else -> "$s s"
     }
 }
 

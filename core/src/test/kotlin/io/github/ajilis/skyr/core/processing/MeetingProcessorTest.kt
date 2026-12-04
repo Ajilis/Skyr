@@ -8,6 +8,7 @@ import io.github.ajilis.skyr.core.engine.Llm
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.Source
 import io.github.ajilis.skyr.core.model.TitleSource
+import io.github.ajilis.skyr.core.model.TranscriptionRun
 import io.github.ajilis.skyr.core.store.MeetingStore
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -36,7 +37,8 @@ class MeetingProcessorTest {
     @Test fun `a stopped recording ends with a transcript, notes and the model's title`() = runTest {
         val id = stoppedMeeting()
 
-        MeetingProcessor(store, FakeTranscriber(), TitlingLlm()).process(id)
+        var now = 0L
+        MeetingProcessor(store, FakeTranscriber(), TitlingLlm(), clock = { now.also { now += 750 } }).process(id)
 
         val after = store.get(id)!!
         assertEquals(MeetingState.READY, after.state)
@@ -44,6 +46,8 @@ class MeetingProcessorTest {
         assertEquals("Budget 2027", after.title)
         assertEquals(1, store.transcript(id).size)
         assertTrue(store.notes(id).enhanced!!.startsWith("## Notes factices"))
+        // 2 s of audio, timed by the clock above; the stand-in names no model
+        assertEquals(TranscriptionRun(audioMs = 2_000, tookMs = 750, model = null), after.transcription)
     }
 
     @Test fun `a title the person typed is kept`() = runTest {

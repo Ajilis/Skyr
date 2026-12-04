@@ -75,4 +75,5 @@
     <string name="download_retrying">Connexion perdue. Nouvel essai dans un instant…</string>
     <string name="work_import_title">Skyr importe un fichier</string>
     <string name="work_download_title">Skyr télécharge un modèle</string>
+    <string name="transcribed_in">%1$s d\'audio transcrites en %2$s, soit %3$s× le temps réel</string>
 </resources>

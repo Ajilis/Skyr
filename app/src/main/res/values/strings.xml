@@ -76,4 +76,5 @@
     <string name="download_retrying">Connection lost. Trying again in a moment…</string>
     <string name="work_import_title">Skyr is importing a file</string>
     <string name="work_download_title">Skyr is downloading a model</string>
+    <string name="transcribed_in">%1$s of audio transcribed in %2$s, %3$s× real time</string>
 </resources>

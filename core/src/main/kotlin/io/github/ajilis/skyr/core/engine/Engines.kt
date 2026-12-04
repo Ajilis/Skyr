@@ -17,6 +17,9 @@ interface Transcriber {
      * [onProgress] gets 0..1 as the file is read.
      */
     suspend fun transcribe(wav: File, language: String?, onProgress: (Float) -> Unit = {}): List<Segment>
+
+    /** the name of the model [transcribe] uses for [language], for the record; null for a stand-in */
+    fun modelName(language: String?): String? = null
 }
 
 /** Mirrors the `Llm` type of Yogurt's notes/enhance.ts, so the ported notes code reads the same. */

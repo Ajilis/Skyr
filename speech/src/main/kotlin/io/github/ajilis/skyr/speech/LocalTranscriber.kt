@@ -67,6 +67,8 @@ class LocalTranscriber(
             }
         }
 
+    override fun modelName(language: String?) = ModelPicker.speechModel(catalog, language ?: defaultLanguage()).name
+
     private fun engineFor(model: ModelEntry, language: String?): SpeechEngine {
         val path = models.fileFor(model).absolutePath
         return if (model.id.startsWith("parakeet")) ParakeetEngine(path, threads) else WhisperEngine(path, language, threads)

@@ -5,6 +5,7 @@ import io.github.ajilis.skyr.core.engine.Llm
 import io.github.ajilis.skyr.core.engine.Transcriber
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.Source
+import io.github.ajilis.skyr.core.model.TranscriptionRun
 import io.github.ajilis.skyr.core.model.TitleSource
 import io.github.ajilis.skyr.core.notes.EnhanceInput
 import io.github.ajilis.skyr.core.notes.NotesWriter
@@ -19,6 +20,8 @@ class MeetingProcessor(
     private val store: MeetingStore,
     private val transcriber: Transcriber,
     private val llm: Llm,
+    /** milliseconds from any fixed point, to time the transcription */
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
     /** [onProgress]: how far the transcription is, 0..1 (the notes report their words through [onToken]) */
     suspend fun process(id: String, onToken: (String) -> Unit = {}, onProgress: (Float) -> Unit = {}) {
@@ -28,8 +31,12 @@ class MeetingProcessor(
             // transcribed again when the audio changed since (a stopped or resumed recording) or the last run was cut short
             if (segments.isEmpty() || meeting.state == MeetingState.STOPPED || meeting.state == MeetingState.TRANSCRIBING) {
                 store.setState(id, MeetingState.TRANSCRIBING)
-                segments = transcriber.transcribe(store.audioFile(id), meeting.language, onProgress)
+                val audio = store.audioFile(id)
+                val started = clock()
+                segments = transcriber.transcribe(audio, meeting.language, onProgress)
+                val run = TranscriptionRun(WavWriter.durationMs(audio), clock() - started, transcriber.modelName(meeting.language))
                 store.setTranscript(id, segments)
+                store.update(id) { it.copy(transcription = run) }
             }
             val mine = store.notes(id).mine
             if (segments.isEmpty() && mine.isBlank()) {
