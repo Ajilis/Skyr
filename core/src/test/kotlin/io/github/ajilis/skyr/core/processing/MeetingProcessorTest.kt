@@ -1,8 +1,10 @@
 package io.github.ajilis.skyr.core.processing
 
 import io.github.ajilis.skyr.core.audio.WavWriter
+import io.github.ajilis.skyr.core.engine.ChatOptions
 import io.github.ajilis.skyr.core.engine.FakeEngines.FakeLlm
 import io.github.ajilis.skyr.core.engine.FakeEngines.FakeTranscriber
+import io.github.ajilis.skyr.core.engine.Llm
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.TitleSource
 import io.github.ajilis.skyr.core.store.MeetingStore
@@ -14,32 +16,50 @@ import java.nio.file.Files
 
 class MeetingProcessorTest {
     private val store = MeetingStore(Files.createTempDirectory("skyr-proc").toFile())
-    private val processor = MeetingProcessor(store, FakeTranscriber(), FakeLlm())
 
-    @Test fun `a stopped recording ends with a transcript, notes and a title`() = runTest {
-        val m = store.create()
+    /** the stand-in, except that it gives every meeting a title, as a real model would */
+    private class TitlingLlm(private val fake: FakeLlm = FakeLlm()) : Llm by fake {
+        override suspend fun chat(prompt: String, onToken: (String) -> Unit, options: ChatOptions): String =
+            if (prompt.startsWith("Now give this meeting a title")) "Budget 2027" else fake.chat(prompt, onToken, options)
+    }
+
+    private fun stoppedMeeting(title: String = "", source: TitleSource = TitleSource.GENERIC): String {
+        val m = store.create(title = title)
+        store.update(m.id) { it.copy(titleSource = source) }
         WavWriter(store.audioFile(m.id)).use { it.write(ShortArray(32_000)) }
         store.setState(m.id, MeetingState.STOPPED)
+        return m.id
+    }
 
-        processor.process(m.id)
+    @Test fun `a stopped recording ends with a transcript, notes and the model's title`() = runTest {
+        val id = stoppedMeeting()
 
-        val after = store.get(m.id)!!
+        MeetingProcessor(store, FakeTranscriber(), TitlingLlm()).process(id)
+
+        val after = store.get(id)!!
         assertEquals(MeetingState.READY, after.state)
         assertEquals(TitleSource.AUTO, after.titleSource)
-        assertEquals("Réunion enregistrée avec Skyr", after.title)
-        assertEquals(1, store.transcript(m.id).size)
-        assertTrue(store.notes(m.id).enhanced!!.startsWith("## Notes factices"))
+        assertEquals("Budget 2027", after.title)
+        assertEquals(1, store.transcript(id).size)
+        assertTrue(store.notes(id).enhanced!!.startsWith("## Notes factices"))
     }
 
     @Test fun `a title the person typed is kept`() = runTest {
-        val m = store.create()
-        store.update(m.id) { it.copy(title = "Mon titre", titleSource = TitleSource.USER) }
-        WavWriter(store.audioFile(m.id)).use { it.write(ShortArray(16_000)) }
-        store.setState(m.id, MeetingState.STOPPED)
+        val id = stoppedMeeting(title = "Mon titre", source = TitleSource.USER)
 
-        processor.process(m.id)
+        MeetingProcessor(store, FakeTranscriber(), TitlingLlm()).process(id)
 
-        assertEquals("Mon titre", store.get(m.id)!!.title)
+        assertEquals("Mon titre", store.get(id)!!.title)
+    }
+
+    @Test fun `the stand-in engines leave an imported file's name as the title`() = runTest {
+        val id = stoppedMeeting(title = "Dictaphone 12")
+
+        MeetingProcessor(store, FakeTranscriber(), FakeLlm()).process(id)
+
+        val after = store.get(id)!!
+        assertEquals("Dictaphone 12", after.title)
+        assertEquals(TitleSource.GENERIC, after.titleSource)
     }
 
     @Test fun `after a crash, an open recording is repaired and queued again`() {
@@ -47,7 +67,7 @@ class MeetingProcessorTest {
         store.audioFile(m.id).writeBytes(WavWriter.header(0) + ByteArray(32_000))
         store.update(m.id) { it.copy(state = MeetingState.RECORDING, startedAt = 10_000) }
 
-        val again = processor.recoverInterrupted()
+        val again = MeetingProcessor(store, FakeTranscriber(), FakeLlm()).recoverInterrupted()
 
         assertEquals(listOf(m.id), again)
         val after = store.get(m.id)!!

@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ajilis.skyr.R
 import io.github.ajilis.skyr.core.export.ExportLabels
 import io.github.ajilis.skyr.core.model.MeetingState
+import io.github.ajilis.skyr.core.model.Source
 import io.github.ajilis.skyr.core.transcript.clock
 import io.github.ajilis.skyr.recording.RecorderStatus
 import io.github.ajilis.skyr.recording.RecordingService
@@ -118,6 +119,8 @@ fun MeetingScreen(
                             }
                         }
                         rec is RecorderStatus.Recording -> Text(stringResource(R.string.recording_elsewhere))
+                        // an imported file is the meeting's whole audio: recording onto the end of it makes no sense
+                        meeting.source == Source.AUDIO_FILE -> Text(stringResource(R.string.imported_file), style = MaterialTheme.typography.bodyMedium)
                         else -> {
                             Text(stringResource(R.string.consent_reminder), style = MaterialTheme.typography.bodySmall)
                             if (rec is RecorderStatus.Failed && rec.meetingId == vm.id) {

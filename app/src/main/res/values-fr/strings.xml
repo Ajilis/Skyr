@@ -38,4 +38,5 @@
     <string name="keep_going">Continuer</string>
     <string name="tile_record">Enregistrer une réunion</string>
     <string name="tile_stop">Arrêter l\'enregistrement</string>
+    <string name="imported_file">Importée depuis un fichier audio.</string>
 </resources>

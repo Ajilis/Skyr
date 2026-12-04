@@ -34,7 +34,8 @@ object FakeEngines {
         override suspend fun chat(prompt: String, onToken: (String) -> Unit, options: ChatOptions): String {
             prompts += prompt to options
             val answer = when {
-                prompt.startsWith("Now give this meeting a title") -> "Réunion enregistrée avec Skyr"
+                // no title: the stand-in knows nothing of the meeting, so a file's name (or "Untitled") stays as it is
+                prompt.startsWith("Now give this meeting a title") -> "NONE"
                 prompt.startsWith("Now write only the \"## Next steps\"") -> "NONE"
                 options.summary -> "### Partie résumée\n- Résumé factice d'une partie de la réunion."
                 else -> listOf(

@@ -39,4 +39,5 @@
     <string name="keep_going">Keep recording</string>
     <string name="tile_record">Record a meeting</string>
     <string name="tile_stop">Stop recording</string>
+    <string name="imported_file">Imported from an audio file.</string>
 </resources>

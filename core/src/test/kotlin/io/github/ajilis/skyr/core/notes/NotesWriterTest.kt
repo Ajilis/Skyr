@@ -4,6 +4,7 @@ import io.github.ajilis.skyr.core.engine.FakeEngines.FakeLlm
 import io.github.ajilis.skyr.core.model.Segment
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,7 +27,9 @@ class NotesWriterTest {
         // "NONE" is not a next-steps list, so nothing is added
         assertTrue(result.markdown.startsWith("## Notes factices"))
         assertTrue(!result.markdown.contains("NONE"))
-        assertEquals("Réunion enregistrée avec Skyr", result.title)
+        // the title is asked for last; the stand-in answers NONE, which means no title
+        assertTrue(llm.prompts[2].first.startsWith("Now give this meeting a title"))
+        assertNull(result.title)
     }
 
     @Test fun `a meeting too long for the model is summarised part by part first`() = runTest {
