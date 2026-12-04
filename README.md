@@ -6,8 +6,9 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : jalon M1 en cours.** L'enregistrement et l'import de fichiers fonctionnent ; la transcription et les notes
-> passent par des moteurs factices, clairement signalés dans l'appli, en attendant whisper.cpp (M2) et llama.cpp (M3).
+> **État : jalon M2 en cours.** L'enregistrement, l'import de fichiers et la transcription sur le téléphone
+> (whisper.cpp : Parakeet et Whisper) fonctionnent ; les notes passent encore par un moteur factice, signalé dans
+> l'appli, en attendant llama.cpp (M3).
 
 ## Principes
 
@@ -25,7 +26,13 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   un enregistrement, arrêter depuis l'appli ou la notification.
 - Alerte quand Android coupe le micro (appel en cours) au lieu d'enregistrer du silence.
 - Réparation d'un enregistrement interrompu par un plantage, reprise du traitement au redémarrage.
-- Chaîne complète enregistrement → transcription → notes → titre, avec les moteurs factices.
+- Transcription sur le téléphone avec whisper.cpp : Parakeet TDT 0.6B v3 pour 25 langues européennes (et le mode
+  automatique), Whisper small pour les autres. L'audio est lu par tranches de 30 s coupées dans les silences ; les
+  passages muets sont sautés. Un service de premier plan garde la transcription en vie appli fermée, écran éteint.
+- Écran Réglages : langue des réunions, téléchargement des modèles de transcription (après accord, Wi-Fi seulement par
+  défaut, vérification d'espace libre et du SHA-256), suppression. Les réunions qui attendaient un modèle repartent
+  seules une fois celui-ci téléchargé.
+- Chaîne complète enregistrement → transcription → notes → titre ; les notes viennent encore d'un moteur factice.
 - Partage de la réunion en Markdown par la feuille de partage Android.
 - Import d'un fichier audio (MP3, M4A, WAV…) par le bouton « Importer » ou par « Partager » depuis une autre appli :
   décodage par Android, conversion en mono et rééchantillonnage à 16 kHz sur le téléphone.
@@ -51,26 +58,33 @@ core/   Kotlin pur (JVM), testé sans Android
   notes/        prompts, découpage et nettoyage portés de Yogurt ; NotesWriter ; Markdown
   ask/          prompt d'Ask et découpage en extraits (jalon M4)
   catalog/      catalogue de modèles, choix selon la RAM, téléchargement vérifié
+  transcript/   découpage de l'audio en tranches, assemblage des sous-mots de Parakeet en lignes
   engine/       interfaces Transcriber / Llm / Embedder + moteurs factices
   processing/   MeetingProcessor : transcription puis notes, reprise après plantage
   export/       export Markdown
+speech/ whisper.cpp par le NDK (arm64-v8a) : pont JNI (src/main/cpp), LocalTranscriber
 app/    l'appli Android
   recording/    RecordingService (premier plan, micro) et son état
+  processing/   ProcessingService : garde la transcription en vie en arrière-plan
   importing/    AudioImporter : fichier audio → audio.wav 16 kHz
   tile/         tuile Réglages rapides
-  ui/           écrans Compose : liste des réunions, réunion, rendu Markdown
+  ui/           écrans Compose : liste des réunions, réunion, réglages et modèles, rendu Markdown
 ```
 
 ## Construire
 
-Prérequis : Android Studio récent (AGP 9.5, Gradle 9.6), JDK 17 ou plus.
+Prérequis : Android Studio récent (AGP 9.5, Gradle 9.6), JDK 17 ou plus ; le NDK et CMake sont installés par Gradle.
+whisper.cpp est un sous-module git :
 
 ```sh
+git clone --recurse-submodules https://github.com/Ajilis/Skyr   # ou, dans un clone existant :
+git submodule update --init
 ./gradlew :core:test          # tests de la logique, sans téléphone
 ./gradlew :app:assembleDebug  # APK de debug
 ```
 
-Ou ouvrir le dossier dans Android Studio et lancer la configuration `app`. Android 12 (API 31) minimum.
+Ou ouvrir le dossier dans Android Studio et lancer la configuration `app`. Android 12 (API 31) minimum ; la
+transcription demande un processeur ARM 64 bits (pas d'émulateur x86).
 
 ## Feuille de route
 

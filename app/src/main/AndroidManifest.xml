@@ -6,8 +6,15 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- transcribing an hour of audio with the app in the background (processing/ProcessingService.kt):
+         dataSync up to Android 14, mediaProcessing from Android 15; the wake lock keeps it going with the screen off -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- only for downloading models (core/catalog/ModelDownloader.kt): nothing about a meeting is ever sent -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- to download on Wi-Fi only (a network that isn't metered) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!--
         allowBackup="false" and the extraction rules keep meetings out of Android's cloud backup, which would upload
@@ -43,6 +50,11 @@
             android:name=".recording.RecordingService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <service
+            android:name=".processing.ProcessingService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|mediaProcessing" />
 
         <!-- Quick Settings tile: opens a new note that starts recording, or stops the recording in progress -->
         <service

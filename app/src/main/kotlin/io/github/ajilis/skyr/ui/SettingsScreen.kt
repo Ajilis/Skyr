@@ -1,0 +1,220 @@
+package io.github.ajilis.skyr.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ajilis.skyr.DownloadRefusal
+import io.github.ajilis.skyr.DownloadStatus
+import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.core.catalog.ModelEntry
+import java.text.NumberFormat
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
+    val language by vm.language.collectAsStateWithLifecycle()
+    val wifiOnly by vm.wifiOnly.collectAsStateWithLifecycle()
+    val downloads by vm.downloads.collectAsStateWithLifecycle()
+    val installed by vm.installed.collectAsStateWithLifecycle()
+    var pickingLanguage by rememberSaveable { mutableStateOf(false) }
+    /** model ids waiting for the person to confirm a download or a deletion */
+    var confirmDownload by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmDelete by rememberSaveable { mutableStateOf<String?>(null) }
+    var refusals by remember { mutableStateOf(mapOf<String, DownloadRefusal>()) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings)) },
+                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(stringResource(R.string.meeting_language), style = MaterialTheme.typography.titleMedium)
+            ListItem(
+                headlineContent = { Text(languageName(language)) },
+                supportingContent = { Text(stringResource(R.string.language_help)) },
+                modifier = Modifier.clickable { pickingLanguage = true },
+            )
+
+            Text(stringResource(R.string.speech_models), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.models_help), style = MaterialTheme.typography.bodyMedium)
+            if (!vm.speechAvailable) Text(stringResource(R.string.speech_unavailable), color = MaterialTheme.colorScheme.error)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.wifi_only), modifier = Modifier.weight(1f))
+                Switch(checked = wifiOnly, onCheckedChange = vm::setWifiOnly)
+            }
+            val needed = vm.neededModel(language)
+            vm.speechModels.forEach { model ->
+                ModelCard(
+                    model = model,
+                    about = if (model.languages.isNotEmpty()) R.string.model_parakeet_about else R.string.model_whisper_about,
+                    needed = model.id == needed.id,
+                    installed = model.id in installed,
+                    status = downloads[model.id],
+                    refusal = refusals[model.id],
+                    onDownload = { confirmDownload = model.id },
+                    onDelete = { confirmDelete = model.id },
+                )
+            }
+
+            if (vm.notesAreStandIn) {
+                Text(stringResource(R.string.notes_stand_in), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+
+    if (pickingLanguage) {
+        AlertDialog(
+            onDismissRequest = { pickingLanguage = false },
+            title = { Text(stringResource(R.string.meeting_language)) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(listOf<String?>(null) + vm.languages) { code ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { vm.setLanguage(code); pickingLanguage = false }.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = code == language, onClick = { vm.setLanguage(code); pickingLanguage = false })
+                            Text(languageName(code))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { pickingLanguage = false }) { Text(stringResource(R.string.close)) } },
+        )
+    }
+
+    confirmDownload?.let { vm.model(it) }?.let { model ->
+        AlertDialog(
+            onDismissRequest = { confirmDownload = null },
+            title = { Text(stringResource(R.string.download_confirm_title, model.name)) },
+            text = { Text(stringResource(R.string.download_confirm_body, gigabytes(model))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDownload = null
+                    val refusal = vm.download(model)
+                    refusals = if (refusal == null) refusals - model.id else refusals + (model.id to refusal)
+                }) { Text(stringResource(R.string.download)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDownload = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
+    confirmDelete?.let { vm.model(it) }?.let { model ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text(stringResource(R.string.delete_confirm_title, model.name)) },
+            text = { Text(stringResource(R.string.delete_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = null; vm.delete(model) }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun ModelCard(
+    model: ModelEntry,
+    @StringRes about: Int,
+    needed: Boolean,
+    installed: Boolean,
+    status: DownloadStatus?,
+    refusal: DownloadRefusal?,
+    onDownload: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("${model.name} · ${stringResource(R.string.model_size, gigabytes(model))}", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(about), style = MaterialTheme.typography.bodyMedium)
+            if (needed) Text(stringResource(R.string.model_needed), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            when {
+                installed -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.model_installed), modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
+                }
+                status is DownloadStatus.Running -> {
+                    val total = status.total
+                    if (total != null && total > 0) {
+                        LinearProgressIndicator(progress = { status.done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+                        Text(stringResource(R.string.downloading, (status.done / MB).toInt(), (total / MB).toInt()), style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                }
+                else -> {
+                    if (status is DownloadStatus.Failed) {
+                        Text(stringResource(R.string.download_failed, status.reason), color = MaterialTheme.colorScheme.error)
+                    }
+                    refusal?.let { Text(stringResource(refusalText(it)), color = MaterialTheme.colorScheme.error) }
+                    Button(onClick = onDownload) { Text(stringResource(if (status is DownloadStatus.Failed) R.string.retry else R.string.download)) }
+                }
+            }
+        }
+    }
+}
+
+@StringRes
+private fun refusalText(refusal: DownloadRefusal) = when (refusal) {
+    DownloadRefusal.OFFLINE -> R.string.refusal_offline
+    DownloadRefusal.METERED -> R.string.refusal_metered
+    DownloadRefusal.NO_SPACE -> R.string.refusal_no_space
+}
+
+/** "0,67" in French, "0.67" in English */
+fun gigabytes(model: ModelEntry): String {
+    val format = NumberFormat.getNumberInstance(Locale.getDefault())
+    format.maximumFractionDigits = 2
+    return format.format(model.bytes?.let { it / 1e9 } ?: model.sizeGB)
+}
+
+/** "Français" for "fr", in the phone's language; "Automatic" for null */
+@Composable
+fun languageName(code: String?): String {
+    if (code == null) return stringResource(R.string.language_auto)
+    val here = Locale.getDefault()
+    return Locale.forLanguageTag(code).getDisplayLanguage(here).replaceFirstChar { it.titlecase(here) }
+}
+
+private const val MB = 1_000_000L

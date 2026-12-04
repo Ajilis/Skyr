@@ -23,6 +23,7 @@ dependencyResolutionManagement {
 rootProject.name = "Skyr"
 
 // :core  — pure Kotlin (JVM): data model, file store, prompts ported from Yogurt, engine interfaces. Tested without Android.
+// :speech — whisper.cpp (Whisper and Parakeet) through the NDK, from the submodule in third_party/ (milestone M2).
 // :app   — the Android app: recording service, Compose UI, wiring.
-// Native engines (whisper.cpp, llama.cpp) arrive as their own modules in milestones M2 and M3.
-include(":core", ":app")
+// The notes engine (llama.cpp) arrives as its own module in milestone M3.
+include(":core", ":speech", ":app")

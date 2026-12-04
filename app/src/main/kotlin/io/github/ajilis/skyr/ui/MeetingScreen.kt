@@ -34,20 +34,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.core.engine.MissingModelException
 import io.github.ajilis.skyr.core.export.ExportLabels
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.Source
 import io.github.ajilis.skyr.core.transcript.clock
 import io.github.ajilis.skyr.recording.RecorderStatus
 import io.github.ajilis.skyr.recording.RecordingService
+import io.github.ajilis.skyr.speech.LocalTranscriber
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,8 +61,11 @@ fun MeetingScreen(
     /** opened from the Quick Settings tile: start recording at once (asking for the microphone if needed) */
     autoRecord: Boolean = false,
     onAutoRecordHandled: () -> Unit = {},
+    /** opens the settings, where the speech model is downloaded */
+    onSettings: () -> Unit = {},
 ) {
     val ui by vm.state.collectAsStateWithLifecycle()
+    val progress by vm.progress.collectAsStateWithLifecycle()
     val recorder by vm.recorder.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val meeting = ui.meeting
@@ -143,7 +150,7 @@ fun MeetingScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
             )
 
-            Progress(meeting.state, meeting.error, onRetry = vm::process)
+            Progress(meeting.state, progress, meeting.error, onRetry = vm::process, onSettings = onSettings)
 
             ui.notes.enhanced?.let { notes ->
                 Section(stringResource(R.string.notes)) {
@@ -154,7 +161,8 @@ fun MeetingScreen(
                 }
             }
 
-            if (ui.transcript.isNotEmpty()) {
+            val done = meeting.state == MeetingState.READY || meeting.state == MeetingState.FAILED
+            if (ui.transcript.isNotEmpty() || (done && ui.hasAudio)) {
                 Section(stringResource(R.string.transcript)) {
                     SelectionContainer {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -164,6 +172,8 @@ fun MeetingScreen(
                             }
                         }
                     }
+                    // another language, another model, or the stand-in transcripts of earlier preview builds
+                    if (done && ui.hasAudio) OutlinedButton(onClick = vm::retranscribe) { Text(stringResource(R.string.retranscribe)) }
                 }
             }
         }
@@ -171,15 +181,33 @@ fun MeetingScreen(
 }
 
 @Composable
-private fun Progress(state: MeetingState, error: String?, onRetry: () -> Unit) {
+private fun Progress(state: MeetingState, progress: Float?, error: String?, onRetry: () -> Unit, onSettings: () -> Unit) {
     when (state) {
-        MeetingState.TRANSCRIBING, MeetingState.WRITING_NOTES -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MeetingState.TRANSCRIBING -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (progress != null) {
+                Text(stringResource(R.string.transcribing_percent, (progress * 100).roundToInt()))
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            } else {
+                Text(stringResource(stateLabel(state)))
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
+        MeetingState.WRITING_NOTES -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(stateLabel(state)))
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
-        MeetingState.FAILED -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(error ?: stringResource(R.string.state_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        MeetingState.FAILED -> {
+            val missingModel = error?.startsWith(MissingModelException.MISSING_MODEL) == true
+            val text = when {
+                missingModel -> stringResource(R.string.error_model_missing)
+                error == LocalTranscriber.UNAVAILABLE -> stringResource(R.string.speech_unavailable)
+                else -> error ?: stringResource(R.string.state_failed)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(text, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                if (missingModel) Button(onClick = onSettings) { Text(stringResource(R.string.download)) }
+                else TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+            }
         }
         else -> Unit
     }

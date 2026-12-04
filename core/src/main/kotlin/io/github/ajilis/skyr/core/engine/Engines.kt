@@ -45,3 +45,13 @@ interface Embedder {
     val dimensions: Int
     suspend fun embed(texts: List<String>): List<FloatArray>
 }
+
+/**
+ * A model the work needs isn't on the phone yet. The message is a code ("model-missing:<id>") that the screens turn
+ * into words and a way to download it.
+ */
+class MissingModelException(val modelId: String) : Exception("$MISSING_MODEL$modelId") {
+    companion object {
+        const val MISSING_MODEL = "model-missing:"
+    }
+}

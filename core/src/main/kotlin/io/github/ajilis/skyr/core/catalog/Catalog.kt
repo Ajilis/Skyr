@@ -73,8 +73,14 @@ object ModelPicker {
      * itself; Whisper for the rest. Yogurt does the same on computers fast enough for Parakeet.
      */
     fun speechModel(catalog: Catalog, language: String?): ModelEntry {
-        val parakeet = catalog.role(Role.ASR).first { it.id.startsWith("parakeet") }
+        val parakeet = parakeet(catalog)
         if (language == null || language in parakeet.languages) return parakeet
-        return catalog.byId("whisper-small-q5_1")!!
+        return catalog.byId(WHISPER)!!
     }
+
+    /** the speech models [speechModel] can pick, Parakeet first */
+    fun speechModels(catalog: Catalog): List<ModelEntry> = listOf(parakeet(catalog), catalog.byId(WHISPER)!!)
+
+    private const val WHISPER = "whisper-small-q5_1"
+    private fun parakeet(catalog: Catalog) = catalog.role(Role.ASR).first { it.id.startsWith("parakeet") }
 }

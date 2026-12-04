@@ -25,6 +25,8 @@ fun SkyrRoot(newRecording: Boolean = false, onNewRecordingHandled: () -> Unit = 
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     /** the meeting that should start recording as soon as it opens */
     var autoRecordId by rememberSaveable { mutableStateOf<String?>(null) }
+    /** the settings are shown over the list or the meeting they were opened from */
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val imports by graph.imports.collectAsStateWithLifecycle()
 
     LaunchedEffect(newRecording) {
@@ -32,16 +34,20 @@ fun SkyrRoot(newRecording: Boolean = false, onNewRecordingHandled: () -> Unit = 
         val meeting = withContext(Dispatchers.IO) { graph.store.create() }
         autoRecordId = meeting.id
         openId = meeting.id
+        settingsOpen = false
         onNewRecordingHandled()
     }
     // a file shared from another app is imported from the list, where its progress shows
     LaunchedEffect(imports is ImportStatus.Running) {
-        if (imports is ImportStatus.Running) openId = null
+        if (imports is ImportStatus.Running) { openId = null; settingsOpen = false }
     }
 
     val id = openId
-    if (id == null) {
-        MeetingsScreen(viewModel { MeetingsViewModel(graph) }, onOpen = { openId = it })
+    if (settingsOpen) {
+        BackHandler { settingsOpen = false }
+        SettingsScreen(viewModel { SettingsViewModel(graph) }, onBack = { settingsOpen = false })
+    } else if (id == null) {
+        MeetingsScreen(viewModel { MeetingsViewModel(graph) }, onOpen = { openId = it }, onSettings = { settingsOpen = true })
     } else {
         BackHandler { openId = null }
         MeetingScreen(
@@ -49,6 +55,7 @@ fun SkyrRoot(newRecording: Boolean = false, onNewRecordingHandled: () -> Unit = 
             onBack = { openId = null },
             autoRecord = autoRecordId == id,
             onAutoRecordHandled = { autoRecordId = null },
+            onSettings = { settingsOpen = true },
         )
     }
 }

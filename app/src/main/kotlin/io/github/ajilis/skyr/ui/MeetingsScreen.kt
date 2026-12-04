@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -40,8 +42,9 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String) -> Unit) {
+fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String) -> Unit, onSettings: () -> Unit) {
     val meetings by vm.meetings.collectAsStateWithLifecycle()
+    val missingModel by vm.missingSpeechModel.collectAsStateWithLifecycle()
     val imports by vm.imports.collectAsStateWithLifecycle()
     // the system file picker: Skyr sees only the file the person picks, and needs no storage permission
     val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importAudio) }
@@ -53,6 +56,7 @@ fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String) -> Unit) {
                     TextButton(enabled = imports !is ImportStatus.Running, onClick = { pickAudio.launch(arrayOf("audio/*")) }) {
                         Text(stringResource(R.string.import_file))
                     }
+                    TextButton(onClick = onSettings) { Text(stringResource(R.string.settings)) }
                 },
             )
         },
@@ -61,9 +65,17 @@ fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String) -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (vm.usingFakeEngines) {
+            missingModel?.let { model ->
+                Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.model_missing_banner, gigabytes(model)))
+                        Button(onClick = onSettings) { Text(stringResource(R.string.download)) }
+                    }
+                }
+            }
+            if (vm.notesAreStandIn) {
                 Text(
-                    stringResource(R.string.fake_engines),
+                    stringResource(R.string.notes_stand_in),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

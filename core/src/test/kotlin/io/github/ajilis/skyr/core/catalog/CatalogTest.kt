@@ -27,6 +27,7 @@ class CatalogTest {
         assertEquals("parakeet-tdt-0.6b-v3-q8_0", ModelPicker.speechModel(catalog, "fr").id)
         assertEquals("parakeet-tdt-0.6b-v3-q8_0", ModelPicker.speechModel(catalog, null).id)
         assertEquals("whisper-small-q5_1", ModelPicker.speechModel(catalog, "ja").id)
+        assertEquals(listOf("parakeet-tdt-0.6b-v3-q8_0", "whisper-small-q5_1"), ModelPicker.speechModels(catalog).map { it.id })
     }
 
     @Test fun `a download is kept only when its hash matches`() = runTest {

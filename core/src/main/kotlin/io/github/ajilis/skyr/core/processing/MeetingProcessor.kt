@@ -19,14 +19,15 @@ class MeetingProcessor(
     private val transcriber: Transcriber,
     private val llm: Llm,
 ) {
-    suspend fun process(id: String, onToken: (String) -> Unit = {}) {
+    /** [onProgress]: how far the transcription is, 0..1 (the notes report their words through [onToken]) */
+    suspend fun process(id: String, onToken: (String) -> Unit = {}, onProgress: (Float) -> Unit = {}) {
         val meeting = store.get(id) ?: return
         try {
             var segments = store.transcript(id)
             // transcribed again when the audio changed since (a stopped or resumed recording) or the last run was cut short
             if (segments.isEmpty() || meeting.state == MeetingState.STOPPED || meeting.state == MeetingState.TRANSCRIBING) {
                 store.setState(id, MeetingState.TRANSCRIBING)
-                segments = transcriber.transcribe(store.audioFile(id), meeting.language)
+                segments = transcriber.transcribe(store.audioFile(id), meeting.language, onProgress)
                 store.setTranscript(id, segments)
             }
             val mine = store.notes(id).mine

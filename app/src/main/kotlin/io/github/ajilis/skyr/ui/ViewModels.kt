@@ -5,6 +5,9 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.ajilis.skyr.AppGraph
+import io.github.ajilis.skyr.DownloadRefusal
+import io.github.ajilis.skyr.core.catalog.ModelEntry
+import io.github.ajilis.skyr.core.catalog.ModelPicker
 import io.github.ajilis.skyr.core.export.ExportLabels
 import io.github.ajilis.skyr.core.export.MarkdownExport
 import io.github.ajilis.skyr.core.model.Meeting
@@ -17,6 +20,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
@@ -24,6 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 class MeetingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** read again from the files whenever the store says something changed */
@@ -32,8 +37,12 @@ class MeetingsViewModel(private val graph: AppGraph) : ViewModel() {
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val usingFakeEngines = graph.usingFakeEngines
+    val notesAreStandIn = graph.notesAreStandIn
     val imports = graph.imports
+    /** the speech model meetings need right now, when it isn't on the phone yet */
+    val missingSpeechModel: StateFlow<ModelEntry?> = combine(graph.settings.language, graph.installed) { language, installed ->
+        graph.speechModel(language).takeIf { it.id !in installed }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun importAudio(uri: Uri) = graph.importAudio(uri)
     fun dismissImportError() = graph.dismissImportError()
@@ -92,6 +101,12 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     /** transcribes again if needed, then writes the notes again */
     fun process() = graph.process(id)
 
+    /** throws the transcript away and transcribes the audio again */
+    fun retranscribe() = graph.retranscribe(id)
+
+    /** how far this meeting's transcription is, 0..1, while it runs */
+    val progress: StateFlow<Float?> = graph.work.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     fun markdown(date: String, labels: ExportLabels): String {
         val ui = state.value
         val meeting = ui.meeting ?: return ""
@@ -101,5 +116,35 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     override fun onCleared() {
         // what was typed in the last half second
         typing.value?.let { graph.store.setMyNotes(id, it) }
+    }
+}
+
+class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
+    val language = graph.settings.language
+    val wifiOnly = graph.settings.wifiOnly
+    val downloads = graph.downloads
+    val installed = graph.installed
+    val speechAvailable = graph.speechAvailable
+    val notesAreStandIn = graph.notesAreStandIn
+    val speechModels: List<ModelEntry> = ModelPicker.speechModels(graph.catalog)
+
+    /** Parakeet's languages, then languages Whisper knows well, by name in the phone's language */
+    val languages: List<String> = run {
+        val parakeet = speechModels.first().languages
+        val here = Locale.getDefault()
+        (parakeet + WHISPER_LANGUAGES.filter { it !in parakeet })
+            .sortedBy { Locale.forLanguageTag(it).getDisplayLanguage(here).lowercase(here) }
+    }
+
+    fun neededModel(language: String?) = graph.speechModel(language)
+    fun model(id: String) = graph.catalog.byId(id)
+    fun setLanguage(code: String?) = graph.settings.setLanguage(code)
+    fun setWifiOnly(only: Boolean) = graph.settings.setWifiOnly(only)
+    fun download(model: ModelEntry): DownloadRefusal? = graph.download(model)
+    fun delete(model: ModelEntry) = graph.deleteModel(model)
+
+    private companion object {
+        /** a choice of the languages Whisper transcribes well that Parakeet doesn't cover */
+        val WHISPER_LANGUAGES = listOf("ar", "ca", "zh", "ko", "he", "hi", "id", "ja", "ms", "no", "fa", "th", "tr", "vi")
     }
 }
