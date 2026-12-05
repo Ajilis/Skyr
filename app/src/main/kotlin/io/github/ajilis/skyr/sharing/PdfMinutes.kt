@@ -1,8 +1,10 @@
 package io.github.ajilis.skyr.sharing
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.text.Layout
@@ -24,7 +26,7 @@ data class PdfLabels(
     val kicker: String,
     /** "Page %1$d / %2$d" */
     val page: String,
-    /** at the foot of every page */
+    /** at the foot of every page; **bold** parts as in Markdown */
     val footer: String,
 )
 
@@ -37,6 +39,8 @@ data class PdfInput(
     val sections: List<ExportSection>,
     /** the transcript, if chosen: an annex on pages of its own, in smaller type */
     val annex: ExportSection? = null,
+    /** the logo picked in Settings, top right of the first page */
+    val logo: Bitmap? = null,
 )
 
 /**
@@ -88,6 +92,9 @@ private const val TOP = 54f
 /** the text stops here; the footer sits below */
 private const val BOTTOM = H - 64f
 private const val CONTENT = RIGHT - LEFT
+/** the logo's largest size, in points */
+private const val LOGO_W = 130f
+private const val LOGO_H = 34f
 
 private val INK = Color.rgb(0x1A, 0x1A, 0x1E)
 private val MUTED = Color.rgb(0x55, 0x55, 0x5E)
@@ -124,6 +131,7 @@ private class Pager(private val doc: PdfDocument?, private val total: Int, priva
     private val tableHead = paint(9.5f, INK, Typeface.DEFAULT_BOLD)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = RULE; strokeWidth = 0.75f; style = Paint.Style.STROKE }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     fun newPage() {
         finishPage()
@@ -142,7 +150,7 @@ private class Pager(private val doc: PdfDocument?, private val total: Int, priva
             val number = String.format(labels.page, pages, maxOf(total, pages))
             val numberWidth = footerPaint.measureText(number)
             c.drawText(number, RIGHT - numberWidth, H - 34f, footerPaint)
-            val foot = layout(labels.footer, footerPaint, (CONTENT - numberWidth - 24f).toInt())
+            val foot = layout(Markdown.spans(labels.footer), footerPaint, (CONTENT - numberWidth - 24f).toInt())
             c.save(); c.translate(LEFT, H - 42f); foot.draw(c); c.restore()
         }
         page?.let { doc!!.finishPage(it) }
@@ -150,17 +158,31 @@ private class Pager(private val doc: PdfDocument?, private val total: Int, priva
         canvas = null
     }
 
-    /** the kicker and the person's header, a rule, the title, then the facts in a tinted band */
+    /** the kicker, the person's header line and logo, a rule, the title, then the facts in a tinted band */
     fun header(input: PdfInput) {
         val c = canvas
         val kicker = labels.kicker.uppercase()
-        c?.drawText(kicker, LEFT, y + 9f, kickerPaint)
-        input.header?.trim()?.takeIf { it.isNotEmpty() }?.let { h ->
-            val room = CONTENT - kickerPaint.measureText(kicker) - 24f
-            val text = TextUtils.ellipsize(h, metaLabel, room, TextUtils.TruncateAt.END).toString()
-            c?.drawText(text, RIGHT - metaLabel.measureText(text), y + 9f, metaLabel)
+        // the logo top right, within LOGO_W × LOGO_H; the kicker and header line sit on its bottom edge
+        var right = RIGHT
+        var band = 16f
+        input.logo?.let { logo ->
+            val scale = minOf(LOGO_H / logo.height, LOGO_W / logo.width)
+            val w = logo.width * scale
+            val h = logo.height * scale
+            c?.drawBitmap(logo, null, RectF(RIGHT - w, y, RIGHT, y + h), imagePaint)
+            right = RIGHT - w - 12f
+            band = maxOf(band, h + 4f)
         }
-        y += 16f
+        val baseline = y + band - 7f
+        c?.drawText(kicker, LEFT, baseline, kickerPaint)
+        input.header?.trim()?.takeIf { it.isNotEmpty() }?.let { h ->
+            val room = right - LEFT - kickerPaint.measureText(kicker) - 24f
+            if (room > 20f) {
+                val text = TextUtils.ellipsize(h, metaLabel, room, TextUtils.TruncateAt.END).toString()
+                c?.drawText(text, right - metaLabel.measureText(text), baseline, metaLabel)
+            }
+        }
+        y += band
         fill.color = ACCENT
         c?.drawRect(LEFT, y, RIGHT, y + 1.5f, fill)
         y += 14f

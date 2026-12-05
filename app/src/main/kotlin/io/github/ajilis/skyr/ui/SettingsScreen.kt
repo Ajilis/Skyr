@@ -1,12 +1,17 @@
 package io.github.ajilis.skyr.ui
 
 import androidx.annotation.StringRes
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,10 +38,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +55,7 @@ import io.github.ajilis.skyr.R
 import io.github.ajilis.skyr.core.catalog.ModelEntry
 import io.github.ajilis.skyr.core.documents.Template
 import io.github.ajilis.skyr.core.documents.Templates
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -63,6 +71,14 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val autoTemplates by vm.autoTemplates.collectAsStateWithLifecycle()
     /** a template of the person's own being made or changed */
     var editingTemplate by remember { mutableStateOf<Template?>(null) }
+    val logoVersion by vm.logoVersion.collectAsStateWithLifecycle()
+    val logo = remember(logoVersion) { vm.loadLogo()?.asImageBitmap() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val logoFailed = stringResource(R.string.pdf_logo_failed)
+    val pickLogo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch { if (!vm.setLogo(uri)) Toast.makeText(context, logoFailed, Toast.LENGTH_LONG).show() }
+    }
     var pickingLanguage by rememberSaveable { mutableStateOf(false) }
     /** model ids waiting for the person to confirm a download or a deletion */
     var confirmDownload by rememberSaveable { mutableStateOf<String?>(null) }
@@ -162,8 +178,17 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             }
             OutlinedButton(onClick = { editingTemplate = Template(Templates.newCustomId(), "") }) { Text(stringResource(R.string.new_template)) }
 
+            Text(stringResource(R.string.pdf_section), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.pdf_logo_help), style = MaterialTheme.typography.bodyMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                logo?.let { Image(it, contentDescription = stringResource(R.string.pdf_logo), modifier = Modifier.height(40.dp)) }
+                OutlinedButton(onClick = { pickLogo.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) {
+                    Text(stringResource(if (logo == null) R.string.pdf_logo_choose else R.string.pdf_logo_change))
+                }
+                if (logo != null) TextButton(onClick = vm::removeLogo) { Text(stringResource(R.string.pdf_logo_remove)) }
+            }
+
             // which build is installed: tells at a glance whether an update went through
-            val context = LocalContext.current
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
             Text(
                 stringResource(R.string.version, version, vm.speechBuild ?: "—"),

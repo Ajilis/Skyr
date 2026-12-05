@@ -3,6 +3,8 @@ package io.github.ajilis.skyr
 import android.app.ActivityManager
 import android.content.Context
 import android.net.ConnectivityManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import io.github.ajilis.skyr.core.catalog.Catalog
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import kotlin.math.ceil
@@ -229,6 +232,40 @@ class AppGraph(context: Context) {
         ProcessingService.keepAlive(app)
     }
 
+    /** the logo at the top right of shared PDFs, picked in Settings; a small PNG in the app's own files */
+    private val pdfLogo = File(app.filesDir, "pdf-logo.png")
+    private val _logoVersion = MutableStateFlow(if (pdfLogo.exists()) pdfLogo.lastModified() else 0L)
+    /** changes each time the logo does, so screens show the new one */
+    val logoVersion: StateFlow<Long> = _logoVersion.asStateFlow()
+
+    fun loadPdfLogo(): Bitmap? = if (pdfLogo.exists()) BitmapFactory.decodeFile(pdfLogo.path) else null
+
+    /** keeps the picked image, at most [LOGO_PX] wide or high; false when it isn't an image Android can read */
+    suspend fun setPdfLogo(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            app.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching false
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= LOGO_PX) sample *= 2
+            val decoded = app.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+            } ?: return@runCatching false
+            val scale = minOf(1f, LOGO_PX.toFloat() / maxOf(decoded.width, decoded.height))
+            val logo = if (scale < 1f) Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true) else decoded
+            val tmp = File(app.filesDir, ".pdf-logo.png.tmp")
+            tmp.outputStream().use { logo.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            check(tmp.renameTo(pdfLogo)) { "could not keep the logo" }
+            _logoVersion.value = System.currentTimeMillis()
+            true
+        }.getOrDefault(false)
+    }
+
+    fun removePdfLogo() {
+        pdfLogo.delete()
+        _logoVersion.value = 0L
+    }
+
     /** a document the person edited by hand: the notes in notes.md, the others in their own file */
     fun saveDocument(id: String, template: String, text: String) {
         scope.launch(Dispatchers.IO) {
@@ -356,6 +393,8 @@ class AppGraph(context: Context) {
         /** room left on the phone after a download */
         const val SPACE_MARGIN = 500L * 1024 * 1024
         const val PROGRESS_STEP = 2L * 1024 * 1024
+        /** a logo sharp in print at its size on the page, and light in the PDF */
+        const val LOGO_PX = 800
         /** waits before each new try after a network cut: about four minutes in all */
         val RETRY_DELAYS_S = longArrayOf(5, 15, 30, 60, 120)
         const val TAG = "Skyr"

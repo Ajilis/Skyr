@@ -144,12 +144,12 @@
     <string name="no_pdf_viewer">No app on this phone opens PDF files.</string>
     <string name="pdf_kicker">Meeting minutes</string>
     <string name="pdf_page">Page %1$d / %2$d</string>
-    <string name="pdf_footer">Written on the phone by Skyr from the recording: nothing left the device. Check it before sending it on.</string>
+    <string name="pdf_footer">Written on the phone by **Skyr by C-Cure** from the recording: **nothing left the device**. Check it before sending it on.</string>
     <string name="pdf_date">Date</string>
     <string name="pdf_length">Length</string>
     <string name="pdf_kind">Type</string>
     <string name="pdf_written_by">Written by</string>
-    <string name="pdf_written_by_value">Skyr, on the phone</string>
+    <string name="pdf_written_by_value">Skyr by C-Cure, on the phone</string>
     <string name="templates_title">Document templates</string>
     <string name="templates_help">Each template is an instruction given to the notes model. Those set to Auto are written by themselves after each transcription; the others, when you ask.</string>
     <string name="auto">Auto</string>
@@ -164,4 +164,11 @@
         <item quantity="one">Write %1$d document</item>
         <item quantity="other">Write %1$d documents</item>
     </plurals>
+    <string name="pdf_section">Shared PDFs</string>
+    <string name="pdf_logo">Logo</string>
+    <string name="pdf_logo_help">A logo at the top right of every PDF: a PNG or JPG image, best on a transparent background.</string>
+    <string name="pdf_logo_choose">Choose an image</string>
+    <string name="pdf_logo_change">Change</string>
+    <string name="pdf_logo_remove">Remove</string>
+    <string name="pdf_logo_failed">This image could not be read. Try a PNG or JPG file.</string>
 </resources>

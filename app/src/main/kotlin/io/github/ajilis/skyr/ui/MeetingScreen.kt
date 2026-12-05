@@ -359,7 +359,7 @@ fun MeetingScreen(
                             scope.launch {
                                 val file = withContext(Dispatchers.IO) {
                                     Sharing.file(app, title, "pdf").also {
-                                        PdfMinutes(pdfLabels.copy(kicker = kicker)).write(PdfInput(header, title, facts, sections, annex), it)
+                                        PdfMinutes(pdfLabels.copy(kicker = kicker)).write(PdfInput(header, title, facts, sections, annex, vm.pdfLogo()), it)
                                     }
                                 }
                                 if (preview) {

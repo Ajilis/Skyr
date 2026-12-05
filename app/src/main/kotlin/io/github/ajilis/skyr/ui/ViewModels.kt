@@ -127,6 +127,8 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     /** the line at the top of a shared PDF, kept from one share to the next */
     val pdfHeader = graph.settings.pdfHeader
     fun setPdfHeader(text: String) = graph.settings.setPdfHeader(text)
+    /** the logo picked in Settings, for the PDF; read on a background thread */
+    fun pdfLogo() = graph.loadPdfLogo()
 
     fun write(templateIds: List<String>, instruction: String?) = graph.writeDocuments(id, templateIds, instruction)
     fun saveDocument(template: String, text: String) = graph.saveDocument(id, template, text)
@@ -188,6 +190,12 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     fun saveTemplate(template: Template) {
         viewModelScope.launch(Dispatchers.IO) { graph.templateStore.save(template) }
     }
+
+    /** the logo at the top right of shared PDFs */
+    val logoVersion = graph.logoVersion
+    fun loadLogo() = graph.loadPdfLogo()
+    suspend fun setLogo(uri: Uri) = graph.setPdfLogo(uri)
+    fun removeLogo() = graph.removePdfLogo()
 
     fun deleteTemplate(id: String) {
         graph.settings.setAuto(id, false)
