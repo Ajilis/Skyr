@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -21,6 +22,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -37,12 +39,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ajilis.skyr.DownloadRefusal
 import io.github.ajilis.skyr.DownloadStatus
 import io.github.ajilis.skyr.R
 import io.github.ajilis.skyr.core.catalog.ModelEntry
+import io.github.ajilis.skyr.core.documents.Template
+import io.github.ajilis.skyr.core.documents.Templates
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -54,6 +59,10 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val downloads by vm.downloads.collectAsStateWithLifecycle()
     val installed by vm.installed.collectAsStateWithLifecycle()
     val notesModel by vm.notesModel.collectAsStateWithLifecycle()
+    val templates by vm.templates.collectAsStateWithLifecycle()
+    val autoTemplates by vm.autoTemplates.collectAsStateWithLifecycle()
+    /** a template of the person's own being made or changed */
+    var editingTemplate by remember { mutableStateOf<Template?>(null) }
     var pickingLanguage by rememberSaveable { mutableStateOf(false) }
     /** model ids waiting for the person to confirm a download or a deletion */
     var confirmDownload by rememberSaveable { mutableStateOf<String?>(null) }
@@ -126,6 +135,33 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 )
             }
 
+            Text(stringResource(R.string.templates_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.templates_help), style = MaterialTheme.typography.bodyMedium)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(vertical = 4.dp)) {
+                    templates.forEach { t ->
+                        val auto = t.id in autoTemplates
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .toggleable(value = auto, role = Role.Switch, onValueChange = { vm.setAuto(t.id, it) })
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(t.name, style = MaterialTheme.typography.titleSmall)
+                                Text(templateAbout(t), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                            }
+                            if (!t.builtIn) TextButton(onClick = { editingTemplate = t }) { Text(stringResource(R.string.edit)) }
+                            Text(stringResource(R.string.auto), style = MaterialTheme.typography.labelSmall)
+                            Switch(checked = auto, onCheckedChange = null)
+                        }
+                    }
+                }
+            }
+            OutlinedButton(onClick = { editingTemplate = Template(Templates.newCustomId(), "") }) { Text(stringResource(R.string.new_template)) }
+
             // which build is installed: tells at a glance whether an update went through
             val context = LocalContext.current
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
@@ -185,6 +221,58 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+    editingTemplate?.let { t ->
+        TemplateEditor(
+            template = t,
+            isNew = templates.none { it.id == t.id },
+            onDismiss = { editingTemplate = null },
+            onSave = { vm.saveTemplate(it); editingTemplate = null },
+            onDelete = { vm.deleteTemplate(t.id); editingTemplate = null },
+        )
+    }
+}
+
+/** A template of the person's own: a name, what they want in it, and the headings, one a line. */
+@Composable
+private fun TemplateEditor(template: Template, isNew: Boolean, onDismiss: () -> Unit, onSave: (Template) -> Unit, onDelete: () -> Unit) {
+    var name by remember(template.id) { mutableStateOf(template.name) }
+    var instruction by remember(template.id) { mutableStateOf(template.instruction) }
+    var sections by remember(template.id) { mutableStateOf(template.sections.joinToString("\n")) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (isNew) R.string.new_template else R.string.edit_template)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.template_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = instruction,
+                    onValueChange = { instruction = it },
+                    label = { Text(stringResource(R.string.template_instruction)) },
+                    placeholder = { Text(stringResource(R.string.template_instruction_hint)) },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = sections,
+                    onValueChange = { sections = it },
+                    label = { Text(stringResource(R.string.template_sections)) },
+                    placeholder = { Text(stringResource(R.string.template_sections_hint)) },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (!isNew) TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank(),
+                onClick = {
+                    onSave(template.copy(name = name.trim(), instruction = instruction.trim(), sections = sections.lines().map { it.trim() }.filter { it.isNotEmpty() }))
+                },
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable

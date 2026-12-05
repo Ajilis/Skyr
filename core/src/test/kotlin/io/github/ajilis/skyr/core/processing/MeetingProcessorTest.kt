@@ -1,10 +1,14 @@
 package io.github.ajilis.skyr.core.processing
 
 import io.github.ajilis.skyr.core.audio.WavWriter
+import io.github.ajilis.skyr.core.documents.Template
+import io.github.ajilis.skyr.core.documents.TemplateStore
+import io.github.ajilis.skyr.core.documents.Templates
 import io.github.ajilis.skyr.core.engine.ChatOptions
 import io.github.ajilis.skyr.core.engine.FakeEngines.FakeLlm
 import io.github.ajilis.skyr.core.engine.FakeEngines.FakeTranscriber
 import io.github.ajilis.skyr.core.engine.Llm
+import io.github.ajilis.skyr.core.model.MeetingKind
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.NotesRun
 import io.github.ajilis.skyr.core.model.Source
@@ -93,5 +97,53 @@ class MeetingProcessorTest {
         assertTrue(again.isEmpty())
         assertNull(store.get(import.id))
         assertEquals(MeetingState.DRAFT, store.get(draft.id)!!.state)
+    }
+
+    @Test fun `documents asked for later are saved beside the notes, the first one titling an untitled meeting`() = runTest {
+        val id = stoppedMeeting()
+        val processor = MeetingProcessor(store, FakeTranscriber(), TitlingLlm(), autoTemplates = { emptyList() }, now = { 42L })
+        processor.process(id)
+        // no automatic document: transcribed, nothing written, still untitled
+        assertEquals(MeetingState.READY, store.get(id)!!.state)
+        assertEquals(null, store.notes(id).enhanced)
+        assertEquals(TitleSource.GENERIC, store.get(id)!!.titleSource)
+
+        store.update(id) { it.copy(kind = MeetingKind.VIDEO) }
+        val seen = mutableListOf<String>()
+        processor.write(id, listOf(Template(Templates.MINUTES, "Compte rendu"), Template(Templates.ACTIONS, "Actions")), "court", onDocument = { seen += it })
+
+        val after = store.get(id)!!
+        assertEquals(listOf(Templates.MINUTES, Templates.ACTIONS), seen)
+        assertEquals(MeetingState.READY, after.state)
+        assertEquals(listOf("Compte rendu", "Actions"), after.documents.map { it.name })
+        assertEquals("court", after.documents.first().instruction)
+        assertEquals(42L, after.documents.first().writtenAt)
+        assertTrue(store.document(id, Templates.MINUTES)!!.isNotEmpty())
+        assertEquals("Budget 2027", after.title)
+        assertEquals(TitleSource.AUTO, after.titleSource)
+
+        // written again: same place in the list, the new text
+        processor.write(id, listOf(Template(Templates.MINUTES, "Compte rendu")))
+        assertEquals(listOf(Templates.MINUTES, Templates.ACTIONS), store.get(id)!!.documents.map { it.template })
+        assertEquals(null, store.get(id)!!.documents.first().instruction)
+        store.deleteDocument(id, Templates.ACTIONS)
+        assertEquals(listOf(Templates.MINUTES), store.get(id)!!.documents.map { it.template })
+        assertEquals(null, store.document(id, Templates.ACTIONS))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `a template id never names a file outside the meeting`() {
+        store.document(store.create().id, "../meeting")
+    }
+
+    @Test fun `the person's templates are kept in a file`() {
+        val file = Files.createTempDirectory("skyr-templates").toFile().resolve("templates.json")
+        val templates = TemplateStore(file)
+        val mine = Template(Templates.newCustomId(), "Entretien de recrutement", "Évaluer le candidat", listOf("Profil", "Points forts"))
+        templates.save(mine)
+        templates.save(mine.copy(name = "Entretien"))
+        assertEquals(listOf("Entretien"), TemplateStore(file).custom.value.map { it.name })
+        templates.delete(mine.id)
+        assertTrue(TemplateStore(file).custom.value.isEmpty())
     }
 }

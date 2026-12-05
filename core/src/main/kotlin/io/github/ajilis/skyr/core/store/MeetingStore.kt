@@ -1,5 +1,6 @@
 package io.github.ajilis.skyr.core.store
 
+import io.github.ajilis.skyr.core.model.DocumentInfo
 import io.github.ajilis.skyr.core.model.Meeting
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.Notes
@@ -93,6 +94,34 @@ class MeetingStore(
     @Synchronized
     fun setEnhancedNotes(id: String, markdown: String) { write(File(dir(id), NOTES), markdown); changed() }
 
+    /** a document's text (Meeting.documents), or null when it hasn't been written */
+    @Synchronized
+    fun document(id: String, template: String): String? = documentFile(id, template).takeIf { it.exists() }?.readText()
+
+    /** saves a document and records it on the meeting, in its place if it was written before, else last */
+    @Synchronized
+    fun setDocument(id: String, info: DocumentInfo, text: String) {
+        val file = documentFile(id, info.template)
+        file.parentFile.mkdirs()
+        write(file, text)
+        update(id) { m ->
+            val at = m.documents.indexOfFirst { it.template == info.template }
+            m.copy(documents = if (at == -1) m.documents + info else m.documents.toMutableList().also { it[at] = info })
+        }
+    }
+
+    @Synchronized
+    fun deleteDocument(id: String, template: String) {
+        documentFile(id, template).delete()
+        update(id) { m -> m.copy(documents = m.documents.filter { it.template != template }) }
+    }
+
+    /** only a template id ([a-z0-9-]) names a file: nothing from outside can point elsewhere */
+    private fun documentFile(id: String, template: String): File {
+        require(TEMPLATE.matches(template)) { "not a template id: $template" }
+        return File(File(dir(id), DOCUMENTS), "$template.md")
+    }
+
     @Synchronized
     fun transcript(id: String): List<Segment> =
         File(dir(id), TRANSCRIPT).takeIf { it.exists() }?.let { json.decodeFromString(segments, it.readText()) }.orEmpty()
@@ -128,6 +157,8 @@ class MeetingStore(
         const val NOTES = "notes.md"
         const val TRANSCRIPT = "transcript.json"
         const val AUDIO = "audio.wav"
+        const val DOCUMENTS = "documents"
+        private val TEMPLATE = Regex("[a-z0-9][a-z0-9-]{0,47}")
 
         /** a UUID and nothing else, so an id from an intent can never point outside the meetings folder */
         private val ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")

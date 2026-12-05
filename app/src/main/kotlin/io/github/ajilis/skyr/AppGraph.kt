@@ -11,7 +11,12 @@ import io.github.ajilis.skyr.core.catalog.ModelEntry
 import io.github.ajilis.skyr.core.catalog.ModelPicker
 import io.github.ajilis.skyr.core.engine.MissingModelException
 import io.github.ajilis.skyr.core.engine.Transcriber
+import io.github.ajilis.skyr.core.documents.Template
+import io.github.ajilis.skyr.core.documents.TemplateStore
+import io.github.ajilis.skyr.core.documents.Templates
+import io.github.ajilis.skyr.core.model.MeetingKind
 import io.github.ajilis.skyr.core.model.MeetingState
+import io.github.ajilis.skyr.core.model.Person
 import io.github.ajilis.skyr.core.processing.MeetingProcessor
 import io.github.ajilis.skyr.core.store.MeetingStore
 import io.github.ajilis.skyr.importing.AudioImporter
@@ -28,10 +33,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -59,6 +67,9 @@ data class Busy(val work: Map<String, Float>, val importing: ImportStatus, val d
     val running: List<DownloadStatus.Running> get() = downloads.values.filterIsInstance<DownloadStatus.Running>()
     val any: Boolean get() = work.isNotEmpty() || importing is ImportStatus.Running || running.isNotEmpty()
 }
+
+/** A document as the model writes it, until it is saved. */
+data class LiveDocument(val template: String, val text: String = "")
 
 /** Why a download didn't start: the person decides what to do about it. */
 enum class DownloadRefusal { OFFLINE, METERED, NO_SPACE }
@@ -102,7 +113,35 @@ class AppGraph(context: Context) {
     /** which build of the speech library runs on this phone ("ARMv8.2 dotprod fp16"), for the record */
     val speechBuild: String? get() = NativeSpeech.build
 
-    val processor = MeetingProcessor(store, transcriber, llm, defaultLanguage = { settings.language.value })
+    /** the person's own templates; the built-in ones take their names from the app's strings ([templates]) */
+    val templateStore = TemplateStore(File(app.filesDir, "templates.json"))
+
+    /** every template, the built-in ones first, in the person's language */
+    val templates: StateFlow<List<Template>> = templateStore.custom
+        .map { custom -> builtInTemplates() + custom }
+        .stateIn(scope, SharingStarted.Eagerly, builtInTemplates() + templateStore.custom.value)
+
+    private fun builtInTemplates(): List<Template> = Templates.BUILT_IN.map { id ->
+        Template(
+            id,
+            app.getString(
+                when (id) {
+                    Templates.NOTES -> R.string.template_notes
+                    Templates.MINUTES -> R.string.template_minutes
+                    Templates.INTERVIEW -> R.string.template_interview
+                    Templates.DECISIONS -> R.string.template_decisions
+                    Templates.ACTIONS -> R.string.template_actions
+                    else -> R.string.template_follow_up
+                },
+            ),
+        )
+    }
+
+    val processor = MeetingProcessor(
+        store, transcriber, llm,
+        defaultLanguage = { settings.language.value },
+        autoTemplates = { templates.value.filter { it.id in settings.autoTemplates.value } },
+    )
     val recorder = RecorderState()
     private val importer = AudioImporter(app, store)
 
@@ -112,9 +151,11 @@ class AppGraph(context: Context) {
     /** meetings being processed, with how far their transcription is (0..1; 1 while the notes are written) */
     val work: StateFlow<Map<String, Float>> = _work.asStateFlow()
 
-    private val _liveNotes = MutableStateFlow<Map<String, String>>(emptyMap())
-    /** the notes as the model writes them, by meeting, until they are saved */
-    val liveNotes: StateFlow<Map<String, String>> = _liveNotes.asStateFlow()
+    private val _live = MutableStateFlow<Map<String, LiveDocument>>(emptyMap())
+    /** the document being written, by meeting, as the model writes it */
+    val live: StateFlow<Map<String, LiveDocument>> = _live.asStateFlow()
+    private fun liveStart(id: String, template: String) = _live.update { it + (id to LiveDocument(template)) }
+    private fun liveAdd(id: String, text: String) = _live.update { m -> m[id]?.let { m + (id to it.copy(text = it.text + text)) } ?: m }
 
     private val _imports = MutableStateFlow<ImportStatus>(ImportStatus.Idle)
     val imports: StateFlow<ImportStatus> = _imports.asStateFlow()
@@ -148,17 +189,66 @@ class AppGraph(context: Context) {
                     oneAtATime.withLock {
                         processor.process(
                             id,
-                            onToken = { text -> _liveNotes.update { it + (id to it[id].orEmpty() + text) } },
+                            onToken = { text -> liveAdd(id, text) },
                             onProgress = { p -> _work.update { it + (id to p) } },
+                            onDocument = { t -> liveStart(id, t) },
                         )
                     }
                 } finally {
-                    _liveNotes.update { it - id }
+                    _live.update { it - id }
                     _work.update { it - id }
                 }
             }
         }
         ProcessingService.keepAlive(app)
+    }
+
+    /**
+     * Writes [templateIds] for a transcribed meeting, after whatever it is doing now; with the person's [instruction]
+     * for each of them, if any.
+     */
+    fun writeDocuments(id: String, templateIds: List<String>, instruction: String? = null) {
+        val chosen = templateIds.mapNotNull { t -> templates.value.firstOrNull { it.id == t } }
+        if (chosen.isEmpty()) return
+        synchronized(processing) {
+            val before = processing[id]
+            _work.update { it + (id to 1f) }
+            processing[id] = scope.launch {
+                try {
+                    before?.join()
+                    _work.update { it + (id to 1f) }
+                    oneAtATime.withLock {
+                        processor.write(id, chosen, instruction, onToken = { text -> liveAdd(id, text) }, onDocument = { t -> liveStart(id, t) })
+                    }
+                } finally {
+                    _live.update { it - id }
+                    _work.update { it - id }
+                }
+            }
+        }
+        ProcessingService.keepAlive(app)
+    }
+
+    /** a document the person edited by hand: the notes in notes.md, the others in their own file */
+    fun saveDocument(id: String, template: String, text: String) {
+        scope.launch(Dispatchers.IO) {
+            if (template == Templates.NOTES) store.setEnhancedNotes(id, text)
+            else store.get(id)?.documents?.firstOrNull { it.template == template }?.let { store.setDocument(id, it, text) }
+        }
+    }
+
+    fun deleteDocument(id: String, template: String) {
+        scope.launch(Dispatchers.IO) { if (template != Templates.NOTES) store.deleteDocument(id, template) }
+    }
+
+    fun setKind(id: String, kind: MeetingKind?) {
+        scope.launch(Dispatchers.IO) { store.update(id) { it.copy(kind = kind) } }
+    }
+
+    /** "Claire, Marc" → the people who took part, for the documents */
+    fun setAttendees(id: String, names: String) {
+        val people = names.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct().map { Person(it) }
+        scope.launch(Dispatchers.IO) { store.update(id) { it.copy(attendees = people) } }
     }
 
     /** Throws the transcript away and transcribes the audio again (another model, another language), then the notes. */

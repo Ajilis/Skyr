@@ -5,6 +5,11 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.ajilis.skyr.AppGraph
+import io.github.ajilis.skyr.LiveDocument
+import io.github.ajilis.skyr.core.documents.Template
+import io.github.ajilis.skyr.core.documents.Templates
+import io.github.ajilis.skyr.core.export.ExportSection
+import io.github.ajilis.skyr.core.model.MeetingKind
 import io.github.ajilis.skyr.DownloadRefusal
 import io.github.ajilis.skyr.core.catalog.ModelEntry
 import io.github.ajilis.skyr.core.catalog.ModelPicker
@@ -64,17 +69,21 @@ data class MeetingUi(
     val notes: Notes = Notes(),
     val transcript: List<Segment> = emptyList(),
     val hasAudio: Boolean = false,
+    /** the documents' texts, by template; the notes are in [notes] */
+    val documents: Map<String, String> = emptyMap(),
 )
 
 @OptIn(FlowPreview::class)
 class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel() {
     val state: StateFlow<MeetingUi> = graph.store.version
         .map {
+            val meeting = graph.store.get(id)
             MeetingUi(
-                meeting = graph.store.get(id),
+                meeting = meeting,
                 notes = graph.store.notes(id),
                 transcript = graph.store.transcript(id),
                 hasAudio = graph.store.audioFile(id).exists(),
+                documents = meeting?.documents.orEmpty().associate { it.template to graph.store.document(id, it.template).orEmpty() },
             )
         }
         .flowOn(Dispatchers.IO)
@@ -85,11 +94,19 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     /** what is being typed in "My notes", saved half a second after the last key */
     private val typing = MutableStateFlow<String?>(null)
 
+    /** the participants as they are typed, saved half a second after the last key */
+    private val typingAttendees = MutableStateFlow<String?>(null)
+
     init {
         viewModelScope.launch {
             typing.filterNotNull().debounce(500).collect { text -> withContext(Dispatchers.IO) { graph.store.setMyNotes(id, text) } }
         }
+        viewModelScope.launch {
+            typingAttendees.filterNotNull().debounce(500).collect { names -> graph.setAttendees(id, names) }
+        }
     }
+
+    fun typedAttendees(names: String) { typingAttendees.value = names }
 
     fun typed(text: String) { typing.value = text }
 
@@ -102,14 +119,26 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
         }
     }
 
-    /** transcribes again if needed, then writes the notes again */
+    /** transcribes again if needed, then writes the automatic documents */
     fun process() = graph.process(id)
+
+    /** every template, built-in and the person's own */
+    val templates = graph.templates
+    /** the line at the top of a shared PDF, kept from one share to the next */
+    val pdfHeader = graph.settings.pdfHeader
+    fun setPdfHeader(text: String) = graph.settings.setPdfHeader(text)
+
+    fun write(templateIds: List<String>, instruction: String?) = graph.writeDocuments(id, templateIds, instruction)
+    fun saveDocument(template: String, text: String) = graph.saveDocument(id, template, text)
+    fun deleteDocument(template: String) = graph.deleteDocument(id, template)
+    fun setKind(kind: MeetingKind?) = graph.setKind(id, kind)
+    fun setAttendees(names: String) = graph.setAttendees(id, names)
 
     /** throws the transcript away and transcribes the audio again */
     fun retranscribe() = graph.retranscribe(id)
 
-    /** the notes as the model writes them, until they are saved */
-    val liveNotes: StateFlow<String?> = graph.liveNotes.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** the document being written, as the model writes it */
+    val live: StateFlow<LiveDocument?> = graph.live.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** "Qwen3 1.7B" for "qwen3-1.7b", for the missing-model message */
     fun modelName(modelId: String) = graph.catalog.byId(modelId)?.name ?: modelId
@@ -117,10 +146,23 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     /** how far this meeting's transcription is, 0..1, while it runs */
     val progress: StateFlow<Float?> = graph.work.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun markdown(date: String, labels: ExportLabels): String {
+    /** the parts the person chose to share, each under its heading; the transcript, if chosen, last */
+    fun sections(chosen: Set<String>, names: Map<String, String>, labels: ExportLabels): List<ExportSection> {
         val ui = state.value
-        val meeting = ui.meeting ?: return ""
-        return MarkdownExport.render(meeting, ui.notes, ui.transcript, date, labels)
+        return buildList {
+            if (Templates.NOTES in chosen) ui.notes.enhanced?.let { add(ExportSection(names[Templates.NOTES] ?: labels.notes, it)) }
+            ui.meeting?.documents.orEmpty().filter { it.template in chosen }.forEach { d ->
+                add(ExportSection(names[d.template] ?: d.name, ui.documents[d.template].orEmpty()))
+            }
+            if (MY_NOTES in chosen && ui.notes.mine.isNotBlank()) add(ExportSection(labels.myNotes, ui.notes.mine))
+            if (TRANSCRIPT in chosen && ui.transcript.isNotEmpty()) add(ExportSection(labels.transcript, MarkdownExport.transcriptMarkdown(ui.transcript, labels)))
+        }.filter { it.markdown.isNotBlank() }
+    }
+
+    companion object {
+        /** share choices that aren't documents */
+        const val MY_NOTES = "#mine"
+        const val TRANSCRIPT = "#transcript"
     }
 
     override fun onCleared() {
@@ -137,6 +179,20 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     val speechAvailable = graph.speechAvailable
     val speechBuild = graph.speechBuild
     val speechModels: List<ModelEntry> = ModelPicker.speechModels(graph.catalog)
+
+    /** every template, and those written by themselves after each transcription */
+    val templates = graph.templates
+    val autoTemplates = graph.settings.autoTemplates
+    fun setAuto(template: String, auto: Boolean) = graph.settings.setAuto(template, auto)
+
+    fun saveTemplate(template: Template) {
+        viewModelScope.launch(Dispatchers.IO) { graph.templateStore.save(template) }
+    }
+
+    fun deleteTemplate(id: String) {
+        graph.settings.setAuto(id, false)
+        viewModelScope.launch(Dispatchers.IO) { graph.templateStore.delete(id) }
+    }
 
     val notesAvailable = graph.notesAvailable
     val ramGB = graph.ramGB

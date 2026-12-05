@@ -28,6 +28,10 @@ data class Meeting(
     val transcription: TranscriptionRun? = null,
     /** how long the notes took to write, last time, and with which model */
     val notesRun: NotesRun? = null,
+    /** what kind of conversation it was (a meeting, a video call…): the documents say so, and it picks their templates */
+    val kind: MeetingKind? = null,
+    /** the documents written from the transcript besides the notes (notes.md), in the order they were first written */
+    val documents: List<DocumentInfo> = emptyList(),
 ) {
     val durationMs: Long? get() = if (startedAt != null && endedAt != null) endedAt - startedAt else null
 }
@@ -42,6 +46,32 @@ data class TranscriptionRun(val audioMs: Long, val tookMs: Long, val model: Stri
 /** Writing the notes (and the title) took [tookMs] on this phone, with [model] (null for the stand-in). */
 @Serializable
 data class NotesRun(val tookMs: Long, val model: String? = null)
+
+/** What kind of conversation was recorded. */
+@Serializable
+enum class MeetingKind {
+    /** people in a room */
+    @SerialName("meeting") MEETING,
+    @SerialName("video") VIDEO,
+    /** two or three people face to face: a job interview, a client, a patient… */
+    @SerialName("interview") INTERVIEW,
+    @SerialName("call") CALL,
+}
+
+/**
+ * A document written from a meeting with a template ("minutes", "actions", a template of the person's own…), its text
+ * in `documents/<template>.md` (MeetingStore.document). [name] is the template's name when it was written.
+ */
+@Serializable
+data class DocumentInfo(
+    val template: String,
+    val name: String,
+    val writtenAt: Long = 0,
+    val tookMs: Long = 0,
+    val model: String? = null,
+    /** the person's own instruction for this one, if any */
+    val instruction: String? = null,
+)
 
 /** Who wrote the title: a typed one is never replaced by the model, a generic or model-written one can be. */
 @Serializable

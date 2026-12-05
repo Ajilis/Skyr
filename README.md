@@ -6,7 +6,7 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : jalon M3 en cours.** L'enregistrement, l'import de fichiers, la transcription (whisper.cpp : Parakeet et
+> **État : jalon M4 en cours** (modèles de documents et partage PDF). L'enregistrement, l'import de fichiers, la transcription (whisper.cpp : Parakeet et
 > Whisper) et les notes (llama.cpp : Gemma 4 ou Qwen3, selon la mémoire du téléphone) se font sur le téléphone.
 
 ## Principes
@@ -33,6 +33,13 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
 - Écran Réglages : langue des réunions, téléchargement des modèles de transcription (après accord, Wi-Fi seulement par
   défaut, vérification d'espace libre et du SHA-256), suppression. Les réunions qui attendaient un modèle repartent
   seules une fois celui-ci téléchargé.
+- Après la transcription, « Que faire de cette transcription ? » : type de rencontre (réunion, visio, entretien,
+  appel), puis un ou plusieurs documents à écrire : notes de réunion, compte rendu formel, compte rendu d'entretien,
+  décisions, actions et responsables, mail de suivi, ou un modèle à vous (nom, consigne, sections). La
+  transcription n'est lue qu'une fois pour tous. Les modèles réglés sur « Auto » s'écrivent seuls ; chaque document
+  peut être modifié ou réécrit avec une consigne.
+- Partage au choix : quels documents (et vos notes, la transcription en annexe), sous forme de PDF mis en page
+  (compte rendu A4 dessiné sur le téléphone), de texte ou de fichier .md, toujours par le menu de partage d'Android.
 - Notes et titre écrits sur le téléphone avec llama.cpp, par le modèle que permet sa mémoire, comme Yogurt : Gemma 4
   E4B dès 12 Go, Gemma 4 E2B dès 8 Go, Qwen3 1.7B en dessous (modifiable dans Réglages). Les notes s'affichent pendant
   qu'elles s'écrivent ; le titre suivant réutilise ce que le modèle a déjà lu de la transcription.
@@ -59,6 +66,7 @@ core/   Kotlin pur (JVM), testé sans Android
   store/        MeetingStore : un dossier par réunion
   audio/        WavWriter (WAV canonique, ajout, réparation), Resampler, SilenceDetector
   notes/        prompts, découpage et nettoyage portés de Yogurt ; NotesWriter ; Markdown
+  documents/    modèles de documents (intégrés et personnels), leurs consignes, DocumentWriter
   ask/          prompt d'Ask et découpage en extraits (jalon M4)
   catalog/      catalogue de modèles, choix selon la RAM, téléchargement vérifié
   transcript/   découpage de l'audio en tranches, assemblage des sous-mots de Parakeet en lignes
@@ -74,6 +82,7 @@ app/    l'appli Android
   processing/   ProcessingService : garde la transcription en vie en arrière-plan
   importing/    AudioImporter : fichier audio → audio.wav 16 kHz
   tile/         tuile Réglages rapides
+  sharing/      PDF compte rendu (PdfDocument d'Android) et partage par FileProvider
   ui/           écrans Compose : liste des réunions, réunion, réglages et modèles, rendu Markdown
 ```
 

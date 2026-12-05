@@ -1,33 +1,56 @@
 package io.github.ajilis.skyr.core.processing
 
 import io.github.ajilis.skyr.core.audio.WavWriter
+import io.github.ajilis.skyr.core.documents.DocumentInput
+import io.github.ajilis.skyr.core.documents.DocumentWriter
+import io.github.ajilis.skyr.core.documents.Template
+import io.github.ajilis.skyr.core.documents.Templates
 import io.github.ajilis.skyr.core.engine.Llm
 import io.github.ajilis.skyr.core.engine.Transcriber
+import io.github.ajilis.skyr.core.model.DocumentInfo
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.NotesRun
 import io.github.ajilis.skyr.core.model.Source
+import io.github.ajilis.skyr.core.model.Segment
 import io.github.ajilis.skyr.core.model.TranscriptionRun
 import io.github.ajilis.skyr.core.model.TitleSource
 import io.github.ajilis.skyr.core.notes.EnhanceInput
 import io.github.ajilis.skyr.core.notes.NotesWriter
 import io.github.ajilis.skyr.core.store.MeetingStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
- * What happens after a recording stops: transcribe the audio, then write the notes from the transcript and the
- * person's own notes. Each step saves its result before the next starts, so work cut short resumes from there.
+ * What happens after a recording stops: transcribe the audio, then write the documents picked to come by themselves
+ * (Settings; the notes by default) from the transcript and the person's own notes. Each step saves its result before
+ * the next starts, so work cut short resumes from there. More documents are written on demand ([write]).
  */
 class MeetingProcessor(
     private val store: MeetingStore,
     private val transcriber: Transcriber,
     private val llm: Llm,
-    /** milliseconds from any fixed point, to time the transcription and the notes */
+    /** milliseconds from any fixed point, to time the transcription and the documents */
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
-    /** the language picked in Settings, for the notes of a meeting that has none of its own; null for Auto */
+    /** the language picked in Settings, for the documents of a meeting that has none of its own; null for Auto */
     private val defaultLanguage: () -> String? = { null },
+    /** the templates written by themselves after each transcription */
+    private val autoTemplates: () -> List<Template> = { listOf(Template(Templates.NOTES, "Notes")) },
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
-    /** [onProgress]: how far the transcription is, 0..1 (the notes report their words through [onToken]) */
-    suspend fun process(id: String, onToken: (String) -> Unit = {}, onProgress: (Float) -> Unit = {}) {
+    /** a long meeting's part summaries, kept between its documents */
+    private val parts = mutableMapOf<String, List<String>>()
+
+    /**
+     * Transcribes if needed, then writes the automatic documents. [onProgress]: how far the transcription is, 0..1;
+     * [onDocument]: the template now being written, whose words then come through [onToken].
+     */
+    suspend fun process(
+        id: String,
+        onToken: (String) -> Unit = {},
+        onProgress: (Float) -> Unit = {},
+        onDocument: (String) -> Unit = {},
+    ) {
         val meeting = store.get(id) ?: return
         try {
             var segments = store.transcript(id)
@@ -41,38 +64,89 @@ class MeetingProcessor(
                 store.setTranscript(id, segments)
                 store.update(id) { it.copy(transcription = run) }
             }
-            val mine = store.notes(id).mine
-            if (segments.isEmpty() && mine.isBlank()) {
-                store.setState(id, MeetingState.READY)
-                return
-            }
-            store.setState(id, MeetingState.WRITING_NOTES)
-            // the transcript is done (or was already there): what is left is the notes
+            // the transcript is done (or was already there): what is left is the documents
             onProgress(1f)
-            val started = clock()
-            val language = meeting.language ?: defaultLanguage()
-            val result = NotesWriter(llm).write(
-                EnhanceInput(title = meeting.title, attendees = meeting.attendees, mine = mine, segments = segments, language = language),
-                onToken = onToken,
-            )
-            val run = NotesRun(clock() - started, llm.modelName())
-            store.setEnhancedNotes(id, result.markdown)
-            store.update(id) { current ->
-                // a title the person typed is theirs; a generic or model-written one gives way to the new one
-                val retitle = current.titleSource != TitleSource.USER && result.title != null
-                current.copy(
-                    state = MeetingState.READY,
-                    error = null,
-                    notesRun = run,
-                    title = if (retitle) result.title!! else current.title,
-                    titleSource = if (retitle) TitleSource.AUTO else current.titleSource,
-                )
-            }
+            writeDocuments(id, segments, autoTemplates(), null, onToken, onDocument)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             store.setState(id, MeetingState.FAILED, e.message ?: e.toString())
         }
+    }
+
+    /** Writes (or writes again) [templates] for a transcribed meeting, with the person's [instruction] if any. */
+    suspend fun write(
+        id: String,
+        templates: List<Template>,
+        instruction: String? = null,
+        onToken: (String) -> Unit = {},
+        onDocument: (String) -> Unit = {},
+    ) {
+        store.get(id) ?: return
+        try {
+            writeDocuments(id, store.transcript(id), templates, instruction?.trim()?.ifEmpty { null }, onToken, onDocument)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            store.setState(id, MeetingState.FAILED, e.message ?: e.toString())
+        }
+    }
+
+    private suspend fun writeDocuments(
+        id: String,
+        segments: List<Segment>,
+        templates: List<Template>,
+        instruction: String?,
+        onToken: (String) -> Unit,
+        onDocument: (String) -> Unit,
+    ) {
+        val mine = store.notes(id).mine
+        if (templates.isEmpty() || (segments.isEmpty() && mine.isBlank())) {
+            store.update(id) { it.copy(state = MeetingState.READY, error = null) }
+            return
+        }
+        store.setState(id, MeetingState.WRITING_NOTES)
+        // the title comes with the notes; without them, with the first other document, unless the person typed one
+        val titled = templates.firstOrNull { it.id != Templates.NOTES }?.id?.takeIf { templates.none { t -> t.id == Templates.NOTES } }
+        for (t in templates) {
+            currentCoroutineContext().ensureActive()
+            val meeting = store.get(id) ?: return
+            val language = meeting.language ?: defaultLanguage()
+            onDocument(t.id)
+            val started = clock()
+            if (t.id == Templates.NOTES) {
+                val result = NotesWriter(llm).write(
+                    EnhanceInput(title = meeting.title, attendees = meeting.attendees, mine = mine, segments = segments, language = language, note = instruction),
+                    onToken = onToken,
+                )
+                val run = NotesRun(clock() - started, llm.modelName())
+                store.setEnhancedNotes(id, result.markdown)
+                store.update(id) { current ->
+                    // a title the person typed is theirs; a generic or model-written one gives way to the new one
+                    val retitle = current.titleSource != TitleSource.USER && result.title != null
+                    current.copy(
+                        notesRun = run,
+                        title = if (retitle) result.title!! else current.title,
+                        titleSource = if (retitle) TitleSource.AUTO else current.titleSource,
+                    )
+                }
+            } else {
+                val result = DocumentWriter(llm, parts).write(
+                    t,
+                    DocumentInput(
+                        title = meeting.title, kind = meeting.kind, attendees = meeting.attendees, mine = mine,
+                        segments = segments, language = language, instruction = instruction,
+                    ),
+                    onToken = onToken,
+                    wantTitle = t.id == titled && meeting.titleSource == TitleSource.GENERIC,
+                )
+                store.setDocument(id, DocumentInfo(t.id, t.name, now(), clock() - started, llm.modelName(), instruction), result.markdown)
+                result.title?.let { title ->
+                    store.update(id) { c -> if (c.titleSource == TitleSource.GENERIC) c.copy(title = title, titleSource = TitleSource.AUTO) else c }
+                }
+            }
+        }
+        store.update(id) { it.copy(state = MeetingState.READY, error = null) }
     }
 
     /**

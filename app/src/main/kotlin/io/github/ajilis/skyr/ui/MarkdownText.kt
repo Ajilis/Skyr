@@ -1,10 +1,15 @@
 package io.github.ajilis.skyr.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,7 +25,7 @@ import io.github.ajilis.skyr.core.notes.Markdown
 import io.github.ajilis.skyr.core.notes.MdBlock
 import io.github.ajilis.skyr.core.notes.MdSpan
 
-/** The notes as the model wrote them: "## " topics, "- " bullets nested by depth, **bold**. */
+/** A document as the model wrote it: "## " topics, "- " bullets nested by depth, tables, **bold**. */
 @Composable
 fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
     val blocks = remember(markdown) { Markdown.parse(markdown) }
@@ -38,6 +43,24 @@ fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
                     Text(annotated(block.spans), style = MaterialTheme.typography.bodyMedium)
                 }
                 is MdBlock.Paragraph -> Text(annotated(block.spans), style = MaterialTheme.typography.bodyMedium)
+                is MdBlock.Table -> Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
+                ) {
+                    Row(Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))) {
+                        block.header.forEach { cell ->
+                            Text(annotated(cell), Modifier.weight(1f).padding(8.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    block.rows.forEach { row ->
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row {
+                            row.forEach { cell -> Text(annotated(cell), Modifier.weight(1f).padding(8.dp), style = MaterialTheme.typography.bodySmall) }
+                        }
+                    }
+                }
             }
         }
     }

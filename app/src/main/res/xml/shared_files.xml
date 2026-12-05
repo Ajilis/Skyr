@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only files Skyr hands to other apps: what the person shares, written to the cache for that (Sharing.kt). -->
+<paths>
+    <cache-path name="shared" path="shared/" />
+</paths>

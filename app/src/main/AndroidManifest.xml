@@ -53,6 +53,17 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- what the person shares (a PDF, a .md file), from the cache's shared/ folder only -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
+
         <service
             android:name=".processing.ProcessingService"
             android:exported="false"

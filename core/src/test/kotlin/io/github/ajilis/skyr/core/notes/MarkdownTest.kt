@@ -38,4 +38,15 @@ class MarkdownTest {
     @Test fun `a lone star is just a star`() {
         assertEquals(listOf(MdSpan("5 * 3 = 15")), Markdown.spans("5 * 3 = 15"))
     }
+
+    @Test fun `a table is one block, its rule line dropped, its rows as wide as the header`() {
+        val blocks = Markdown.parse("## Actions\n| Qui | Quoi | Pour quand |\n|---|:---:|---|\n| Claire | **Devis** | mars |\n| Marc | Relance\nFin.")
+        assertEquals(3, blocks.size)
+        val table = blocks[1] as MdBlock.Table
+        assertEquals(listOf("Qui", "Quoi", "Pour quand"), table.header.map { it.joinToString("") { s -> s.text } })
+        assertEquals(2, table.rows.size)
+        assertEquals(MdSpan("Devis", bold = true), table.rows[0][1].single())
+        assertEquals(listOf("Marc", "Relance", ""), table.rows[1].map { it.joinToString("") { s -> s.text } })
+        assertEquals(MdBlock.Paragraph(listOf(MdSpan("Fin."))), blocks[2])
+    }
 }

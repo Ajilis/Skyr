@@ -3,6 +3,7 @@ package io.github.ajilis.skyr
 import android.content.Context
 import io.github.ajilis.skyr.core.catalog.Catalog
 import io.github.ajilis.skyr.core.catalog.Role
+import io.github.ajilis.skyr.core.documents.Templates
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,7 +46,28 @@ class Settings(context: Context, catalog: Catalog) {
         _notesModel.value = id
     }
 
+    /** the templates written by themselves after each transcription; the notes, until the person says otherwise */
+    private val _autoTemplates = MutableStateFlow(prefs.getStringSet(AUTO_TEMPLATES, null)?.toSet() ?: setOf(Templates.NOTES))
+    val autoTemplates: StateFlow<Set<String>> = _autoTemplates.asStateFlow()
+
+    fun setAuto(template: String, auto: Boolean) {
+        val now = if (auto) _autoTemplates.value + template else _autoTemplates.value - template
+        prefs.edit().putStringSet(AUTO_TEMPLATES, now).apply()
+        _autoTemplates.value = now
+    }
+
+    /** the line at the top of a shared PDF (a company, a team), kept from one share to the next */
+    private val _pdfHeader = MutableStateFlow(prefs.getString(PDF_HEADER, "").orEmpty())
+    val pdfHeader: StateFlow<String> = _pdfHeader.asStateFlow()
+
+    fun setPdfHeader(text: String) {
+        prefs.edit().putString(PDF_HEADER, text).apply()
+        _pdfHeader.value = text
+    }
+
     private companion object {
+        const val AUTO_TEMPLATES = "autoTemplates"
+        const val PDF_HEADER = "pdfHeader"
         const val LANGUAGE = "language"
         const val WIFI_ONLY = "wifiOnly"
         const val NOTES_MODEL = "notesModel"

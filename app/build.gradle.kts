@@ -15,7 +15,7 @@ android {
         // Each CI build counts one more than the last, so Android sees it as an update; a build on a computer is 1.
         val run = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull()
         versionCode = run ?: 1
-        versionName = if (run != null) "0.3.$run" else "0.3-dev"
+        versionName = if (run != null) "0.4.$run" else "0.4-dev"
     }
 
     signingConfigs {

@@ -16,6 +16,9 @@ data class ExportLabels(
     val unnamedSpeaker: String = "Audio",
 )
 
+/** One part of a share: a document, the person's notes or the transcript, under its [heading]. */
+data class ExportSection(val heading: String, val markdown: String)
+
 /** A meeting as one Markdown file: its notes, the person's own notes, then the transcript with times. */
 object MarkdownExport {
     fun render(meeting: Meeting, notes: Notes, transcript: List<Segment>, date: String, labels: ExportLabels = ExportLabels()): String =
@@ -38,6 +41,28 @@ object MarkdownExport {
                 }
             }
         }.trimEnd() + "\n"
+
+    /**
+     * What the person chose to share, as one Markdown text: the title, the date (and [meta], like "Visio · 42 min"),
+     * then each [sections] under its own "## " heading. For the text and .md shares; the PDF draws the same sections.
+     */
+    fun renderSelection(title: String, date: String, meta: String?, sections: List<ExportSection>, labels: ExportLabels = ExportLabels()): String =
+        buildString {
+            appendLine("# ${title.ifBlank { labels.untitled }}")
+            appendLine()
+            appendLine(listOfNotNull(date, meta?.takeIf { it.isNotBlank() }).joinToString(" · "))
+            for (section in sections) {
+                if (section.markdown.isBlank()) continue
+                appendLine(); appendLine("## ${section.heading}"); appendLine(); appendLine(demoteHeadings(section.markdown.trim()))
+            }
+        }.trimEnd() + "\n"
+
+    /** the transcript as Markdown lines: "[4:05] **Audio:** words" */
+    fun transcriptMarkdown(transcript: List<Segment>, labels: ExportLabels = ExportLabels()): String =
+        transcript.joinToString("\n\n") { s ->
+            val who = if (s.speaker == null) labels.unnamedSpeaker else Speakers.label(s)
+            "[${clock(s.startMs)}] **$who:** ${s.text.trim()}"
+        }
 
     /** the notes' "## " topics become "### " under the export's own "## Notes" */
     private fun demoteHeadings(md: String) = md.lines().joinToString("\n") { if (it.startsWith("#")) "#$it" else it }
