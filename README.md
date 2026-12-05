@@ -25,6 +25,9 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
 
 - Créer une note, écrire ses propres notes, enregistrer le micro en service de premier plan (WAV 16 kHz mono), reprendre
   un enregistrement, arrêter depuis l'appli ou la notification.
+- Supprimer une note en la faisant glisser vers la gauche dans la liste, puis en touchant la corbeille ; « Annuler »
+  la rend pendant quelques secondes, ensuite elle est effacée pour de bon (audio compris). Pas pendant
+  l'enregistrement ou le traitement.
 - Alerte quand Android coupe le micro (appel en cours) au lieu d'enregistrer du silence.
 - Réparation d'un enregistrement interrompu par un plantage, reprise du traitement au redémarrage.
 - Transcription sur le téléphone avec whisper.cpp : Parakeet TDT 0.6B v3 pour 25 langues européennes (et le mode

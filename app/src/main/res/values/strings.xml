@@ -279,4 +279,7 @@
     <string name="appearance_title">Appearance</string>
     <string name="colors_phone">The phone\'s colours</string>
     <string name="colors_brand">Skyr by C-Cure colours</string>
+    <string name="delete_meeting">Delete note</string>
+    <string name="meeting_deleted">Note “%1$s” deleted</string>
+    <string name="undo">Undo</string>
 </resources>

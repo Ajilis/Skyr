@@ -514,6 +514,49 @@ class AppGraph(context: Context) {
         }
     }
 
+    /** putting in the trash, taking out, deleting for good: one at a time and in the order asked */
+    private val bin = Dispatchers.IO.limitedParallelism(1)
+
+    /**
+     * Puts a meeting in the trash: it leaves the list, search and Ask at once, and [restoreMeeting] brings it back
+     * while its "Undo" shows. Refused ([onRefused], on the main thread) while it is recorded or processed.
+     */
+    fun trashMeeting(id: String, onRefused: () -> Unit = {}) {
+        scope.launch(bin) {
+            val meeting = store.get(id)
+            val working = synchronized(processing) { processing[id]?.isActive == true }
+            if (meeting == null || working || !canDelete(meeting, work.value.keys)) {
+                withContext(Dispatchers.Main) { onRefused() }
+                return@launch
+            }
+            store.trash(id)
+            library.forget(id)
+        }
+    }
+
+    /** Takes a meeting out of the trash ("Undo"); search reads it again. */
+    fun restoreMeeting(id: String) {
+        scope.launch(bin) {
+            if (store.get(id)?.trashedAt == null) return@launch
+            store.restore(id)
+            reindex()
+        }
+    }
+
+    /** Deletes for good the meeting [id] if it is in the trash ("Undo" is over): its folder, audio included, and its questions. */
+    fun purgeTrashed(id: String) {
+        scope.launch(bin) { purge { it.id == id } }
+    }
+
+    private fun purge(which: (Meeting) -> Boolean) {
+        for (m in store.list(includeTrashed = true)) {
+            if (m.trashedAt == null || !which(m)) continue
+            library.forget(m.id)
+            conversations.deleteForMeeting(m.id)
+            store.deleteForever(m.id)
+        }
+    }
+
     /** Imports an audio file as a new meeting, then transcribes it and writes its notes. One import at a time. */
     fun importAudio(uri: Uri) {
         if (_imports.value is ImportStatus.Running) return
@@ -604,9 +647,13 @@ class AppGraph(context: Context) {
         _downloads.update { it - model.id }
     }
 
-    /** after the app was killed: repairs a recording left open and resumes work cut short, then brings search up to date */
+    /**
+     * after the app was killed: deletes the meetings left in the trash (their "Undo" went with the app), repairs a
+     * recording left open and resumes work cut short, then brings search up to date
+     */
     fun recoverInterrupted() {
         scope.launch(Dispatchers.IO) {
+            withContext(bin) { purge { true } }
             processor.recoverInterrupted().forEach(::process)
             reindex()
         }
@@ -701,3 +748,9 @@ class AppGraph(context: Context) {
 
 /** which logo shared PDFs carry */
 enum class LogoChoice { DEFAULT, CUSTOM, NONE }
+
+/** the states a meeting can be deleted in: not while it records, waits to be transcribed or is transcribed or written */
+private val DELETABLE = setOf(MeetingState.DRAFT, MeetingState.READY, MeetingState.FAILED)
+
+/** whether the person can delete [meeting] now; [working] are the meetings being processed ([AppGraph.work]) */
+fun canDelete(meeting: Meeting, working: Set<String>) = meeting.id !in working && meeting.state in DELETABLE

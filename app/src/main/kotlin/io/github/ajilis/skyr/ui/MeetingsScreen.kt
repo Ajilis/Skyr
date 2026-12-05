@@ -1,15 +1,25 @@
 package io.github.ajilis.skyr.ui
 
+import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -24,15 +34,30 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -40,10 +65,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ajilis.skyr.ImportStatus
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.canDelete
 import io.github.ajilis.skyr.core.ask.SearchHit
 import io.github.ajilis.skyr.core.ask.Where
 import io.github.ajilis.skyr.core.ask.fold
@@ -54,6 +81,7 @@ import io.github.ajilis.skyr.core.transcript.clock
 import io.github.ajilis.skyr.core.model.MeetingState
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,6 +98,33 @@ fun MeetingsScreen(
     val results by vm.results.collectAsStateWithLifecycle()
     val missingModels by vm.missingModels.collectAsStateWithLifecycle()
     val imports by vm.imports.collectAsStateWithLifecycle()
+    val working by vm.working.collectAsStateWithLifecycle()
+    // the row slid open on its bin, if any: one at a time, and touching any row slides it back
+    var openRow by remember { mutableStateOf<String?>(null) }
+    val swipe = { meeting: Meeting -> RowSwipe(
+        enabled = canDelete(meeting, working),
+        open = openRow == meeting.id,
+        onOpenChange = { open -> openRow = if (open) meeting.id else openRow.takeIf { it != meeting.id } },
+        onDelete = { openRow = null; vm.delete(meeting) },
+    ) }
+    /** touching a row while one is slid open only slides it back */
+    fun touch(open: () -> Unit) { if (openRow != null) openRow = null else open() }
+
+    // a deleted meeting can come back for a few seconds ("Undo"); then it is deleted for good
+    val snackbar = remember { SnackbarHostState() }
+    val deleted by vm.deleted.collectAsStateWithLifecycle()
+    val deletedText = deleted?.let { stringResource(R.string.meeting_deleted, it.title.ifBlank { stringResource(R.string.untitled) }) }
+    val undo = stringResource(R.string.undo)
+    LaunchedEffect(deleted?.id) {
+        val text = deletedText ?: return@LaunchedEffect
+        when (snackbar.showSnackbar(text, actionLabel = undo, duration = SnackbarDuration.Long)) {
+            SnackbarResult.ActionPerformed -> vm.undoDelete()
+            SnackbarResult.Dismissed -> vm.commitDelete()
+        }
+    }
+    // leaving the list ends its "Undo"; turning the phone doesn't
+    val activity = LocalContext.current as? Activity
+    DisposableEffect(vm) { onDispose { if (activity?.isChangingConfigurations != true) vm.commitDelete() } }
     // the system file picker: Skyr sees only the file the person picks, and needs no storage permission
     val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importAudio) }
     Scaffold(
@@ -91,6 +146,7 @@ fun MeetingsScreen(
             )
         },
         bottomBar = bottomBar,
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (missingModels.isNotEmpty()) {
@@ -142,18 +198,18 @@ fun MeetingsScreen(
                 } else {
                     LazyColumn {
                         items(found, key = { it.meeting.id }) { hit ->
-                            SearchRow(hit, onClick = {
-                                onOpen(
-                                    hit.meeting.id,
-                                    when (hit.where) {
-                                        Where.TRANSCRIPT -> OpenAt(MeetingTab.TRANSCRIPT, hit.atMs)
-                                        Where.DOCUMENT -> OpenAt(MeetingTab.DOCUMENTS, template = hit.template)
-                                        Where.NOTES -> OpenAt(MeetingTab.MINE)
-                                        Where.TITLE -> null
-                                    },
-                                )
-                            })
-                            HorizontalDivider()
+                            val at = when (hit.where) {
+                                Where.TRANSCRIPT -> OpenAt(MeetingTab.TRANSCRIPT, hit.atMs)
+                                Where.DOCUMENT -> OpenAt(MeetingTab.DOCUMENTS, template = hit.template)
+                                Where.NOTES -> OpenAt(MeetingTab.MINE)
+                                Where.TITLE -> null
+                            }
+                            Column(Modifier.animateItem()) {
+                                SwipeToDelete(swipe(hit.meeting)) {
+                                    SearchRow(hit, onClick = { touch { onOpen(hit.meeting.id, at) } })
+                                }
+                                HorizontalDivider()
+                            }
                         }
                     }
                 }
@@ -169,12 +225,73 @@ fun MeetingsScreen(
             } else {
                 LazyColumn {
                     items(meetings, key = { it.id }) { meeting ->
-                        MeetingRow(meeting, onClick = { onOpen(meeting.id, null) })
-                        HorizontalDivider()
+                        Column(Modifier.animateItem()) {
+                            SwipeToDelete(swipe(meeting)) {
+                                MeetingRow(meeting, onClick = { touch { onOpen(meeting.id, null) } })
+                            }
+                            HorizontalDivider()
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** how a row slides onto its bin: whether it can, whether it is open, and what its bin does */
+private class RowSwipe(val enabled: Boolean, val open: Boolean, val onOpenChange: (Boolean) -> Unit, val onDelete: () -> Unit)
+
+/** how far a row slides to show its bin */
+private val BIN_WIDTH = 88.dp
+/** a flick faster than this, per second, opens or closes a row however far it went */
+private val FLING = 600.dp
+
+/**
+ * A row that slides to the left onto a bin; touching the bin deletes the meeting. The row stays open until it slides
+ * back (the screen keeps one open at a time). With TalkBack, "Delete note" is an action of the row.
+ */
+@Composable
+private fun SwipeToDelete(swipe: RowSwipe, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val reveal = with(density) { BIN_WIDTH.toPx() }
+    val fling = with(density) { FLING.toPx() }
+    val offset = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    // another row opened, a row was touched, or the meeting can't be deleted any more: it slides back
+    LaunchedEffect(swipe.open, swipe.enabled) { offset.animateTo(if (swipe.open && swipe.enabled) -reveal else 0f) }
+    val label = stringResource(R.string.delete_meeting)
+    Box(Modifier.fillMaxWidth()) {
+        if (offset.value < 0f) {
+            // behind the row, uncovered as it slides: the bin, on the right
+            Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.error)) {
+                Box(
+                    Modifier.align(AbsoluteAlignment.CenterRight).width(BIN_WIDTH).fillMaxHeight()
+                        .clickable(onClickLabel = label, onClick = swipe.onDelete),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(SkyrIcons.Trash, contentDescription = label, tint = MaterialTheme.colorScheme.onError)
+                }
+            }
+        }
+        Box(
+            Modifier
+                .absoluteOffset { IntOffset(offset.value.roundToInt(), 0) }
+                .draggable(
+                    state = rememberDraggableState { delta -> scope.launch { offset.snapTo((offset.value + delta).coerceIn(-reveal, 0f)) } },
+                    orientation = Orientation.Horizontal,
+                    enabled = swipe.enabled,
+                    onDragStopped = { velocity ->
+                        val opened = when {
+                            velocity < -fling -> true
+                            velocity > fling -> false
+                            else -> offset.value < -reveal / 2
+                        }
+                        swipe.onOpenChange(opened)
+                        scope.launch { offset.animateTo(if (opened) -reveal else 0f) }
+                    },
+                )
+                .semantics { if (swipe.enabled) customActions = listOf(CustomAccessibilityAction(label) { swipe.onDelete(); true }) },
+        ) { content() }
     }
 }
 

@@ -80,6 +80,37 @@ class MeetingsViewModel(private val graph: AppGraph) : ViewModel() {
             onCreated(meeting.id)
         }
     }
+
+    /** the meetings being transcribed or written: they can't be deleted meanwhile */
+    val working: StateFlow<Set<String>> = graph.work.map { it.keys }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    private val _deleted = MutableStateFlow<Meeting?>(null)
+    /** the meeting just put in the trash, while its "Undo" shows */
+    val deleted: StateFlow<Meeting?> = _deleted
+
+    /** Puts [meeting] in the trash; the one deleted before is then deleted for good (one "Undo" at a time). */
+    fun delete(meeting: Meeting) {
+        commitDelete()
+        _deleted.value = meeting
+        graph.trashMeeting(meeting.id, onRefused = { _deleted.compareAndSet(meeting, null) })
+    }
+
+    /** "Undo": the meeting comes back to the list */
+    fun undoDelete() {
+        val meeting = _deleted.value ?: return
+        _deleted.value = null
+        graph.restoreMeeting(meeting.id)
+    }
+
+    /** "Undo" is over (it timed out, or the person left the list): the meeting is deleted for good */
+    fun commitDelete() {
+        val meeting = _deleted.value ?: return
+        _deleted.value = null
+        graph.purgeTrashed(meeting.id)
+    }
+
+    override fun onCleared() = commitDelete()
 }
 
 data class MeetingUi(

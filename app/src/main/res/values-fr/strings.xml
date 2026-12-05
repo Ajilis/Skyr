@@ -280,4 +280,7 @@
     <string name="appearance_title">Apparence</string>
     <string name="colors_phone">Couleurs du téléphone</string>
     <string name="colors_brand">Couleurs Skyr by C-Cure</string>
+    <string name="delete_meeting">Supprimer la note</string>
+    <string name="meeting_deleted">Note « %1$s » supprimée</string>
+    <string name="undo">Annuler</string>
 </resources>
