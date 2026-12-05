@@ -1,6 +1,12 @@
 # Skyr's speech engines: whisper.cpp (Whisper and Parakeet), built from the pinned submodule in third_party/ and
-# linked statically into one JNI library, libskyr_speech.so. Nothing is downloaded at build time (F-Droid builds from
-# source with no network).
+# linked statically into one JNI library. Nothing is downloaded at build time (F-Droid builds from source with no
+# network).
+#
+# Built twice, by two Gradle modules, because the instructions that make the maths fast don't exist on every phone:
+#  - :speech          libskyr_speech.so          any ARMv8 phone
+#  - :speech-armv82   libskyr_speech_armv82.so   ARMv8.2 with dotprod and fp16 (Cortex-A55/A75 and later, 2018 on)
+# NativeSpeech.kt loads the second where /proc/cpuinfo shows those instructions, the first otherwise: an older phone
+# would crash on them.
 cmake_minimum_required(VERSION 3.22.1)
 project(skyr_speech C CXX)
 
@@ -19,8 +25,17 @@ if (CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_compile_definitions(NDEBUG)
 endif()
 
-# Baseline ARMv8 for every phone. TODO(M2 measurements): a second build with dotprod/fp16 (ARMv8.2), picked at run
-# time, if transcription is too slow; an ARMv8.0 phone would crash on those instructions.
+set(SKYR_LIB      skyr_speech CACHE STRING "name of the JNI library")
+set(SKYR_ARM_ARCH ""          CACHE STRING "-march for this build, for example armv8.2-a+dotprod+fp16; empty for any ARMv8 phone")
+if (SKYR_ARM_ARCH)
+    # ggml's matrix code (ggml-cpu) and whisper.cpp's own audio code (the mel spectrogram)
+    set(GGML_CPU_ARM_ARCH ${SKYR_ARM_ARCH} CACHE STRING "" FORCE)
+    add_compile_options(-march=${SKYR_ARM_ARCH})
+    message(STATUS "Skyr: building lib${SKYR_LIB}.so for ${SKYR_ARM_ARCH}")
+else()
+    message(STATUS "Skyr: building lib${SKYR_LIB}.so for any ARMv8 processor")
+endif()
+
 # static libraries linked into a shared one: position-independent code throughout
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(BUILD_SHARED_LIBS      OFF CACHE BOOL "" FORCE)
@@ -33,8 +48,8 @@ set(GGML_OPENMP            OFF CACHE BOOL "" FORCE)
 
 add_subdirectory(${WHISPER_DIR} whisper.cpp EXCLUDE_FROM_ALL)
 
-add_library(skyr_speech SHARED speech.cpp)
-target_link_libraries(skyr_speech PRIVATE whisper parakeet ggml log)
-target_compile_options(skyr_speech PRIVATE -fvisibility=hidden -Wall)
+add_library(${SKYR_LIB} SHARED speech.cpp)
+target_link_libraries(${SKYR_LIB} PRIVATE whisper parakeet ggml log)
+target_compile_options(${SKYR_LIB} PRIVATE -fvisibility=hidden -Wall)
 # keep the whisper.cpp and ggml symbols inside this library; 16 KB pages for Android 15+
-target_link_options(skyr_speech PRIVATE -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384)
+target_link_options(${SKYR_LIB} PRIVATE -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384)

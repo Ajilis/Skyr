@@ -29,5 +29,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    // libskyr_speech_armv82.so, for the phones that can run it (NativeSpeech)
+    implementation(project(":speech-armv82"))
     implementation(libs.kotlinx.coroutines.android)
 }

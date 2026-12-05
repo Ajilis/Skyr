@@ -67,7 +67,9 @@ class LocalTranscriber(
             }
         }
 
-    override fun modelName(language: String?) = ModelPicker.speechModel(catalog, language ?: defaultLanguage()).name
+    /** the model and the native build, so timings from two builds can be told apart */
+    override fun modelName(language: String?) =
+        ModelPicker.speechModel(catalog, language ?: defaultLanguage()).name + (NativeSpeech.build?.let { ", $it" } ?: "")
 
     private fun engineFor(model: ModelEntry, language: String?): SpeechEngine {
         val path = models.fileFor(model).absolutePath

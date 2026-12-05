@@ -65,6 +65,8 @@ core/   Kotlin pur (JVM), testé sans Android
   processing/   MeetingProcessor : transcription puis notes, reprise après plantage
   export/       export Markdown
 speech/ whisper.cpp par le NDK (arm64-v8a) : pont JNI (src/main/cpp), LocalTranscriber
+speech-armv82/  la même bibliothèque native compilée pour ARMv8.2 (dotprod, fp16), choisie au lancement
+                si le processeur la supporte ; bien plus rapide
 app/    l'appli Android
   recording/    RecordingService (premier plan, micro) et son état
   processing/   ProcessingService : garde la transcription en vie en arrière-plan
