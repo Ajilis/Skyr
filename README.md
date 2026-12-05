@@ -62,6 +62,9 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
 - Sauvegarde : un fichier ZIP (réunions, avec ou sans l'audio, modèles de documents, conversations) enregistré où l'on
   veut ; la restauration ajoute ce qui manque sans rien écraser.
 - Écran « À propos » : promesse de confidentialité, code source, crédits et licences de chaque bibliothèque et modèle.
+- Interface revue avec les règles du skill UI UX Pro Max : barre du bas (Réunions, Demander, Réglages), icônes d'une même
+  famille avec leur nom pour les lecteurs d'écran, flèche de retour, champs avec un libellé visible, zones de toucher de
+  48 dp ; couleurs du téléphone ou couleurs Skyr by C-Cure (contrastes d'au moins 4,5:1), en clair comme en sombre.
 - Import d'un fichier audio (MP3, M4A, WAV…) par le bouton « Importer » ou par « Partager » depuis une autre appli :
   décodage par Android, conversion en mono et rééchantillonnage à 16 kHz sur le téléphone.
 - Tuile Réglages rapides : un geste ouvre une nouvelle note qui enregistre ; un second arrête l'enregistrement.

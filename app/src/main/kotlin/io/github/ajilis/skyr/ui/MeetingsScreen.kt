@@ -16,7 +16,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -57,7 +58,13 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String, OpenAt?) -> Unit, onSettings: () -> Unit, onAsk: () -> Unit) {
+fun MeetingsScreen(
+    vm: MeetingsViewModel,
+    onOpen: (String, OpenAt?) -> Unit,
+    onSettings: () -> Unit,
+    onAsk: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
+) {
     val meetings by vm.meetings.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
     val results by vm.results.collectAsStateWithLifecycle()
@@ -68,18 +75,22 @@ fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String, OpenAt?) -> Unit, onS
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = { Text(stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 actions = {
-                    TextButton(enabled = imports !is ImportStatus.Running, onClick = { pickAudio.launch(arrayOf("audio/*")) }) {
-                        Text(stringResource(R.string.import_file))
+                    IconButton(enabled = imports !is ImportStatus.Running, onClick = { pickAudio.launch(arrayOf("audio/*")) }) {
+                        Icon(SkyrIcons.Import, contentDescription = stringResource(R.string.import_file))
                     }
-                    TextButton(onClick = onSettings) { Text(stringResource(R.string.settings)) }
                 },
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { vm.newMeeting { onOpen(it, null) } }) { Text(stringResource(R.string.new_note)) }
+            ExtendedFloatingActionButton(
+                onClick = { vm.newMeeting { onOpen(it, null) } },
+                icon = { Icon(SkyrIcons.Mic, contentDescription = null) },
+                text = { Text(stringResource(R.string.new_note)) },
+            )
         },
+        bottomBar = bottomBar,
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (missingModels.isNotEmpty()) {
@@ -105,18 +116,19 @@ fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String, OpenAt?) -> Unit, onS
                 ImportStatus.Idle -> Unit
             }
             if (meetings.isNotEmpty()) {
-                // search the meetings by their words, or ask a question about them
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = vm::search,
-                        placeholder = { Text(stringResource(R.string.search_hint)) },
-                        singleLine = true,
-                        trailingIcon = if (query.isEmpty()) null else ({ TextButton(onClick = { vm.search("") }) { Text("×", style = MaterialTheme.typography.titleLarge) } }),
-                        modifier = Modifier.weight(1f),
-                    )
-                    FilledTonalButton(onClick = onAsk) { Text(stringResource(R.string.ask_button)) }
-                }
+                // search the meetings by their words; Ask is in the bottom bar
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = vm::search,
+                    label = { Text(stringResource(R.string.search_hint)) },
+                    leadingIcon = { Icon(SkyrIcons.Search, contentDescription = null) },
+                    trailingIcon = if (query.isEmpty()) null else ({
+                        IconButton(onClick = { vm.search("") }) { Icon(SkyrIcons.Close, contentDescription = stringResource(R.string.search_clear)) }
+                    }),
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.extraLarge,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                )
             }
             val found = results
             if (found != null) {

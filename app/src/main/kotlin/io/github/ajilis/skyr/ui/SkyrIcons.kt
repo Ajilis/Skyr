@@ -1,0 +1,46 @@
+package io.github.ajilis.skyr.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/**
+ * Skyr's icons: one family, 24 dp, 2 dp round strokes (the line style of Lucide), drawn here from their paths, so no
+ * icon library is added. Icon() tints them with the content colour. The same drawings as in the design canvas.
+ */
+object SkyrIcons {
+    val Back = icon("back", "M19 12H5", "M12 19l-7-7 7-7")
+    val Search = icon("search", circle(11f, 11f, 7f), "M21 21l-4.35-4.35")
+    val Close = icon("close", "M18 6L6 18", "M6 6l12 12")
+    val Import = icon("import", "M12 15V3", "M7 8l5-5 5 5", "M5 21h14")
+    val Mic = icon("mic", "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z", "M5 11a7 7 0 0 0 14 0", "M12 18v3")
+    val Meetings = icon("meetings", "M9 6h12", "M9 12h12", "M9 18h12", circle(4.5f, 6f, 1f), circle(4.5f, 12f, 1f), circle(4.5f, 18f, 1f))
+    val Ask = icon("ask", "M21 12a8 8 0 0 1-11.6 7.1L4 20l1.2-4.6A8 8 0 1 1 21 12z")
+    val Settings = icon("settings", circle(12f, 12f, 3f), "M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1")
+    val Share = icon("share", circle(18f, 5f, 3f), circle(6f, 12f, 3f), circle(18f, 19f, 3f), "M8.6 13.5l6.8 4", "M15.4 6.5l-6.8 4")
+    val History = icon("history", circle(12f, 12f, 9f), "M12 7v5l3 2")
+    val Add = icon("add", "M12 5v14", "M5 12h14")
+    val Send = icon("send", "M22 2L11 13", "M22 2l-7 20-4-9-9-4 20-7z")
+    val Stop = icon("stop", "M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z")
+}
+
+/** a circle as path data: two half arcs */
+private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"
+
+private fun icon(name: String, vararg paths: String): ImageVector =
+    ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+        for (d in paths) {
+            addPath(
+                pathData = addPathNodes(d),
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+    }.build()

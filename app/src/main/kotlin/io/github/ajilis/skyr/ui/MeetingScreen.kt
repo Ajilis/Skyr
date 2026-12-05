@@ -26,6 +26,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -192,8 +194,10 @@ fun MeetingScreen(
         topBar = {
             TopAppBar(
                 title = { Text(meeting?.title?.ifBlank { null } ?: stringResource(R.string.untitled), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } },
-                actions = { if (meeting != null) TextButton(onClick = { sharing = true }) { Text(stringResource(R.string.share)) } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(SkyrIcons.Back, contentDescription = stringResource(R.string.back)) } },
+                actions = {
+                    if (meeting != null) IconButton(onClick = { sharing = true }) { Icon(SkyrIcons.Share, contentDescription = stringResource(R.string.share)) }
+                },
             )
         },
     ) { padding ->

@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +30,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +76,12 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
+fun SettingsScreen(
+    vm: SettingsViewModel,
+    /** opened over a meeting: a way back; one of the bottom bar's places: none */
+    onBack: (() -> Unit)?,
+    bottomBar: @Composable () -> Unit = {},
+) {
     val language by vm.language.collectAsStateWithLifecycle()
     val wifiOnly by vm.wifiOnly.collectAsStateWithLifecycle()
     val downloads by vm.downloads.collectAsStateWithLifecycle()
@@ -84,6 +93,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val voicesOn by vm.voicesOn.collectAsStateWithLifecycle()
     val backup by vm.backupStatus.collectAsStateWithLifecycle()
     val calendarOn by vm.calendarOn.collectAsStateWithLifecycle()
+    val brandColors by vm.brandColors.collectAsStateWithLifecycle()
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> vm.setCalendarOn(granted) }
     var withAudio by rememberSaveable { mutableStateOf(false) }
     var sizes by remember { mutableStateOf<Pair<Long, Long>?>(null) }
@@ -122,14 +132,33 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } },
+                navigationIcon = {
+                    if (onBack != null) IconButton(onClick = onBack) { Icon(SkyrIcons.Back, contentDescription = stringResource(R.string.back)) }
+                },
             )
         },
+        bottomBar = bottomBar,
     ) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            Text(stringResource(R.string.appearance_title), style = MaterialTheme.typography.titleMedium)
+            Column(Modifier.selectableGroup()) {
+                listOf(false to R.string.colors_phone, true to R.string.colors_brand).forEach { (brand, label) ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(selected = brandColors == brand, role = Role.RadioButton, onClick = { vm.setBrandColors(brand) }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = brandColors == brand, onClick = null)
+                        Text(stringResource(label), modifier = Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+
             Text(stringResource(R.string.meeting_language), style = MaterialTheme.typography.titleMedium)
             ListItem(
                 headlineContent = { Text(languageName(language)) },

@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,6 +25,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -61,10 +67,10 @@ import io.github.ajilis.skyr.llm.LocalLlm
 import java.text.DateFormat
 import java.util.Date
 
-/** Ask across every meeting: the conversation, a question box, and the past chats. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Ask across every meeting: the conversation, a question box, and the past chats. One of the bottom bar's places. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AskScreen(vm: AskViewModel, onBack: () -> Unit, onOpenSource: (Source) -> Unit, onSettings: () -> Unit) {
+fun AskScreen(vm: AskViewModel, onOpenSource: (Source) -> Unit, onSettings: () -> Unit, bottomBar: @Composable () -> Unit = {}) {
     val history by vm.history.collectAsStateWithLifecycle()
     val conversation by vm.conversation.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
@@ -76,16 +82,19 @@ fun AskScreen(vm: AskViewModel, onBack: () -> Unit, onOpenSource: (Source) -> Un
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.ask_title)) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } },
+                title = { Text(stringResource(R.string.ask_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 actions = {
-                    if (history.isNotEmpty()) TextButton(onClick = { showHistory = true }) { Text(stringResource(R.string.ask_history)) }
-                    TextButton(enabled = conversation != null && live == null, onClick = vm::startOver) { Text(stringResource(R.string.ask_new)) }
+                    if (history.isNotEmpty()) IconButton(onClick = { showHistory = true }) { Icon(SkyrIcons.History, contentDescription = stringResource(R.string.ask_history)) }
+                    IconButton(enabled = conversation != null && live == null, onClick = vm::startOver) {
+                        Icon(SkyrIcons.Add, contentDescription = stringResource(R.string.ask_new_conversation))
+                    }
                 },
             )
         },
+        bottomBar = bottomBar,
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
+        // the bottom bar's room is taken already: the keyboard pushes the question box up by the rest only
+        Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().imePadding()) {
             Column(Modifier.weight(1f).verticalScroll(scroll).padding(16.dp)) {
                 AskThread(vm, library = true, onOpenSource = onOpenSource, onSettings = onSettings)
             }
@@ -265,14 +274,20 @@ fun AskBox(vm: AskViewModel, library: Boolean, modifier: Modifier = Modifier) {
         OutlinedTextField(
             value = question,
             onValueChange = { question = it },
+            label = { Text(stringResource(R.string.ask_label)) },
             placeholder = { Text(stringResource(if (library) R.string.ask_hint else R.string.ask_meeting_hint)) },
             maxLines = 4,
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier.weight(1f),
         )
         if (live != null) {
-            OutlinedButton(onClick = vm::stop) { Text(stringResource(R.string.ask_stop)) }
+            FilledTonalIconButton(onClick = vm::stop, modifier = Modifier.size(52.dp)) { Icon(SkyrIcons.Stop, contentDescription = stringResource(R.string.ask_stop)) }
         } else {
-            Button(enabled = question.isNotBlank(), onClick = { vm.ask(question.trim()); question = "" }) { Text(stringResource(R.string.ask_send)) }
+            FilledIconButton(
+                enabled = question.isNotBlank(),
+                onClick = { vm.ask(question.trim()); question = "" },
+                modifier = Modifier.size(52.dp),
+            ) { Icon(SkyrIcons.Send, contentDescription = stringResource(R.string.ask_send)) }
         }
     }
 }

@@ -65,6 +65,15 @@ class Settings(context: Context, catalog: Catalog) {
         _pdfHeader.value = text
     }
 
+    /** Skyr by C-Cure's colours instead of the phone's (Material You) */
+    private val _brandColors = MutableStateFlow(prefs.getBoolean(BRAND_COLORS, false))
+    val brandColors: StateFlow<Boolean> = _brandColors.asStateFlow()
+
+    fun setBrandColors(on: Boolean) {
+        prefs.edit().putBoolean(BRAND_COLORS, on).apply()
+        _brandColors.value = on
+    }
+
     /** tell the voices apart after each transcription, once the voice model is on the phone */
     private val _voicesOn = MutableStateFlow(prefs.getBoolean(VOICES_ON, true))
     val voicesOn: StateFlow<Boolean> = _voicesOn.asStateFlow()
@@ -93,6 +102,7 @@ class Settings(context: Context, catalog: Catalog) {
         const val PDF_LOGO_HIDDEN = "pdfLogoHidden"
         const val VOICES_ON = "voicesOn"
         const val CALENDAR_ON = "calendarOn"
+        const val BRAND_COLORS = "brandColors"
         const val PDF_HEADER = "pdfHeader"
         const val LANGUAGE = "language"
         const val WIFI_ONLY = "wifiOnly"

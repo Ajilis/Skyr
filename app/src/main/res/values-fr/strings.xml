@@ -197,14 +197,14 @@
     <string name="ask_writing">Rédaction…</string>
     <string name="ask_no_answer">Pas de réponse.</string>
     <string name="ask_stopped">Arrêtée</string>
-    <string name="ask_hint">Une question sur vos réunions</string>
-    <string name="ask_meeting_hint">Une question sur cette réunion</string>
+    <string name="ask_hint">Ex. : qu\'a-t-on décidé la semaine dernière ?</string>
+    <string name="ask_meeting_hint">Ex. : qui envoie le devis ?</string>
     <string name="ask_stop">Arrêter</string>
     <string name="ask_send">Envoyer</string>
     <string name="ask_at">à %1$s</string>
     <string name="ask_from_notes">d\'après ses notes</string>
     <string name="ask_meeting_needs_transcript">Les questions viennent une fois la réunion transcrite.</string>
-    <string name="search_hint">Rechercher</string>
+    <string name="search_hint">Rechercher dans vos réunions</string>
     <string name="search_nothing">Aucune réunion ne contient « %1$s ».</string>
     <string name="search_ask_instead">Poser la question à Skyr</string>
     <string name="search_in_title">Titre</string>
@@ -272,4 +272,12 @@
     <string name="about_models_title">Modèles</string>
     <string name="about_models_help">Téléchargés quand vous le demandez, depuis les pages de leurs auteurs ou de ceux qui les ont convertis ; chacun garde sa propre licence.</string>
     <string name="about_logo">Le logo C-Cure Systems appartient à C-Cure Systems ; il n\'est pas couvert par la licence MIT.</string>
+    <string name="nav_meetings">Réunions</string>
+    <string name="nav_ask">Demander</string>
+    <string name="search_clear">Effacer la recherche</string>
+    <string name="ask_new_conversation">Nouvelle conversation</string>
+    <string name="ask_label">Votre question</string>
+    <string name="appearance_title">Apparence</string>
+    <string name="colors_phone">Couleurs du téléphone</string>
+    <string name="colors_brand">Couleurs Skyr by C-Cure</string>
 </resources>

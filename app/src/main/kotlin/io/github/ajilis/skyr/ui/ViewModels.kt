@@ -244,6 +244,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     fun restoreBackup(uri: Uri) = graph.restoreBackup(uri)
     fun dismissBackupStatus() = graph.dismissBackupStatus()
 
+    /** the phone's colours, or Skyr by C-Cure's */
+    val brandColors = graph.settings.brandColors
+    fun setBrandColors(on: Boolean) = graph.settings.setBrandColors(on)
+
     /** every model Skyr can download, for the About screen's licenses */
     val allModels = graph.catalog.models
 

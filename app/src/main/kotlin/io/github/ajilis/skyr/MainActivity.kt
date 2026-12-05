@@ -6,7 +6,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.IntentCompat
 import io.github.ajilis.skyr.ui.SkyrRoot
 import io.github.ajilis.skyr.ui.theme.SkyrTheme
@@ -21,7 +23,8 @@ class MainActivity : ComponentActivity() {
         // only a fresh start: after a rotation the intent was already handled
         if (savedInstanceState == null) handle(intent)
         setContent {
-            SkyrTheme {
+            val brand by graph.settings.brandColors.collectAsStateWithLifecycle()
+            SkyrTheme(brand = brand) {
                 SkyrRoot(
                     newRecording = newRecording.value,
                     onNewRecordingHandled = { newRecording.value = false },
