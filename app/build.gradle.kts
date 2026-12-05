@@ -100,6 +100,19 @@ android {
         compose = true
     }
 
+    testOptions {
+        unitTests {
+            // the screenshots (ScreenshotsTest) draw the real screens, with the app's resources and assets
+            isIncludeAndroidResources = true
+            all {
+                it.systemProperty("robolectric.graphicsMode", "NATIVE")
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                it.systemProperty("skyr.screenshots", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
+                it.maxHeapSize = "2g"
+            }
+        }
+    }
+
     packaging {
         jniLibs {
             // sherpa-onnx's C and C++ APIs: Skyr uses its JNI library, which needs only onnxruntime
@@ -131,4 +144,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
