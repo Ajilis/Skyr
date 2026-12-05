@@ -51,6 +51,9 @@ class LocalLlm(
 
     override fun modelName(): String = model().name
 
+    /** Qwen3 1.7B (chat score 3 in Yogurt's catalog): its notes prompt leaves out what it would copy */
+    override fun isSmall(): Boolean = (model().chatScore ?: Int.MAX_VALUE) <= 3
+
     override suspend fun count(texts: List<String>): List<Int> = use { m ->
         texts.map { NativeLlm.count(m.handle, it.toByteArray(Charsets.UTF_8)) }
     }

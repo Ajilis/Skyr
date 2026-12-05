@@ -55,4 +55,17 @@ class NotesPromptsTest {
         assertEquals("", languageName("auto"))
         assertEquals("Spanish", languageName("spanish"))
     }
+
+    @Test fun `the smallest model gets no example topics and the language again, last`() {
+        val big = enhancePrompt(base.copy(transcript = "Audio: On vote le budget.", language = "French"))
+        val small = enhancePrompt(base.copy(transcript = "Audio: On vote le budget.", language = "French", small = true))
+        assertTrue(big.contains("Acme"))
+        assertFalse(small.contains("Acme") || small.contains("Maya"))
+        assertTrue(small.contains("never \"You:\" or \"Them:\""))
+        assertFalse(big.contains("never \"You:\" or \"Them:\""))
+        assertTrue(small.trimEnd().endsWith("Write all of it in French: headings, bullets and next steps. Only facts from this transcript."))
+        // a rewrite note keeps the last word
+        val rewrite = enhancePrompt(base.copy(transcript = "Audio: x", language = "French", small = true, note = "in English"))
+        assertFalse(rewrite.contains("Write all of it in French"))
+    }
 }

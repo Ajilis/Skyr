@@ -35,6 +35,7 @@ fun noYouIn(transcript: String): Boolean = SPEAKER_LINE.containsMatchIn(transcri
 
 internal fun hasThemLines(transcript: String) = THEM_LINE.containsMatchIn(transcript)
 internal fun hasSpeakerLines(transcript: String) = SPEAKER_LINE.containsMatchIn(transcript)
+internal fun hasYouLines(transcript: String) = YOU_LINE.containsMatchIn(transcript)
 
 /** "4:05" or "1:02:03", for a time into a meeting */
 fun clock(ms: Long): String {

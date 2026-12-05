@@ -4,12 +4,17 @@
  *
  * The prompts are kept word for word: they are the product of Yogurt's testing with small local models. When Yogurt
  * changes them, diff that file against this one. Prompts go to the model and are never translated.
+ *
+ * One departure, for the smallest notes model only ([PromptInput.small]): a phone with 6 GB gets Qwen3 1.7B, which on a
+ * Pixel 6a turned "like \"Pricing for Acme renewal\"" into a section of made-up prices and wrote French meetings in
+ * English. Its prompt drops the example topics and ends by saying the language again.
  */
 package io.github.ajilis.skyr.core.notes
 
 import io.github.ajilis.skyr.core.model.Person
 import io.github.ajilis.skyr.core.transcript.hasSpeakerLines
 import io.github.ajilis.skyr.core.transcript.hasThemLines
+import io.github.ajilis.skyr.core.transcript.hasYouLines
 import io.github.ajilis.skyr.core.transcript.noYouIn
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -74,6 +79,8 @@ data class PromptInput(
     val oneMic: Boolean = false,
     /** a room whose voices were told apart: every line is a "Speaker", none says "You" (worked out when null) */
     val noYou: Boolean? = null,
+    /** the smallest notes model (Qwen3 1.7B): no example topics to copy, and the language said again last */
+    val small: Boolean = false,
 )
 
 /** the one other person invited, when there is exactly one: "Them" is then that person */
@@ -134,10 +141,17 @@ fun enhancePrompt(i: PromptInput): String {
                 voices = i.parts || i.transcript.isEmpty() || hasSpeakerLines(i.transcript),
             ),
         )
+        // a small model credited "You:" and "Them:" in a recording where nobody is known (seen with Qwen3 1.7B)
+        if (i.small && !i.parts && i.transcript.isNotEmpty() &&
+            !hasYouLines(i.transcript) && !hasThemLines(i.transcript) && !hasSpeakerLines(i.transcript)
+        ) add("- Every line says \"Audio\": who said what is not known. Write each point without saying who said it, never \"You:\" or \"Them:\".")
         i.spelling?.takeIf { it.isNotEmpty() }?.let { add(it) }
         add("- Markdown only. Start right away with the first \"## \" topic: no title, no introduction, nothing after the last bullet.")
         add("- Notes are about the work: customers, deals and prices, numbers, plans, problems, launches, what each person is working on, what was decided. Leave out what was off topic: small talk, greetings, weekends and trips, hobbies, side projects, jokes, gear, errands and other personal chat, and talk about the call itself. Something personal goes in only if the meeting was about it.")
-        add("- One \"## \" section per topic, most important first, each named after what it is about in a few specific words (like \"Pricing for Acme renewal\" or \"Desktop app launch\", never \"Discussion\", \"Updates\" or \"Topic 1\"). Bring together what was said about one topic at different times. When people took turns giving their own updates, a section per person, like \"## Maya's updates\", works well.")
+        add(
+            if (i.small) "- One \"## \" section per topic, most important first, each named after what it is about in a few specific words taken from this meeting (never \"Discussion\", \"Updates\" or \"Topic 1\"). Bring together what was said about one topic at different times."
+            else "- One \"## \" section per topic, most important first, each named after what it is about in a few specific words (like \"Pricing for Acme renewal\" or \"Desktop app launch\", never \"Discussion\", \"Updates\" or \"Topic 1\"). Bring together what was said about one topic at different times. When people took turns giving their own updates, a section per person, like \"## Maya's updates\", works well.",
+        )
         add("- Under each topic, \"- \" bullets with real substance: what was said, found, proposed or decided, and why. Keep the concrete details: names of customers and companies, numbers, prices, dates, tools, and who said it when that matters. A bullet is one full point of up to about 20 words, starting with the point (never \"The team discussed\"). More detail goes in \"  - \" bullets under it.")
         add("- A decision or an open question goes in its topic, said plainly (\"Decided: no paid placements for now\").")
         add("- Cover the whole meeting, the end as well. A short meeting gets fewer sections, not thinner ones.")
@@ -158,6 +172,11 @@ fun enhancePrompt(i: PromptInput): String {
         add("## <topic>"); add("- <point>"); add("  - <detail>")
         add("## <topic>"); add("- <point>")
         add("## Next steps"); add("- **<Name>:** <task>, by <when>")
+        // the last thing a small model reads is what it keeps: the language, unless a rewrite note asks for another
+        if (i.small && i.note.isNullOrBlank()) {
+            add("")
+            add("Write all of it in $lang: headings, bullets and next steps. Only facts from this transcript.")
+        }
         addAll(rewriteInstruction(i.note))
     }
     return lines.joinToString("\n")

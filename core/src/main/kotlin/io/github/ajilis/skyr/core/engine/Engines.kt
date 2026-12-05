@@ -35,6 +35,9 @@ interface Llm {
 
     /** the name of the model that writes, for the record; null for a stand-in */
     fun modelName(): String? = null
+
+    /** a model small enough to copy the prompt's examples and drift into English (NotesPrompts: [PromptInput.small]) */
+    fun isSmall(): Boolean = false
 }
 
 data class ChatOptions(

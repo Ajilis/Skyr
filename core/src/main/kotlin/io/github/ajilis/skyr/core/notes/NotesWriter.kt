@@ -69,7 +69,7 @@ class NotesWriter(private val llm: Llm) {
         val base = PromptInput(
             title = input.title, attendees = input.attendees, mine = input.mine, transcript = "", language = language,
             note = input.note, summaryLanguage = summaryLanguage, me = input.me, minutes = minutes,
-            spelling = input.spelling, oneMic = false,
+            spelling = input.spelling, oneMic = false, small = llm.isSmall(),
         )
         var transcript = transcriptText(input.segments)
         // worked out here, from the lines themselves: once a long meeting is notes on its parts there are none to tell by
