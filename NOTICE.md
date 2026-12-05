@@ -10,6 +10,8 @@ handling and model catalog in these files are translated from Yogurt's TypeScrip
 | --- | --- |
 | `core/.../notes/NotesPrompts.kt`, `NotesText.kt`, `NotesWriter.kt` | `app/src/main/notes/enhance.ts` |
 | `core/.../ask/AskPrompt.kt` | `app/src/main/library/prompt.ts`, `library/chunks.ts`, `askAbout.ts` |
+| `core/.../ask/Filters.kt`, `Kind.kt`, `Vectors.kt`, `Retrieve.kt`, `Indexer.kt`, `Library.kt`, `Words.kt` | `app/src/main/library/filters.ts`, `kind.ts`, `vectors.ts`, `retrieve.ts`, `indexer.ts`, `embedder.ts`, `store.ts` (at commit `369c79c295c8ca611496ebf3a8320fe5c3fb6e55`) |
+| `core/.../ask/Citations.kt`, `MeetingAsk.kt`, `Asker.kt` | `app/src/shared/citations.ts`, `answerPreamble.ts`, `app/src/main/chat.ts`, `library/conversations.ts` (at commit `369c79c…`) |
 | `core/.../audio/WavWriter.kt` (`isCanonical`) | `app/src/main/companion/phoneImport.ts` (`phoneWavOk`) |
 | `core/src/main/resources/catalog.json` | `catalog/catalog.json` |
 

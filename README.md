@@ -6,8 +6,9 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : jalon M4 en cours** (modèles de documents et partage PDF). L'enregistrement, l'import de fichiers, la transcription (whisper.cpp : Parakeet et
-> Whisper) et les notes (llama.cpp : Gemma 4 ou Qwen3, selon la mémoire du téléphone) se font sur le téléphone.
+> **État : jalon M5 en cours** (recherche et questions sur les réunions). L'enregistrement, l'import de fichiers, la
+> transcription (whisper.cpp : Parakeet et Whisper), les notes et documents (llama.cpp : Gemma 4 ou Qwen3, selon la
+> mémoire du téléphone), la recherche et les réponses aux questions se font sur le téléphone.
 
 ## Principes
 
@@ -42,16 +43,25 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   (compte rendu A4 dessiné sur le téléphone), de texte ou de fichier .md, toujours par le menu de partage d'Android.
   Le PDF porte le logo de C-Cure Systems en haut à droite (une autre image ou aucune, au choix dans les Réglages).
 - Notes et titre écrits sur le téléphone avec llama.cpp, par le modèle que permet sa mémoire, comme Yogurt : Gemma 4
-  E4B dès 12 Go, Gemma 4 E2B dès 8 Go, Qwen3 1.7B en dessous (modifiable dans Réglages). Les notes s'affichent pendant
+  E4B dès 12 Go, Gemma 4 E2B dès 6 Go, Qwen3 1.7B en dessous (modifiable dans Réglages). Les notes s'affichent pendant
   qu'elles s'écrivent ; le titre suivant réutilise ce que le modèle a déjà lu de la transcription.
-- Partage de la réunion en Markdown par la feuille de partage Android.
+- Recherche dans les réunions depuis la liste : titres, documents, notes et ce qui a été dit, sans tenir compte des
+  accents ni des pluriels ; un résultat ouvre la réunion à l'endroit trouvé (la ligne de transcription marquée).
+- « Demander à Skyr » : une question sur toutes ses réunions (« Qu'a-t-on décidé la semaine dernière ? », « Qu'a dit
+  Claire sur le devis ? »). Les dates et les noms cités restreignent les réunions lues ; les passages sont trouvés par
+  les mots et, si EmbeddingGemma 300M est téléchargé (facultatif, 0,33 Go), par le sens. La réponse, rédigée par le
+  modèle de notes, cite ses sources : chaque citation ouvre l'extrait, puis la réunion à ce moment. Conversations
+  gardées dans un historique.
+- Onglet « Questions » d'une réunion : la même chose, sur cette réunion seule, à partir de sa transcription et de ses
+  notes.
 - Import d'un fichier audio (MP3, M4A, WAV…) par le bouton « Importer » ou par « Partager » depuis une autre appli :
   décodage par Android, conversion en mono et rééchantillonnage à 16 kHz sur le téléphone.
 - Tuile Réglages rapides : un geste ouvre une nouvelle note qui enregistre ; un second arrête l'enregistrement.
 - Après 5 minutes sans son, l'appli et la notification proposent d'arrêter (sans jamais arrêter seules).
 - Notes affichées en Markdown (titres, puces, gras).
 - Dans `:core`, testé sur JVM : prompts de notes et d'Ask portés de Yogurt, découpage des longues réunions, nettoyage
-  des réponses du modèle, catalogue et téléchargement vérifié des modèles, stockage en fichiers.
+  des réponses du modèle, index de recherche, dates et types de questions en français et en anglais, catalogue et
+  téléchargement vérifié des modèles, stockage en fichiers.
 
 ## Ce que le téléphone ne peut pas faire
 
@@ -68,7 +78,8 @@ core/   Kotlin pur (JVM), testé sans Android
   audio/        WavWriter (WAV canonique, ajout, réparation), Resampler, SilenceDetector
   notes/        prompts, découpage et nettoyage portés de Yogurt ; NotesWriter ; Markdown
   documents/    modèles de documents (intégrés et personnels), leurs consignes, DocumentWriter
-  ask/          prompt d'Ask et découpage en extraits (jalon M4)
+  ask/          recherche et questions : index (search/), recherche par mots et par le sens, dates et noms,
+                prompts d'Ask portés de Yogurt, citations, conversations (ask/)
   catalog/      catalogue de modèles, choix selon la RAM, téléchargement vérifié
   transcript/   découpage de l'audio en tranches, assemblage des sous-mots de Parakeet en lignes
   engine/       interfaces Transcriber / Llm / Embedder, formats de dialogue, nettoyage des balises, moteurs factices (tests)
@@ -77,14 +88,15 @@ core/   Kotlin pur (JVM), testé sans Android
 speech/ whisper.cpp par le NDK (arm64-v8a) : pont JNI (src/main/cpp), LocalTranscriber
 speech-armv82/  la même bibliothèque native compilée pour ARMv8.2 (dotprod, fp16), choisie au lancement
                 si le processeur la supporte ; bien plus rapide
-llm/    llama.cpp par le NDK (ARMv8.2 uniquement) : pont JNI (src/main/cpp), LocalLlm
+llm/    llama.cpp par le NDK (ARMv8.2 uniquement) : pont JNI (src/main/cpp), LocalLlm (notes, réponses),
+        LocalEmbedder (EmbeddingGemma, pour la recherche par le sens)
 app/    l'appli Android
   recording/    RecordingService (premier plan, micro) et son état
   processing/   ProcessingService : garde la transcription en vie en arrière-plan
   importing/    AudioImporter : fichier audio → audio.wav 16 kHz
   tile/         tuile Réglages rapides
   sharing/      PDF compte rendu (PdfDocument d'Android) et partage par FileProvider
-  ui/           écrans Compose : liste des réunions, réunion, réglages et modèles, rendu Markdown
+  ui/           écrans Compose : liste des réunions et recherche, réunion, Demander à Skyr, réglages et modèles
 ```
 
 ## Construire
@@ -110,8 +122,9 @@ transcription demande un processeur ARM 64 bits (pas d'émulateur x86).
 | M1 | Enregistreur fiable sur vrais téléphones, import de fichiers audio, tuile Réglages rapides |
 | M2 | Transcription locale : whisper.cpp (Parakeet + Whisper) compilé avec le NDK, téléchargement des modèles |
 | M3 | Notes locales : llama.cpp, Gemma 4 E2B / E4B, mesures de vitesse et de mémoire |
-| M4 | Ask et recherche : index, EmbeddingGemma, citations |
-| M5 | Séparation des voix, calendrier, sauvegarde ZIP, écran « À propos », publication F-Droid |
+| M4 | Modèles de documents (notes, compte rendu, décisions, actions…), partage au choix, PDF compte rendu |
+| M5 | Recherche et questions : index, EmbeddingGemma, citations |
+| M6 | Séparation des voix, calendrier, sauvegarde ZIP, écran « À propos », publication F-Droid |
 
 ## Licence
 
