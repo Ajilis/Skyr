@@ -32,3 +32,5 @@ release=(--ks "$SKYR_KEYSTORE" --ks-key-alias "$SKYR_KEY_ALIAS" --ks-pass env:SK
 
 "$tools/zipalign" -c -P 16 4 "$out" 2>/dev/null || "$tools/zipalign" -c -p 4 "$out"
 "$tools/apksigner" verify --verbose --print-certs "$out"
+# the lineage it carries: the development key, then the release key
+"$tools/apksigner" lineage --in "$out" --print-certs
