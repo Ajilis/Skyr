@@ -18,7 +18,14 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Test the core and build the app
-        run: ./gradlew :core:test :app:assembleDebug --stacktrace
+        # the release build too (unsigned: only the release workflow signs it), so a tag never finds it broken
+        run: ./gradlew :core:test :app:assembleDebug :app:assembleRelease --stacktrace
+      - name: Check the release signing, with a throwaway key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.keystore" -storepass throwaway -keypass throwaway \
+            -alias throwaway -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Throwaway" -noprompt
+          SKYR_KEYSTORE="$RUNNER_TEMP/throwaway.keystore" SKYR_KEYSTORE_PASSWORD=throwaway SKYR_KEY_ALIAS=throwaway \
+            scripts/sign-release.sh app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/throwaway-signed.apk"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

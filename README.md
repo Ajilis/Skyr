@@ -6,7 +6,7 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : jalon M6 en cours** (séparation des voix, agenda, sauvegarde, « À propos »). L'enregistrement, l'import de
+> **État : version 1.0.0** (jalons M0 à M6 et passe d'ergonomie). L'enregistrement, l'import de
 > fichiers, la transcription (whisper.cpp : Parakeet et Whisper), la séparation des voix (sherpa-onnx : TitaNet), les
 > notes et documents (llama.cpp : Gemma 4 ou Qwen3, selon la mémoire du téléphone), la recherche et les réponses aux
 > questions se font sur le téléphone.
@@ -131,6 +131,19 @@ ses bibliothèques ARM 64 bits entrent dans l'appli. whisper.cpp et llama.cpp, e
 
 Ou ouvrir le dossier dans Android Studio et lancer la configuration `app`. Android 12 (API 31) minimum ; la
 transcription demande un processeur ARM 64 bits (pas d'émulateur x86).
+
+## Versions et signature
+
+Les versions publiées sont sur la page [Releases](https://github.com/Ajilis/Skyr/releases) : un APK signé avec la clé de
+C-Cure et son empreinte SHA-256. Le workflow `release` les construit à partir d'une étiquette `v1.0.0` (ou depuis
+Actions › Release › Run workflow) et les signe avec la clé rangée dans les secrets du dépôt : `SKYR_KEYSTORE_BASE64`,
+`SKYR_KEYSTORE_PASSWORD`, `SKYR_KEY_ALIAS` et, si besoin, `SKYR_KEY_PASSWORD`. La clé n'est jamais dans le dépôt.
+
+La signature (`scripts/sign-release.sh`) place la clé de développement (`app/debug.keystore`) avant celle de C-Cure
+(rotation de clé du schéma de signature APK v3) : un téléphone qui avait une version de test passe à la version publiée
+sans rien perdre. Ensuite, les versions de test signées avec la clé de développement ne s'installent plus par-dessus.
+
+Une version 1.2.3 porte le numéro interne 10203 ; les versions de test, le numéro de leur construction sur GitHub.
 
 ## Feuille de route
 

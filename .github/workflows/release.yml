@@ -1,0 +1,90 @@
+name: Release
+
+# A signed release of Skyr on GitHub: from a tag like v1.0.0, or from Actions > Release > Run workflow with a version.
+# The signing key comes from the repository's secrets (Settings > Secrets and variables > Actions):
+#   SKYR_KEYSTORE_BASE64    the keystore file (.jks or .keystore), in base64
+#   SKYR_KEYSTORE_PASSWORD  its password
+#   SKYR_KEY_ALIAS          the key's alias in it
+#   SKYR_KEY_PASSWORD       the key's own password (leave it out if it is the keystore's)
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, like 1.0.0"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Version
+        env:
+          ASKED: ${{ github.event.inputs.version || github.ref_name }}
+        run: |
+          v="${ASKED#v}"
+          if ! echo "$v" | grep -Eq '^[0-9]{1,3}\.[0-9]{1,2}\.[0-9]{1,2}$'; then
+            echo "::error::'$ASKED' is not a version like 1.0.0"; exit 1
+          fi
+          echo "SKYR_VERSION_NAME=$v" >> "$GITHUB_ENV"
+
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SKYR_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SKYR_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SKYR_KEY_ALIAS }}
+        run: |
+          for s in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS; do
+            if [ -z "${!s}" ]; then echo "::error::the secret SKYR_$s is missing (Settings > Secrets and variables > Actions)"; exit 1; fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/skyr-release.keystore"
+          echo "SKYR_KEYSTORE=$RUNNER_TEMP/skyr-release.keystore" >> "$GITHUB_ENV"
+
+      - name: Test the core and build the release
+        run: ./gradlew :core:test :app:assembleRelease --stacktrace
+
+      - name: Sign
+        env:
+          SKYR_KEYSTORE_PASSWORD: ${{ secrets.SKYR_KEYSTORE_PASSWORD }}
+          SKYR_KEY_ALIAS: ${{ secrets.SKYR_KEY_ALIAS }}
+          SKYR_KEY_PASSWORD: ${{ secrets.SKYR_KEY_PASSWORD }}
+        run: |
+          apk="Skyr-$SKYR_VERSION_NAME.apk"
+          scripts/sign-release.sh app/build/outputs/apk/release/app-release-unsigned.apk "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+
+      - name: Forget the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/skyr-release.keystore"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="docs/release-notes/$SKYR_VERSION_NAME.md"
+          if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
+          gh release create "v$SKYR_VERSION_NAME" "$APK" "$APK.sha256" --title "Skyr $SKYR_VERSION_NAME" --target "$GITHUB_SHA" "$@"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release
+          path: |
+            Skyr-*.apk
+            Skyr-*.apk.sha256
+            core/build/reports/tests

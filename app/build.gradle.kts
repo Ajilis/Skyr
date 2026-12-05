@@ -11,6 +11,9 @@ plugins {
  * release AAR is fetched once from GitHub and checked against its SHA-256: 50 MB with every processor's libraries, too
  * big for the repository. Only the 64-bit ARM libraries go into the app.
  */
+/** a release version: three numbers, the minor and patch under 100 */
+val RELEASE = Regex("[0-9]{1,3}\\.[0-9]{1,2}\\.[0-9]{1,2}")
+
 val sherpaVersion = "1.13.8"
 val sherpaSha256 = "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96"
 val sherpaAar = layout.buildDirectory.file("sherpa/sherpa-onnx-$sherpaVersion.aar")
@@ -51,10 +54,13 @@ android {
         // Android 12: on-device models need a recent phone anyway, and it keeps the code free of older-version branches.
         minSdk = 31
         targetSdk = 36
-        // Each CI build counts one more than the last, so Android sees it as an update; a build on a computer is 1.
+        // A release (the release workflow, from a tag like v1.0.0) is numbered from its version: 1.0.0 is 10000, above
+        // every test build. A test build counts one more than the last CI run, so Android sees it as an update; a
+        // build on a computer is 1.
+        val release = providers.environmentVariable("SKYR_VERSION_NAME").orNull?.takeIf { RELEASE.matches(it) }
         val run = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull()
-        versionCode = run ?: 1
-        versionName = if (run != null) "0.6.$run" else "0.6-dev"
+        versionCode = release?.split('.')?.map(String::toInt)?.let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch } ?: run ?: 1
+        versionName = release ?: if (run != null) "0.6.$run" else "0.6-dev"
         // the speech and notes libraries are built for 64-bit ARM only; sherpa-onnx's AAR brings every processor's
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -74,8 +80,15 @@ android {
 
     buildTypes {
         release {
+            // Not signed here: the release workflow signs it with the person's key (scripts/sign-release.sh), the
+            // key never in the repository.
             isMinifyEnabled = false
         }
+    }
+
+    lint {
+        // the release build doesn't stop on a lint finding; lint runs on its own
+        checkReleaseBuilds = false
     }
 
     compileOptions {
