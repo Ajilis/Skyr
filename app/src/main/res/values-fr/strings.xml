@@ -76,4 +76,5 @@
     <string name="work_import_title">Skyr importe un fichier</string>
     <string name="work_download_title">Skyr télécharge un modèle</string>
     <string name="transcribed_in">%1$s d\'audio transcrites en %2$s, soit %3$s× le temps réel</string>
+    <string name="version">Skyr %1$s · moteur de transcription %2$s</string>
 </resources>

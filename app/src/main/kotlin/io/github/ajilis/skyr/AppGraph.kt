@@ -80,6 +80,8 @@ class AppGraph(context: Context) {
     val notesAreStandIn = llm is FakeEngines.FakeLlm
     /** false on a phone (or emulator) the speech library wasn't built for */
     val speechAvailable: Boolean get() = NativeSpeech.available
+    /** which build of the speech library runs on this phone ("ARMv8.2 dotprod fp16"), for the record */
+    val speechBuild: String? get() = NativeSpeech.build
 
     val processor = MeetingProcessor(store, transcriber, llm)
     val recorder = RecorderState()

@@ -11,4 +11,6 @@ build/
 *.apk
 *.aab
 *.keystore
+# the shared debug key, so each new build installs over the previous one (app/build.gradle.kts)
+!/app/debug.keystore
 *.jks

@@ -19,10 +19,12 @@
     <!--
         allowBackup="false" and the extraction rules keep meetings out of Android's cloud backup, which would upload
         them to the person's Google Drive. Backups are a ZIP the person exports themselves (milestone M5).
+        hasFragileUserData: uninstalling asks whether to keep the meetings and the models, for a reinstall.
     -->
     <application
         android:name=".SkyrApp"
         android:allowBackup="false"
+        android:hasFragileUserData="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

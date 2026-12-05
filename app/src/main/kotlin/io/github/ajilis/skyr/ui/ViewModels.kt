@@ -125,6 +125,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     val downloads = graph.downloads
     val installed = graph.installed
     val speechAvailable = graph.speechAvailable
+    val speechBuild = graph.speechBuild
     val notesAreStandIn = graph.notesAreStandIn
     val speechModels: List<ModelEntry> = ModelPicker.speechModels(graph.catalog)
 

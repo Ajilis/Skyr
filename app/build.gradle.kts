@@ -12,8 +12,23 @@ android {
         // Android 12: on-device models need a recent phone anyway, and it keeps the code free of older-version branches.
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.0.1"
+        // Each CI build counts one more than the last, so Android sees it as an update; a build on a computer is 1.
+        val run = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull()
+        versionCode = run ?: 1
+        versionName = if (run != null) "0.2.$run" else "0.2-dev"
+    }
+
+    signingConfigs {
+        // The same key for every debug build, on CI and on any computer: Android installs a new build over the old
+        // one and keeps the meetings and the models. Without it each CI machine made up its own key, and Android
+        // refused the update. A debug key only, public on purpose: published builds will be signed with a private
+        // key (F-Droid signs with its own).
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
