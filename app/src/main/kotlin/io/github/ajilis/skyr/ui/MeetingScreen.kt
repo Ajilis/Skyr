@@ -70,6 +70,7 @@ import io.github.ajilis.skyr.core.model.Source
 import io.github.ajilis.skyr.core.transcript.Speakers
 import io.github.ajilis.skyr.core.transcript.clock
 import io.github.ajilis.skyr.core.voices.LABEL
+import io.github.ajilis.skyr.calendar.CalendarEvent
 import io.github.ajilis.skyr.llm.LocalLlm
 import io.github.ajilis.skyr.recording.RecorderStatus
 import io.github.ajilis.skyr.recording.RecordingService
@@ -221,6 +222,24 @@ fun MeetingScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            // the calendar event the meeting was held in: its title and people, if the person wants them
+            var event by remember(meeting.id) { mutableStateOf<CalendarEvent?>(null) }
+            LaunchedEffect(meeting.id, meeting.startedAt, meeting.calendarEvent) { event = vm.event(meeting) }
+            event?.takeIf { meeting.calendarEvent == null }?.let { e ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val time = DateFormat.getTimeInstance(DateFormat.SHORT)
+                        Text(stringResource(R.string.calendar_offer_title), style = MaterialTheme.typography.labelLarge)
+                        Text("${e.title} · ${time.format(Date(e.begin))}–${time.format(Date(e.end))}", style = MaterialTheme.typography.titleSmall)
+                        if (e.people.isNotEmpty()) Text(e.people.joinToString(", ") { it.name }, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { vm.linkEvent(e); event = null }) { Text(stringResource(R.string.calendar_use)) }
+                            TextButton(onClick = { vm.linkEvent(null); event = null }) { Text(stringResource(R.string.calendar_not_this)) }
+                        }
+                    }
+                }
+            }
 
             // the recorder, while there is something to record: an imported file is the meeting's whole audio
             if (rec is RecorderStatus.Recording || (meeting.source == Source.RECORDING && ui.transcript.isEmpty() && !busy)) {

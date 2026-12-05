@@ -6,6 +6,8 @@ import android.net.ConnectivityManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.OpenableColumns
+import io.github.ajilis.skyr.core.backup.Backup
 import android.util.Log
 import io.github.ajilis.skyr.core.ask.AskProgress
 import io.github.ajilis.skyr.core.ask.AskStep
@@ -39,6 +41,10 @@ import io.github.ajilis.skyr.recording.RecorderState
 import io.github.ajilis.skyr.speech.LocalTranscriber
 import io.github.ajilis.skyr.speech.NativeSpeech
 import io.github.ajilis.skyr.voices.LocalVoices
+import io.github.ajilis.skyr.calendar.CalendarEvent
+import io.github.ajilis.skyr.calendar.CalendarLookup
+import io.github.ajilis.skyr.core.model.Meeting
+import io.github.ajilis.skyr.core.model.TitleSource
 import io.github.ajilis.skyr.core.voices.VoiceSeparator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -84,13 +90,23 @@ data class Busy(
     val downloads: Map<String, DownloadStatus>,
     /** questions to Ask being answered */
     val asking: Int = 0,
+    /** a backup being written or restored */
+    val backup: BackupStatus = BackupStatus.Idle,
 ) {
     val running: List<DownloadStatus.Running> get() = downloads.values.filterIsInstance<DownloadStatus.Running>()
-    val any: Boolean get() = work.isNotEmpty() || importing is ImportStatus.Running || running.isNotEmpty() || asking > 0
+    val any: Boolean get() = work.isNotEmpty() || importing is ImportStatus.Running || running.isNotEmpty() || asking > 0 || backup is BackupStatus.Running
 }
 
 /** a question to Ask being answered, as it goes */
 data class LiveAsk(val question: String, val progress: AskProgress)
+
+/** Where a backup (or a restore) stands, for Settings. */
+sealed interface BackupStatus {
+    data object Idle : BackupStatus
+    data class Running(val restoring: Boolean, val progress: Float) : BackupStatus
+    data class Done(val restoring: Boolean, val counts: Backup.Counts) : BackupStatus
+    data class Failed(val restoring: Boolean, val reason: String) : BackupStatus
+}
 
 /** A document as the model writes it, until it is saved. */
 data class LiveDocument(val template: String, val text: String = "")
@@ -226,9 +242,62 @@ class AppGraph(context: Context) {
     /** ids of the models on the phone, checked against their SHA-256 when they were downloaded */
     val installed: StateFlow<Set<String>> = _installed.asStateFlow()
 
-    /** transcriptions, the import, the downloads and the questions under way, together */
-    val busy: Flow<Busy> = combine(work, imports, downloads, asking) { w, i, d, a -> Busy(w, i, d, a.size) }
-    fun busyNow() = Busy(work.value, imports.value, downloads.value, asking.value.size)
+    private val backups = Backup(File(app.filesDir, "meetings"), templateStore, File(app.filesDir, "ask"))
+    private val _backup = MutableStateFlow<BackupStatus>(BackupStatus.Idle)
+    val backupStatus: StateFlow<BackupStatus> = _backup.asStateFlow()
+
+    /** transcriptions, the import, the downloads, the questions and a backup under way, together */
+    val busy: Flow<Busy> = combine(work, imports, downloads, asking, backupStatus) { w, i, d, a, b -> Busy(w, i, d, a.size, b) }
+    fun busyNow() = Busy(work.value, imports.value, downloads.value, asking.value.size, backupStatus.value)
+
+    /** what a backup would weigh, with or without the audio */
+    suspend fun backupSize(withAudio: Boolean): Long = withContext(Dispatchers.IO) { backups.size(withAudio) }
+
+    /** Writes a backup of the meetings, templates and chats to [uri] (a file the person picked). */
+    fun exportBackup(uri: Uri, withAudio: Boolean) {
+        if (_backup.value is BackupStatus.Running) return
+        _backup.value = BackupStatus.Running(restoring = false, progress = 0f)
+        ProcessingService.keepAlive(app)
+        scope.launch(Dispatchers.IO) {
+            _backup.value = try {
+                val counts = checkNotNull(app.contentResolver.openOutputStream(uri, "wt")) { "the file can't be written" }.use { out ->
+                    backups.export(out, withAudio, app.getString(R.string.backup_readme)) { p -> _backup.value = BackupStatus.Running(false, p) }
+                }
+                BackupStatus.Done(restoring = false, counts = counts)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BackupStatus.Failed(restoring = false, reason = e.message ?: e.toString())
+            }
+        }
+    }
+
+    /** Adds the meetings, templates and chats of the backup at [uri] that the phone doesn't have. */
+    fun restoreBackup(uri: Uri) {
+        if (_backup.value is BackupStatus.Running) return
+        _backup.value = BackupStatus.Running(restoring = true, progress = 0f)
+        ProcessingService.keepAlive(app)
+        scope.launch(Dispatchers.IO) {
+            _backup.value = try {
+                val size = app.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+                    if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
+                }
+                val counts = checkNotNull(app.contentResolver.openInputStream(uri)) { "the file can't be read" }.use { input ->
+                    backups.restore(input, size) { p -> _backup.value = BackupStatus.Running(true, p) }
+                }
+                store.reload()
+                conversations.reload()
+                reindex()
+                BackupStatus.Done(restoring = true, counts = counts)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BackupStatus.Failed(restoring = true, reason = e.message ?: e.toString())
+            }
+        }
+    }
+
+    fun dismissBackupStatus() { if (_backup.value !is BackupStatus.Running) _backup.value = BackupStatus.Idle }
 
     /** the speech model meetings in this language need */
     fun speechModel(language: String? = settings.language.value): ModelEntry = ModelPicker.speechModel(catalog, language)
@@ -367,6 +436,33 @@ class AppGraph(context: Context) {
     fun setAttendees(id: String, names: String) {
         val people = names.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct().map { Person(it) }
         scope.launch(Dispatchers.IO) { store.update(id) { it.copy(attendees = people) } }
+    }
+
+    /** the phone's calendar, read only when the person turned it on */
+    val calendar = CalendarLookup(app)
+
+    /** the calendar event a meeting was held in, when the person asked for the calendar and no answer was given yet */
+    suspend fun eventFor(meeting: Meeting): CalendarEvent? = withContext(Dispatchers.IO) {
+        val start = meeting.startedAt ?: return@withContext null
+        if (!settings.calendarOn.value || meeting.calendarEvent != null || meeting.timesGuessed) return@withContext null
+        calendar.eventFor(start, meeting.endedAt ?: System.currentTimeMillis())
+    }
+
+    /** The meeting takes the event's title (unless the person typed one) and its people; or, [event] null, the offer goes. */
+    fun linkEvent(id: String, event: CalendarEvent?) {
+        scope.launch(Dispatchers.IO) {
+            store.update(id) { m ->
+                if (event == null) return@update m.copy(calendarEvent = Meeting.NO_EVENT)
+                val named = m.titleSource == TitleSource.USER && m.title.isNotBlank()
+                val people = m.attendees + event.people.filter { p -> m.attendees.none { it.name.equals(p.name, ignoreCase = true) } }
+                m.copy(
+                    calendarEvent = event.id,
+                    title = if (named) m.title else event.title,
+                    titleSource = if (named) m.titleSource else TitleSource.USER,
+                    attendees = people,
+                )
+            }
+        }
     }
 
     /** Tells the voices of a transcribed meeting apart (again), after whatever it is doing now. */

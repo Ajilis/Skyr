@@ -22,6 +22,7 @@ import io.github.ajilis.skyr.core.model.Segment
 import io.github.ajilis.skyr.core.model.TitleSource
 import io.github.ajilis.skyr.recording.RecordingService
 import io.github.ajilis.skyr.LiveAsk
+import io.github.ajilis.skyr.calendar.CalendarEvent
 import io.github.ajilis.skyr.core.ask.Conversation
 import io.github.ajilis.skyr.core.ask.SearchHit
 import kotlinx.coroutines.Dispatchers
@@ -161,6 +162,10 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
         .map { ids -> graph.voicesAvailable && graph.voicesModel?.id in ids }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     fun separateVoices() = graph.separateVoices(id)
+
+    /** the calendar event this meeting was held in, to offer its title and people */
+    suspend fun event(meeting: Meeting) = graph.eventFor(meeting)
+    fun linkEvent(event: CalendarEvent?) = graph.linkEvent(id, event)
     fun renameSpeaker(from: String, to: String) = graph.renameSpeaker(id, from, to)
 
     /** the document being written, as the model writes it */
@@ -231,6 +236,21 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** EmbeddingGemma, for search by meaning, and how far it has read the meetings */
     val embeddingModel = graph.embeddingModel
     val indexing = graph.indexing
+
+    /** a backup of the meetings, templates and chats, and its restore */
+    val backupStatus = graph.backupStatus
+    suspend fun backupSize(withAudio: Boolean) = graph.backupSize(withAudio)
+    fun exportBackup(uri: Uri, withAudio: Boolean) = graph.exportBackup(uri, withAudio)
+    fun restoreBackup(uri: Uri) = graph.restoreBackup(uri)
+    fun dismissBackupStatus() = graph.dismissBackupStatus()
+
+    /** every model Skyr can download, for the About screen's licenses */
+    val allModels = graph.catalog.models
+
+    /** the phone's calendar, offered for each meeting */
+    val calendarOn = graph.settings.calendarOn
+    fun setCalendarOn(on: Boolean) = graph.settings.setCalendarOn(on)
+    fun calendarAllowed() = graph.calendar.allowed()
 
     /** TitaNet, to tell voices apart after each transcription */
     val voicesModel = graph.voicesModel

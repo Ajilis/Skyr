@@ -74,6 +74,15 @@ class Settings(context: Context, catalog: Catalog) {
         _voicesOn.value = on
     }
 
+    /** offer the calendar event a meeting was held in (READ_CALENDAR granted) */
+    private val _calendarOn = MutableStateFlow(prefs.getBoolean(CALENDAR_ON, false))
+    val calendarOn: StateFlow<Boolean> = _calendarOn.asStateFlow()
+
+    fun setCalendarOn(on: Boolean) {
+        prefs.edit().putBoolean(CALENDAR_ON, on).apply()
+        _calendarOn.value = on
+    }
+
     /** no logo on shared PDFs: the person took the default one away */
     var pdfLogoHidden: Boolean
         get() = prefs.getBoolean(PDF_LOGO_HIDDEN, false)
@@ -83,6 +92,7 @@ class Settings(context: Context, catalog: Catalog) {
         const val AUTO_TEMPLATES = "autoTemplates"
         const val PDF_LOGO_HIDDEN = "pdfLogoHidden"
         const val VOICES_ON = "voicesOn"
+        const val CALENDAR_ON = "calendarOn"
         const val PDF_HEADER = "pdfHeader"
         const val LANGUAGE = "language"
         const val WIFI_ONLY = "wifiOnly"

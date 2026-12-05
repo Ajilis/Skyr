@@ -15,6 +15,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import io.github.ajilis.skyr.BackupStatus
 import io.github.ajilis.skyr.Busy
 import io.github.ajilis.skyr.ImportStatus
 import io.github.ajilis.skyr.MainActivity
@@ -165,6 +166,11 @@ class ProcessingService : Service() {
                         },
                     )
                     .setProgress(100, (progress * 100).roundToInt(), progress >= 1f)
+            }
+            busy.backup is BackupStatus.Running && busy.work.isEmpty() -> {
+                val b = busy.backup as BackupStatus.Running
+                builder.setContentTitle(getString(if (b.restoring) R.string.work_restore_title else R.string.work_backup_title))
+                    .setProgress(100, (b.progress * 100).roundToInt(), false)
             }
             busy.asking > 0 && importing !is ImportStatus.Running && download == null ->
                 builder.setContentTitle(getString(R.string.work_ask_title)).setProgress(0, 0, true)

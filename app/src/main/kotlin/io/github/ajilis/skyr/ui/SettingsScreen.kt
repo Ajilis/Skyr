@@ -1,6 +1,8 @@
 package io.github.ajilis.skyr.ui
 
 import androidx.annotation.StringRes
+import android.Manifest
+import androidx.activity.compose.BackHandler
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,7 +56,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ajilis.skyr.BackupStatus
 import io.github.ajilis.skyr.DownloadRefusal
+import io.github.ajilis.skyr.core.backup.Backup
 import io.github.ajilis.skyr.DownloadStatus
 import io.github.ajilis.skyr.LogoChoice
 import io.github.ajilis.skyr.R
@@ -63,6 +68,7 @@ import io.github.ajilis.skyr.core.documents.Templates
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +82,19 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val autoTemplates by vm.autoTemplates.collectAsStateWithLifecycle()
     val indexing by vm.indexing.collectAsStateWithLifecycle()
     val voicesOn by vm.voicesOn.collectAsStateWithLifecycle()
+    val backup by vm.backupStatus.collectAsStateWithLifecycle()
+    val calendarOn by vm.calendarOn.collectAsStateWithLifecycle()
+    val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> vm.setCalendarOn(granted) }
+    var withAudio by rememberSaveable { mutableStateOf(false) }
+    var sizes by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+    LaunchedEffect(Unit) { sizes = vm.backupSize(false) to vm.backupSize(true) }
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) vm.exportBackup(uri, withAudio)
+    }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.restoreBackup(uri)
+    }
+    val backupName = stringResource(R.string.backup_file_prefix)
     /** a template of the person's own being made or changed */
     var editingTemplate by remember { mutableStateOf<Template?>(null) }
     val logoVersion by vm.logoVersion.collectAsStateWithLifecycle()
@@ -88,6 +107,12 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
         if (uri != null) scope.launch { if (!vm.setLogo(uri)) Toast.makeText(context, logoFailed, Toast.LENGTH_LONG).show() }
     }
     var pickingLanguage by rememberSaveable { mutableStateOf(false) }
+    var about by rememberSaveable { mutableStateOf(false) }
+    if (about) {
+        BackHandler { about = false }
+        AboutScreen(vm.allModels, onBack = { about = false })
+        return
+    }
     /** model ids waiting for the person to confirm a download or a deletion */
     var confirmDownload by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf<String?>(null) }
@@ -225,6 +250,63 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             }
             OutlinedButton(onClick = { editingTemplate = Template(Templates.newCustomId(), "") }) { Text(stringResource(R.string.new_template)) }
 
+            Text(stringResource(R.string.calendar_title), style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.calendar_switch))
+                    Text(stringResource(R.string.calendar_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(
+                    checked = calendarOn && vm.calendarAllowed(),
+                    onCheckedChange = { on ->
+                        if (!on) vm.setCalendarOn(false)
+                        else if (vm.calendarAllowed()) vm.setCalendarOn(true)
+                        else askCalendar.launch(Manifest.permission.READ_CALENDAR)
+                    },
+                )
+            }
+
+            Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.backup_help), style = MaterialTheme.typography.bodyMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.backup_with_audio))
+                    sizes?.let { (without, with) ->
+                        Text(
+                            stringResource(R.string.backup_sizes, megabytes(without), megabytes(with)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Switch(checked = withAudio, onCheckedChange = { withAudio = it })
+            }
+            val running = backup is BackupStatus.Running
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = !running, onClick = { saveBackup.launch(Backup.fileName(backupName, java.time.LocalDate.now())) }) { Text(stringResource(R.string.backup_save)) }
+                OutlinedButton(enabled = !running, onClick = { openBackup.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) }) { Text(stringResource(R.string.backup_restore)) }
+            }
+            when (val b = backup) {
+                is BackupStatus.Running -> {
+                    Text(stringResource(if (b.restoring) R.string.backup_restoring else R.string.backup_saving, (b.progress * 100).roundToInt()), style = MaterialTheme.typography.bodySmall)
+                    LinearProgressIndicator(progress = { b.progress }, modifier = Modifier.fillMaxWidth())
+                }
+                is BackupStatus.Done -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (b.restoring) stringResource(R.string.backup_restored, b.counts.meetings, b.counts.templates, b.counts.conversations)
+                        else stringResource(R.string.backup_saved, b.counts.meetings),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = vm::dismissBackupStatus) { Text(stringResource(R.string.close)) }
+                }
+                is BackupStatus.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.backup_failed, b.reason), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = vm::dismissBackupStatus) { Text(stringResource(R.string.close)) }
+                }
+                BackupStatus.Idle -> Unit
+            }
+
             Text(stringResource(R.string.pdf_section), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.pdf_logo_help), style = MaterialTheme.typography.bodyMedium)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -242,6 +324,12 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             if (logoChoice != LogoChoice.DEFAULT) {
                 TextButton(onClick = vm::defaultLogo) { Text(stringResource(R.string.pdf_logo_default)) }
             }
+
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.about_title)) },
+                supportingContent = { Text(stringResource(R.string.about_teaser)) },
+                modifier = Modifier.clickable { about = true },
+            )
 
             // which build is installed: tells at a glance whether an update went through
             val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
@@ -409,6 +497,13 @@ private fun refusalText(refusal: DownloadRefusal) = when (refusal) {
     DownloadRefusal.OFFLINE -> R.string.refusal_offline
     DownloadRefusal.METERED -> R.string.refusal_metered
     DownloadRefusal.NO_SPACE -> R.string.refusal_no_space
+}
+
+/** "12,5" (MB), in the phone's language */
+fun megabytes(bytes: Long): String {
+    val format = NumberFormat.getNumberInstance(Locale.getDefault())
+    format.maximumFractionDigits = 1
+    return format.format(bytes / 1e6)
 }
 
 /** "0,67" in French, "0.67" in English */

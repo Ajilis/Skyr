@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Everything Skyr asks for. Calendar access (READ_CALENDAR) comes with milestone M5, as an option. -->
+    <!-- Everything Skyr asks for. Calendar access (READ_CALENDAR) is an option, asked for when turned on. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- the event a meeting was held in, for its title and people; asked when the person turns it on in Settings -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- only for downloading models (core/catalog/ModelDownloader.kt): nothing about a meeting is ever sent -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- to download on Wi-Fi only (a network that isn't metered) -->

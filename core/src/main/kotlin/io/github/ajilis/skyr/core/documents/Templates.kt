@@ -52,7 +52,7 @@ object Templates {
 }
 
 /** The person's own templates, in `templates.json`: a file they can back up and share. */
-class TemplateStore(private val file: File) {
+class TemplateStore(val file: File) {
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
     private val list = ListSerializer(Template.serializer())
     private val _custom = MutableStateFlow(read())

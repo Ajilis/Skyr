@@ -33,12 +33,19 @@ data class Meeting(
     val notesRun: NotesRun? = null,
     /** the last time voices were told apart */
     val voicesRun: VoicesRun? = null,
+    /** the calendar event the meeting was linked to (its title and people taken), or [NO_EVENT] when the person said no */
+    val calendarEvent: Long? = null,
     /** what kind of conversation it was (a meeting, a video call…): the documents say so, and it picks their templates */
     val kind: MeetingKind? = null,
     /** the documents written from the transcript besides the notes (notes.md), in the order they were first written */
     val documents: List<DocumentInfo> = emptyList(),
 ) {
     val durationMs: Long? get() = if (startedAt != null && endedAt != null) endedAt - startedAt else null
+
+    companion object {
+        /** [calendarEvent] when the person said the event offered wasn't this meeting's */
+        const val NO_EVENT = -1L
+    }
 }
 
 @Serializable

@@ -96,6 +96,9 @@ class Conversations(private val root: File, private val now: () -> Long = System
     @Synchronized
     fun delete(id: String) { file(id).delete(); _version.value++ }
 
+    /** chats were added from outside (a backup restored): screens read them again */
+    fun reload() { _version.value++ }
+
     /** a meeting deleted for good: its chats go too */
     fun deleteForMeeting(meetingId: String) = list().filter { it.meetingId == meetingId }.forEach { delete(it.id) }
 

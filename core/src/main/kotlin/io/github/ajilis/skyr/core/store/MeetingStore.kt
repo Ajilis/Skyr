@@ -156,6 +156,9 @@ class MeetingStore(
 
     private fun changed() { _version.value = _version.value + 1 }
 
+    /** meetings were added from outside the store (a backup restored): screens read them again */
+    fun reload() = changed()
+
     companion object {
         const val MEETING = "meeting.json"
         const val MY_NOTES = "my-notes.md"
