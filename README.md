@@ -136,8 +136,10 @@ transcription demande un processeur ARM 64 bits (pas d'émulateur x86).
 
 Les versions publiées sont sur la page [Releases](https://github.com/Ajilis/Skyr/releases) : un APK signé avec la clé de
 C-Cure et son empreinte SHA-256. Le workflow `release` les construit à partir d'une étiquette `v1.0.0` (ou depuis
-Actions › Release › Run workflow) et les signe avec la clé rangée dans les secrets du dépôt : `SKYR_KEYSTORE_BASE64`,
-`SKYR_KEYSTORE_PASSWORD`, `SKYR_KEY_ALIAS` et, si besoin, `SKYR_KEY_PASSWORD`. La clé n'est jamais dans le dépôt.
+Actions › Release › Run workflow) et les signe avec la clé de C-Cure, celle de C-Cure Store, rangée dans les secrets
+du dépôt sous les mêmes noms que dans `Ajilis/c-cure-store` : `STORE_KEYSTORE_BASE64`, `STORE_KEYSTORE_PASSWORD`,
+`STORE_KEY_ALIAS` et `STORE_KEY_PASSWORD`. La clé n'est jamais dans le dépôt ; le workflow refuse de publier un APK
+dont le certificat n'est pas celui de C-Cure (`85e87b6a…d38e`, épinglé dans le catalogue C-Cure).
 
 La signature (`scripts/sign-release.sh`) place la clé de développement (`app/debug.keystore`) avant celle de C-Cure
 (rotation de clé du schéma de signature APK v3) : un téléphone qui avait une version de test passe à la version publiée

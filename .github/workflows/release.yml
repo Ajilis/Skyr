@@ -1,11 +1,14 @@
 name: Release
 
 # A signed release of Skyr on GitHub: from a tag like v1.0.0, or from Actions > Release > Run workflow with a version.
-# The signing key comes from the repository's secrets (Settings > Secrets and variables > Actions):
-#   SKYR_KEYSTORE_BASE64    the keystore file (.jks or .keystore), in base64
-#   SKYR_KEYSTORE_PASSWORD  its password
-#   SKYR_KEY_ALIAS          the key's alias in it
-#   SKYR_KEY_PASSWORD       the key's own password (leave it out if it is the keystore's)
+# Signed with C-Cure's key, the one C-Cure Store is signed with, from this repository's secrets (Settings > Secrets
+# and variables > Actions), named and filled as in Ajilis/c-cure-store:
+#   STORE_KEYSTORE_BASE64    the keystore file (release.jks), in base64
+#   STORE_KEYSTORE_PASSWORD  its password
+#   STORE_KEY_ALIAS          the key's alias in it
+#   STORE_KEY_PASSWORD       the key's own password
+# The signed APK's certificate must be C-Cure's (CCURE_CERT_SHA256, as pinned in the C-Cure catalog), else nothing
+# is published.
 on:
   push:
     tags: ['v*']
@@ -18,6 +21,10 @@ on:
 
 permissions:
   contents: write
+
+env:
+  # C-Cure Store's signing certificate (Ajilis/c-cure-catalog, apps/io.github.ajilis.ccurestore.json)
+  CCURE_CERT_SHA256: 85e87b6a1f91fe202d283a16fde3809b10f2f4a25563e022e5e16a085c80d38e
 
 jobs:
   release:
@@ -44,12 +51,12 @@ jobs:
 
       - name: Signing key
         env:
-          KEYSTORE_BASE64: ${{ secrets.SKYR_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.SKYR_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.SKYR_KEY_ALIAS }}
+          KEYSTORE_BASE64: ${{ secrets.STORE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.STORE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.STORE_KEY_ALIAS }}
         run: |
           for s in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS; do
-            if [ -z "${!s}" ]; then echo "::error::the secret SKYR_$s is missing (Settings > Secrets and variables > Actions)"; exit 1; fi
+            if [ -z "${!s}" ]; then echo "::error::the secret STORE_$s is missing (Settings > Secrets and variables > Actions)"; exit 1; fi
           done
           printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/skyr-release.keystore"
           echo "SKYR_KEYSTORE=$RUNNER_TEMP/skyr-release.keystore" >> "$GITHUB_ENV"
@@ -59,12 +66,19 @@ jobs:
 
       - name: Sign
         env:
-          SKYR_KEYSTORE_PASSWORD: ${{ secrets.SKYR_KEYSTORE_PASSWORD }}
-          SKYR_KEY_ALIAS: ${{ secrets.SKYR_KEY_ALIAS }}
-          SKYR_KEY_PASSWORD: ${{ secrets.SKYR_KEY_PASSWORD }}
+          SKYR_KEYSTORE_PASSWORD: ${{ secrets.STORE_KEYSTORE_PASSWORD }}
+          SKYR_KEY_ALIAS: ${{ secrets.STORE_KEY_ALIAS }}
+          SKYR_KEY_PASSWORD: ${{ secrets.STORE_KEY_PASSWORD }}
         run: |
           apk="Skyr-$SKYR_VERSION_NAME.apk"
           scripts/sign-release.sh app/build/outputs/apk/release/app-release-unsigned.apk "$apk"
+          # the same key as C-Cure Store, or nothing is published
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          cert="$("$tools/apksigner" verify --print-certs "$apk" | grep -m1 "certificate SHA-256 digest" | awk '{print $NF}')"
+          echo "Signing certificate SHA-256: $cert"
+          if [ "$cert" != "$CCURE_CERT_SHA256" ]; then
+            echo "::error::the APK is signed with $cert, not C-Cure's key ($CCURE_CERT_SHA256): check the STORE_ secrets"; exit 1
+          fi
           sha256sum "$apk" > "$apk.sha256"
           echo "APK=$apk" >> "$GITHUB_ENV"
 
