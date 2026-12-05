@@ -131,6 +131,8 @@ fun MeetingScreen(
     )
     val pdfLabels = PdfLabels(kicker = stringResource(R.string.pdf_kicker), page = stringResource(R.string.pdf_page), footer = stringResource(R.string.pdf_footer))
     val factLabels = listOf(stringResource(R.string.pdf_date), stringResource(R.string.pdf_length), stringResource(R.string.pdf_kind), stringResource(R.string.pdf_written_by))
+    val startLabel = stringResource(R.string.pdf_start)
+    val endLabel = stringResource(R.string.pdf_end)
     val writtenBy = stringResource(R.string.pdf_written_by_value)
     val kindLabel = meeting?.kind?.let { stringResource(kindName(it)) }
     val noViewer = stringResource(R.string.no_pdf_viewer)
@@ -348,8 +350,20 @@ fun MeetingScreen(
                             vm.setPdfHeader(header)
                             val sections = vm.sections(chosen - MeetingViewModel.TRANSCRIPT, names, labels)
                             val annex = vm.sections(chosen.intersect(setOf(MeetingViewModel.TRANSCRIPT)), names, labels).firstOrNull()
+                            // when the meeting began and ended, if known (a recording, or a file that says when it was made)
+                            val time = DateFormat.getTimeInstance(DateFormat.SHORT)
+                            val day = DateFormat.getDateInstance(DateFormat.SHORT)
+                            val started = meeting.startedAt?.takeUnless { meeting.timesGuessed }
+                            val ended = meeting.endedAt?.takeUnless { meeting.timesGuessed }?.takeIf { started == null || it >= started }
+                            val endText = ended?.let { e ->
+                                // past midnight, the end says which day
+                                if (started != null && day.format(Date(started)) != day.format(Date(e))) "${day.format(Date(e))} ${time.format(Date(e))}"
+                                else time.format(Date(e))
+                            }
                             val facts = listOfNotNull(
                                 factLabels[0] to date,
+                                started?.let { startLabel to time.format(Date(it)) },
+                                endText?.let { endLabel to it },
                                 length?.let { factLabels[1] to it },
                                 kindLabel?.let { factLabels[2] to it },
                                 factLabels[3] to writtenBy,

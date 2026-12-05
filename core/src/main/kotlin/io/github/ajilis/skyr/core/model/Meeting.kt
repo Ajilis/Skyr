@@ -15,6 +15,9 @@ data class Meeting(
     val createdAt: Long,
     val startedAt: Long? = null,
     val endedAt: Long? = null,
+    /** an imported file that didn't say when it was recorded: [startedAt] and [endedAt] are only a guess
+     *  (it ended when imported), good for sorting and the day but not to print as the meeting's hours */
+    val timesGuessed: Boolean = false,
     val state: MeetingState = MeetingState.DRAFT,
     val source: Source = Source.RECORDING,
     /** ISO 639-1 code of the spoken language, or null for Auto (the language is heard, not guessed from settings) */

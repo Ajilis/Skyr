@@ -44,8 +44,11 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
             val durationMs = WavWriter.durationMs(audio)
             if (durationMs <= 0) throw NotAudioException("the file holds no audio")
             // when it was recorded, from the file itself or its name; else it ends now, as if just recorded
-            val start = recordedAt(uri, name) ?: (System.currentTimeMillis() - durationMs)
-            store.update(meeting.id) { it.copy(state = MeetingState.STOPPED, startedAt = start, endedAt = start + durationMs) }
+            val recorded = recordedAt(uri, name)
+            val start = recorded ?: (System.currentTimeMillis() - durationMs)
+            store.update(meeting.id) {
+                it.copy(state = MeetingState.STOPPED, startedAt = start, endedAt = start + durationMs, timesGuessed = recorded == null)
+            }
         } catch (e: Throwable) {
             store.deleteForever(meeting.id)
             throw e

@@ -95,6 +95,8 @@ private const val CONTENT = RIGHT - LEFT
 /** the logo's largest size, in points */
 private const val LOGO_W = 130f
 private const val LOGO_H = 44f
+/** the facts band on the first page holds this many at most */
+private const val MAX_FACTS = 6
 
 private val INK = Color.rgb(0x1A, 0x1A, 0x1E)
 private val MUTED = Color.rgb(0x55, 0x55, 0x5E)
@@ -189,15 +191,31 @@ private class Pager(private val doc: PdfDocument?, private val total: Int, priva
         text(layout(input.title, titlePaint, CONTENT.toInt()), LEFT)
         y += 10f
         if (input.facts.isNotEmpty()) {
-            val facts = input.facts.take(4)
-            val col = (CONTENT - 20f) / facts.size
-            val height = 36f
+            // balanced rows of at most three: Date | Début | Fin over Durée | Type | Rédigé par;
+            // a value runs to two lines rather than being cut
+            val facts = input.facts.take(MAX_FACTS)
+            val rows = (facts.size + 2) / 3
+            val cols = (facts.size + rows - 1) / rows
+            val col = (CONTENT - 20f) / cols
+            val width = col - 8f
+            val cells = facts.map { (label, value) ->
+                TextUtils.ellipsize(label, metaLabel, width, TextUtils.TruncateAt.END).toString() to
+                    StaticLayout.Builder.obtain(value, 0, value.length, metaValue, width.toInt().coerceAtLeast(1))
+                        .setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).build()
+            }
+            val lines = cells.chunked(cols)
+            val heights = lines.map { row -> 15f + row.maxOf { it.second.height } + 5f }
+            val height = 4f + heights.sum() + 2f
             fill.color = TINT
             c?.drawRoundRect(LEFT, y, RIGHT, y + height, 4f, 4f, fill)
-            facts.forEachIndexed { i, (label, value) ->
-                val x = LEFT + 10f + i * col
-                c?.drawText(TextUtils.ellipsize(label, metaLabel, col - 8f, TextUtils.TruncateAt.END).toString(), x, y + 14f, metaLabel)
-                c?.drawText(TextUtils.ellipsize(value, metaValue, col - 8f, TextUtils.TruncateAt.END).toString(), x, y + 28f, metaValue)
+            var top = y + 4f
+            lines.forEachIndexed { r, row ->
+                row.forEachIndexed { i, (label, value) ->
+                    val x = LEFT + 10f + i * col
+                    c?.drawText(label, x, top + 10f, metaLabel)
+                    c?.let { it.save(); it.translate(x, top + 14f); value.draw(it); it.restore() }
+                }
+                top += heights[r]
             }
             y += height
         }

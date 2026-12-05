@@ -146,6 +146,8 @@
     <string name="pdf_footer">Rédigé sur le téléphone par **Skyr by C-Cure** à partir de l\'enregistrement : **rien n\'a quitté l\'appareil**. À relire avant diffusion.</string>
     <string name="pdf_date">Date</string>
     <string name="pdf_length">Durée</string>
+    <string name="pdf_start">Heure de début</string>
+    <string name="pdf_end">Heure de fin</string>
     <string name="pdf_kind">Type</string>
     <string name="pdf_written_by">Rédigé par</string>
     <string name="pdf_written_by_value">Skyr by C-Cure, sur le téléphone</string>

@@ -147,6 +147,8 @@
     <string name="pdf_footer">Written on the phone by **Skyr by C-Cure** from the recording: **nothing left the device**. Check it before sending it on.</string>
     <string name="pdf_date">Date</string>
     <string name="pdf_length">Length</string>
+    <string name="pdf_start">Start time</string>
+    <string name="pdf_end">End time</string>
     <string name="pdf_kind">Type</string>
     <string name="pdf_written_by">Written by</string>
     <string name="pdf_written_by_value">Skyr by C-Cure, on the phone</string>
