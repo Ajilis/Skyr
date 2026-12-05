@@ -111,7 +111,7 @@ class MeetingProcessor(
         val started = clock()
         val result = separator.separate(audio, segments, onProgress)
         if (result != null) store.setTranscript(id, result.segments)
-        store.update(id) { it.copy(voicesRun = VoicesRun(result?.voices ?: 1, clock() - started, separator.modelName())) }
+        store.update(id) { it.copy(voicesRun = VoicesRun(result?.voices ?: 0, clock() - started, separator.modelName())) }
         return result?.segments ?: segments
     }
 

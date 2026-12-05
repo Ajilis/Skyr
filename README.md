@@ -6,9 +6,10 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : jalon M5 en cours** (recherche et questions sur les réunions). L'enregistrement, l'import de fichiers, la
-> transcription (whisper.cpp : Parakeet et Whisper), les notes et documents (llama.cpp : Gemma 4 ou Qwen3, selon la
-> mémoire du téléphone), la recherche et les réponses aux questions se font sur le téléphone.
+> **État : jalon M6 en cours** (séparation des voix, agenda, sauvegarde, « À propos »). L'enregistrement, l'import de
+> fichiers, la transcription (whisper.cpp : Parakeet et Whisper), la séparation des voix (sherpa-onnx : TitaNet), les
+> notes et documents (llama.cpp : Gemma 4 ou Qwen3, selon la mémoire du téléphone), la recherche et les réponses aux
+> questions se font sur le téléphone.
 
 ## Principes
 
@@ -54,6 +55,13 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   gardées dans un historique.
 - Onglet « Questions » d'une réunion : la même chose, sur cette réunion seule, à partir de sa transcription et de ses
   notes.
+- Séparation des voix après la transcription, comme Yogurt (facultatif, TitaNet Large 0,1 Go) : fenêtres de 1,5 s,
+  regroupement spectral sans connaître le nombre de personnes, puis « Personne 1 », « Personne 2 »… qu'un toucher
+  renomme sur toutes leurs répliques. Les notes et documents utilisent ces noms.
+- Agenda (facultatif) : l'événement du téléphone pendant lequel la réunion a eu lieu propose son titre et ses invités.
+- Sauvegarde : un fichier ZIP (réunions, avec ou sans l'audio, modèles de documents, conversations) enregistré où l'on
+  veut ; la restauration ajoute ce qui manque sans rien écraser.
+- Écran « À propos » : promesse de confidentialité, code source, crédits et licences de chaque bibliothèque et modèle.
 - Import d'un fichier audio (MP3, M4A, WAV…) par le bouton « Importer » ou par « Partager » depuis une autre appli :
   décodage par Android, conversion en mono et rééchantillonnage à 16 kHz sur le téléphone.
 - Tuile Réglages rapides : un geste ouvre une nouvelle note qui enregistre ; un second arrête l'enregistrement.
@@ -80,6 +88,8 @@ core/   Kotlin pur (JVM), testé sans Android
   documents/    modèles de documents (intégrés et personnels), leurs consignes, DocumentWriter
   ask/          recherche et questions : index (search/), recherche par mots et par le sens, dates et noms,
                 prompts d'Ask portés de Yogurt, citations, conversations (ask/)
+  voices/       séparation des voix portée de Yogurt : fenêtres, regroupement spectral, noms des voix
+  backup/       sauvegarde et restauration en ZIP
   catalog/      catalogue de modèles, choix selon la RAM, téléchargement vérifié
   transcript/   découpage de l'audio en tranches, assemblage des sous-mots de Parakeet en lignes
   engine/       interfaces Transcriber / Llm / Embedder, formats de dialogue, nettoyage des balises, moteurs factices (tests)
@@ -96,6 +106,8 @@ app/    l'appli Android
   importing/    AudioImporter : fichier audio → audio.wav 16 kHz
   tile/         tuile Réglages rapides
   sharing/      PDF compte rendu (PdfDocument d'Android) et partage par FileProvider
+  voices/       LocalVoices : TitaNet par sherpa-onnx
+  calendar/     CalendarLookup : l'événement de l'agenda du téléphone
   ui/           écrans Compose : liste des réunions et recherche, réunion, Demander à Skyr, réglages et modèles
 ```
 
@@ -111,6 +123,9 @@ git submodule update --init
 ./gradlew :app:assembleDebug  # APK de debug
 ```
 
+La construction télécharge une fois l'AAR publié de sherpa-onnx (50 Mo) depuis GitHub et vérifie son SHA-256 ; seules
+ses bibliothèques ARM 64 bits entrent dans l'appli. whisper.cpp et llama.cpp, eux, sont compilés depuis leurs sources.
+
 Ou ouvrir le dossier dans Android Studio et lancer la configuration `app`. Android 12 (API 31) minimum ; la
 transcription demande un processeur ARM 64 bits (pas d'émulateur x86).
 
@@ -124,7 +139,10 @@ transcription demande un processeur ARM 64 bits (pas d'émulateur x86).
 | M3 | Notes locales : llama.cpp, Gemma 4 E2B / E4B, mesures de vitesse et de mémoire |
 | M4 | Modèles de documents (notes, compte rendu, décisions, actions…), partage au choix, PDF compte rendu |
 | M5 | Recherche et questions : index, EmbeddingGemma, citations |
-| M6 | Séparation des voix, calendrier, sauvegarde ZIP, écran « À propos », publication F-Droid |
+| M6 | Séparation des voix, agenda, sauvegarde ZIP, écran « À propos » |
+
+Publication (F-Droid ou autre) : pas prévue pour l'instant. Pour F-Droid, il faudrait aussi compiler ONNX Runtime
+depuis ses sources au lieu de prendre l'AAR publié de sherpa-onnx.
 
 ## Licence
 
