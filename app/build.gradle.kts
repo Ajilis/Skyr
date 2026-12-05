@@ -1,3 +1,4 @@
+import java.net.URI
 import java.security.MessageDigest
 
 plugins {
@@ -32,7 +33,7 @@ val fetchSherpaOnnx = tasks.register("fetchSherpaOnnx") {
         if (file.exists() && sha256Of(file) == expected) return@doLast
         file.parentFile.mkdirs()
         val part = File(file.parentFile, "${file.name}.part")
-        java.net.URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/v$version/sherpa-onnx-$version.aar").toURL()
+        URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/v$version/sherpa-onnx-$version.aar").toURL()
             .openStream().use { input -> part.outputStream().use { input.copyTo(it) } }
         val got = sha256Of(part)
         check(got == expected) { "sherpa-onnx $version: SHA-256 $got, expected $expected" }
