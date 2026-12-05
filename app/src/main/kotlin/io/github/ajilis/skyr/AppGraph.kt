@@ -438,6 +438,24 @@ class AppGraph(context: Context) {
         scope.launch(Dispatchers.IO) { store.update(id) { it.copy(attendees = people) } }
     }
 
+    /**
+     * The day and hours of a meeting, set by the person: they replace a guess (an imported file that didn't say), the
+     * calendar is asked again when the start moved, and search reads the new date.
+     */
+    fun setTimes(id: String, start: Long, end: Long) {
+        scope.launch(Dispatchers.IO) {
+            store.update(id) { m ->
+                m.copy(
+                    startedAt = start,
+                    endedAt = maxOf(end, start),
+                    timesGuessed = false,
+                    calendarEvent = if (m.startedAt == start) m.calendarEvent else null,
+                )
+            }
+            reindex()
+        }
+    }
+
     /** the phone's calendar, read only when the person turned it on */
     val calendar = CalendarLookup(app)
 

@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -93,6 +95,8 @@ private const val TAB_DOCUMENTS = 0
 private const val TAB_TRANSCRIPT = 1
 private const val TAB_ASK = 2
 private const val TAB_MINE = 3
+/** a meeting with no end and no audio: an hour, until the person says */
+private const val DEFAULT_LENGTH_MS = 60 * 60_000L
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -128,6 +132,8 @@ fun MeetingScreen(
     var draft by remember { mutableStateOf("") }
     var rewriting by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<String?>(null) }
+    /** the day and hours of the meeting being set by hand */
+    var editingTimes by remember { mutableStateOf(false) }
     /** the voice being given a name ("Speaker 1"), and the name typed */
     var renaming by remember { mutableStateOf<String?>(null) }
     var newName by remember { mutableStateOf("") }
@@ -221,11 +227,30 @@ fun MeetingScreen(
                 .verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                metaLine(meeting, kindLabel, if (meeting.source == Source.AUDIO_FILE) stringResource(R.string.meta_imported) else null),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // the day and hours, set by hand by touching them (not while recording: the recorder sets them)
+            val canEditTimes = meeting.state != MeetingState.RECORDING && !recordingHere
+            Row(
+                Modifier.fillMaxWidth().clickable(enabled = canEditTimes, onClickLabel = stringResource(R.string.times_edit)) { editingTimes = true },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    metaLine(meeting, kindLabel, if (meeting.source == Source.AUDIO_FILE) stringResource(R.string.meta_imported) else null),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (canEditTimes) Icon(SkyrIcons.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            }
+            if (editingTimes) {
+                val start = meeting.startedAt ?: meeting.createdAt
+                TimesDialog(
+                    startMs = start,
+                    endMs = meeting.endedAt ?: (start + (meeting.transcription?.audioMs ?: DEFAULT_LENGTH_MS)),
+                    onDismiss = { editingTimes = false },
+                    onSave = { from, to -> vm.setTimes(from, to); editingTimes = false },
+                )
+            }
 
             // the calendar event the meeting was held in: its title and people, if the person wants them
             var event by remember(meeting.id) { mutableStateOf<CalendarEvent?>(null) }

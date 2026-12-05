@@ -184,6 +184,7 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     fun deleteDocument(template: String) = graph.deleteDocument(id, template)
     fun setKind(kind: MeetingKind?) = graph.setKind(id, kind)
     fun setAttendees(names: String) = graph.setAttendees(id, names)
+    fun setTimes(start: Long, end: Long) = graph.setTimes(id, start, end)
 
     /** throws the transcript away and transcribes the audio again */
     fun retranscribe() = graph.retranscribe(id)

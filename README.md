@@ -6,7 +6,7 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : version 1.0.0** (jalons M0 à M6 et passe d'ergonomie). L'enregistrement, l'import de
+> **État : version 1.1.0** (jalons M0 à M6 et passe d'ergonomie). L'enregistrement, l'import de
 > fichiers, la transcription (whisper.cpp : Parakeet et Whisper), la séparation des voix (sherpa-onnx : TitaNet), les
 > notes et documents (llama.cpp : Gemma 4 ou Qwen3, selon la mémoire du téléphone), la recherche et les réponses aux
 > questions se font sur le téléphone.
@@ -28,6 +28,7 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
 - Supprimer une note en la faisant glisser vers la gauche dans la liste, puis en touchant la corbeille ; « Annuler »
   la rend pendant quelques secondes, ensuite elle est effacée pour de bon (audio compris). Pas pendant
   l'enregistrement ou le traitement.
+- Modifier à la main le jour, l'heure de début et l'heure de fin d'une réunion, en touchant sa ligne de date.
 - Alerte quand Android coupe le micro (appel en cours) au lieu d'enregistrer du silence.
 - Réparation d'un enregistrement interrompu par un plantage, reprise du traitement au redémarrage.
 - Transcription sur le téléphone avec whisper.cpp : Parakeet TDT 0.6B v3 pour 25 langues européennes (et le mode

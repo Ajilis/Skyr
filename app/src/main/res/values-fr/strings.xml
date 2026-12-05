@@ -283,4 +283,9 @@
     <string name="delete_meeting">Supprimer la note</string>
     <string name="meeting_deleted">Note « %1$s » supprimée</string>
     <string name="undo">Annuler</string>
+    <string name="times_title">Date et heure</string>
+    <string name="times_day">Date</string>
+    <string name="times_edit">Modifier la date et l\'heure</string>
+    <string name="times_next_day">La réunion finit le lendemain.</string>
+    <string name="ok">OK</string>
 </resources>
