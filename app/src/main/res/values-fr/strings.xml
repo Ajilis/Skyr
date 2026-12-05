@@ -38,7 +38,6 @@
     <string name="tile_record">Enregistrer une réunion</string>
     <string name="tile_stop">Arrêter l\'enregistrement</string>
     <string name="imported_file">Importée depuis un fichier audio.</string>
-    <string name="notes_stand_in">Version d\'aperçu : les notes sont factices en attendant le modèle de notes local (étape M3).</string>
     <string name="settings">Réglages</string>
     <string name="meeting_language">Langue des réunions</string>
     <string name="language_auto">Automatique</string>
@@ -64,8 +63,7 @@
     <string name="refusal_metered">Ce réseau est limité. Connectez-vous au Wi-Fi, ou désactivez « Télécharger en Wi-Fi uniquement ».</string>
     <string name="refusal_no_space">Pas assez d\'espace libre sur le téléphone.</string>
     <string name="speech_unavailable">Ce téléphone ne peut pas faire tourner la transcription : il faut un processeur ARM 64 bits.</string>
-    <string name="model_missing_banner">Pour transcrire vos réunions, téléchargez le modèle de reconnaissance vocale (%1$s Go).</string>
-    <string name="error_model_missing">Le modèle de reconnaissance vocale n\'est pas encore sur ce téléphone.</string>
+    <string name="error_model_missing">Le modèle %1$s n\'est pas encore sur ce téléphone.</string>
     <string name="transcribing_percent">Transcription… %1$d %%</string>
     <string name="retranscribe">Transcrire à nouveau</string>
     <string name="processing_channel">Transcriptions, imports et téléchargements</string>
@@ -77,4 +75,16 @@
     <string name="work_download_title">Skyr télécharge un modèle</string>
     <string name="transcribed_in">%1$s d\'audio transcrites en %2$s, soit %3$s× le temps réel</string>
     <string name="version">Skyr %1$s · moteur de transcription %2$s</string>
+    <string name="models_missing_banner">Pour transcrire et écrire les notes sur ce téléphone, téléchargez : %1$s.</string>
+    <string name="notes_unavailable">Ce téléphone ne peut pas faire tourner le modèle de notes : il faut un processeur ARMv8.2 (téléphones de 2018 et après). Les réunions ont leur transcription.</string>
+    <string name="notes_written_in">Notes écrites en %1$s</string>
+    <string name="notes_models">Notes</string>
+    <string name="notes_models_help">Le modèle de notes écrit les notes et le titre sur ce téléphone. Il est choisi selon la mémoire du téléphone (%1$d Go) : un modèle plus grand écrit de meilleures notes, plus lentement.</string>
+    <string name="model_recommended">Recommandé pour ce téléphone</string>
+    <string name="model_in_use">Écrit vos notes</string>
+    <string name="use_model">Utiliser ce modèle</string>
+    <string name="model_too_big">Plus que ce que conseille la mémoire de ce téléphone : il peut être lent, ou s\'arrêter.</string>
+    <string name="model_qwen_about">Petit et rapide : pour les téléphones de 6 Go de mémoire ou moins.</string>
+    <string name="model_e2b_about">De meilleures notes : pour 8 Go de mémoire ou plus.</string>
+    <string name="model_e4b_about">Les meilleures notes : pour 12 Go de mémoire ou plus ; plus lent.</string>
 </resources>

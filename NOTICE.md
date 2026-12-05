@@ -71,6 +71,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## llama.cpp
+
+The notes engine (`llm/`) is [llama.cpp](https://github.com/ggml-org/llama.cpp) and its ggml library, built from
+source from the git submodule `third_party/llama.cpp`, pinned to release b13005
+(`0a069810e605f3d5486bfea489164dba46647614`). Its license is the same MIT license as whisper.cpp's above, with the
+same notice: Copyright (c) 2023-2026 The ggml authors.
+
+The chat formats, sampling settings and the removal of control tags in `core/.../engine/ChatFormat.kt` and
+`ControlText.kt` follow Yogurt's `app/src/engine/llm.ts`, `sampling.ts` and `control.ts` (MIT, notice above), and the
+formats node-llama-cpp writes for it.
+
 ## Models
 
 Skyr ships no model. On first use it downloads, after asking, the files listed in `core/src/main/resources/catalog.json`,

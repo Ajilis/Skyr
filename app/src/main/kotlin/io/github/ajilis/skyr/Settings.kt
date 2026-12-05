@@ -36,8 +36,18 @@ class Settings(context: Context, catalog: Catalog) {
         _wifiOnly.value = only
     }
 
+    /** the notes model picked by the person, by id; null: the one the phone's memory allows (ModelPicker) */
+    private val _notesModel = MutableStateFlow(prefs.getString(NOTES_MODEL, null))
+    val notesModel: StateFlow<String?> = _notesModel.asStateFlow()
+
+    fun setNotesModel(id: String?) {
+        prefs.edit().putString(NOTES_MODEL, id).apply()
+        _notesModel.value = id
+    }
+
     private companion object {
         const val LANGUAGE = "language"
         const val WIFI_ONLY = "wifiOnly"
+        const val NOTES_MODEL = "notesModel"
     }
 }

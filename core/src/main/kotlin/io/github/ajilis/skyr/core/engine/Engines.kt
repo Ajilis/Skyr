@@ -32,6 +32,9 @@ interface Llm {
 
     /** one answer; [onToken] gets the text as it is written */
     suspend fun chat(prompt: String, onToken: (String) -> Unit = {}, options: ChatOptions = ChatOptions()): String
+
+    /** the name of the model that writes, for the record; null for a stand-in */
+    fun modelName(): String? = null
 }
 
 data class ChatOptions(

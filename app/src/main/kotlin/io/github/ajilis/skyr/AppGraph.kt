@@ -1,5 +1,6 @@
 package io.github.ajilis.skyr
 
+import android.app.ActivityManager
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Uri
@@ -8,14 +9,14 @@ import io.github.ajilis.skyr.core.catalog.Catalog
 import io.github.ajilis.skyr.core.catalog.ModelDownloader
 import io.github.ajilis.skyr.core.catalog.ModelEntry
 import io.github.ajilis.skyr.core.catalog.ModelPicker
-import io.github.ajilis.skyr.core.engine.FakeEngines
 import io.github.ajilis.skyr.core.engine.MissingModelException
-import io.github.ajilis.skyr.core.engine.Llm
 import io.github.ajilis.skyr.core.engine.Transcriber
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.processing.MeetingProcessor
 import io.github.ajilis.skyr.core.store.MeetingStore
 import io.github.ajilis.skyr.importing.AudioImporter
+import io.github.ajilis.skyr.llm.LocalLlm
+import io.github.ajilis.skyr.llm.NativeLlm
 import io.github.ajilis.skyr.processing.ProcessingService
 import io.github.ajilis.skyr.recording.RecorderState
 import io.github.ajilis.skyr.speech.LocalTranscriber
@@ -33,8 +34,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.IOException
+import kotlin.math.ceil
 
 /** Where an audio file import stands, for the meetings screen. */
 sealed interface ImportStatus {
@@ -74,23 +78,43 @@ class AppGraph(context: Context) {
 
     /** whisper.cpp on the phone (milestone M2); the meeting's own language, or else the one in Settings */
     val transcriber: Transcriber = LocalTranscriber(catalog, models, defaultLanguage = { settings.language.value })
-    // The notes are still a stand-in until llama.cpp arrives in milestone M3.
-    val llm: Llm = FakeEngines.FakeLlm()
-    /** true while the notes engine is the stand-in, so the screens can say so */
-    val notesAreStandIn = llm is FakeEngines.FakeLlm
+
+    /**
+     * The phone's memory in GB as sold (6, 8, 12): Android reports a little less than what is fitted, the rest being
+     * kept by the system, so the total is rounded up to whole GiB.
+     */
+    val ramGB: Int = run {
+        val info = ActivityManager.MemoryInfo()
+        app.getSystemService(ActivityManager::class.java).getMemoryInfo(info)
+        ceil(info.totalMem / (1024.0 * 1024 * 1024)).toInt()
+    }
+    /** the notes model this phone's memory allows, as Yogurt picks by memory */
+    val recommendedNotesModel: ModelEntry = ModelPicker.notesModel(catalog, ramGB.toDouble())
+    /** the notes model in use: the one picked in Settings, or else the recommended one */
+    fun notesModel(): ModelEntry = settings.notesModel.value?.let(catalog::byId) ?: recommendedNotesModel
+
+    /** llama.cpp on the phone (milestone M3): 8k tokens of context, 16k from 12 GB of memory */
+    val llm = LocalLlm(models, model = ::notesModel, contextFor = { if (ramGB >= 12) 16_384 else 8_192 })
+    /** false on a phone the notes library can't run on (before ARMv8.2): meetings get their transcript only */
+    val notesAvailable: Boolean get() = NativeLlm.available
     /** false on a phone (or emulator) the speech library wasn't built for */
     val speechAvailable: Boolean get() = NativeSpeech.available
     /** which build of the speech library runs on this phone ("ARMv8.2 dotprod fp16"), for the record */
     val speechBuild: String? get() = NativeSpeech.build
 
-    val processor = MeetingProcessor(store, transcriber, llm)
+    val processor = MeetingProcessor(store, transcriber, llm, defaultLanguage = { settings.language.value })
     val recorder = RecorderState()
     private val importer = AudioImporter(app, store)
 
     private val processing = mutableMapOf<String, Job>()
+    private val oneAtATime = Mutex()
     private val _work = MutableStateFlow<Map<String, Float>>(emptyMap())
     /** meetings being processed, with how far their transcription is (0..1; 1 while the notes are written) */
     val work: StateFlow<Map<String, Float>> = _work.asStateFlow()
+
+    private val _liveNotes = MutableStateFlow<Map<String, String>>(emptyMap())
+    /** the notes as the model writes them, by meeting, until they are saved */
+    val liveNotes: StateFlow<Map<String, String>> = _liveNotes.asStateFlow()
 
     private val _imports = MutableStateFlow<ImportStatus>(ImportStatus.Idle)
     val imports: StateFlow<ImportStatus> = _imports.asStateFlow()
@@ -120,8 +144,16 @@ class AppGraph(context: Context) {
             _work.update { it + (id to 0f) }
             processing[id] = scope.launch {
                 try {
-                    processor.process(id, onProgress = { p -> _work.update { it + (id to p) } })
+                    // one meeting at a time: two models side by side don't fit in a phone's memory
+                    oneAtATime.withLock {
+                        processor.process(
+                            id,
+                            onToken = { text -> _liveNotes.update { it + (id to it[id].orEmpty() + text) } },
+                            onProgress = { p -> _work.update { it + (id to p) } },
+                        )
+                    }
                 } finally {
+                    _liveNotes.update { it - id }
                     _work.update { it - id }
                 }
             }

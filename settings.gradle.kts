@@ -25,6 +25,6 @@ rootProject.name = "Skyr"
 // :core  — pure Kotlin (JVM): data model, file store, prompts ported from Yogurt, engine interfaces. Tested without Android.
 // :speech — whisper.cpp (Whisper and Parakeet) through the NDK, from the submodule in third_party/ (milestone M2).
 // :speech-armv82 — the same native library built for ARMv8.2 phones (dotprod, fp16), picked at run time.
+// :llm — llama.cpp through the NDK, from the submodule in third_party/: the notes model (milestone M3).
 // :app   — the Android app: recording service, Compose UI, wiring.
-// The notes engine (llama.cpp) arrives as its own module in milestone M3.
-include(":core", ":speech", ":speech-armv82", ":app")
+include(":core", ":speech", ":speech-armv82", ":llm", ":app")

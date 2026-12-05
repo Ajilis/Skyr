@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -52,6 +53,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val wifiOnly by vm.wifiOnly.collectAsStateWithLifecycle()
     val downloads by vm.downloads.collectAsStateWithLifecycle()
     val installed by vm.installed.collectAsStateWithLifecycle()
+    val notesModel by vm.notesModel.collectAsStateWithLifecycle()
     var pickingLanguage by rememberSaveable { mutableStateOf(false) }
     /** model ids waiting for the person to confirm a download or a deletion */
     var confirmDownload by rememberSaveable { mutableStateOf<String?>(null) }
@@ -89,7 +91,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 ModelCard(
                     model = model,
                     about = if (model.languages.isNotEmpty()) R.string.model_parakeet_about else R.string.model_whisper_about,
-                    needed = model.id == needed.id,
+                    badges = if (model.id == needed.id) listOf(stringResource(R.string.model_needed)) else emptyList(),
                     installed = model.id in installed,
                     status = downloads[model.id],
                     refusal = refusals[model.id],
@@ -98,8 +100,30 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 )
             }
 
-            if (vm.notesAreStandIn) {
-                Text(stringResource(R.string.notes_stand_in), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.notes_models), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.notes_models_help, vm.ramGB), style = MaterialTheme.typography.bodyMedium)
+            if (!vm.notesAvailable) Text(stringResource(R.string.notes_unavailable), color = MaterialTheme.colorScheme.error)
+            vm.notesModels.forEach { model ->
+                val inUse = model.id == notesModel.id
+                ModelCard(
+                    model = model,
+                    about = when (model.id) {
+                        "qwen3-1.7b" -> R.string.model_qwen_about
+                        "gemma-4-e2b" -> R.string.model_e2b_about
+                        else -> R.string.model_e4b_about
+                    },
+                    badges = listOfNotNull(
+                        stringResource(R.string.model_in_use).takeIf { inUse },
+                        stringResource(R.string.model_recommended).takeIf { model.id == vm.recommendedNotesModel.id },
+                    ),
+                    warning = stringResource(R.string.model_too_big).takeIf { vm.tooBig(model) },
+                    installed = model.id in installed,
+                    status = downloads[model.id],
+                    refusal = refusals[model.id],
+                    onDownload = { confirmDownload = model.id },
+                    onDelete = { confirmDelete = model.id },
+                    onUse = if (inUse) null else ({ vm.useNotesModel(model) }),
+                )
             }
 
             // which build is installed: tells at a glance whether an update went through
@@ -167,18 +191,24 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
 private fun ModelCard(
     model: ModelEntry,
     @StringRes about: Int,
-    needed: Boolean,
+    /** "Needed for your meetings", "Recommended for this phone"… */
+    badges: List<String>,
     installed: Boolean,
     status: DownloadStatus?,
     refusal: DownloadRefusal?,
     onDownload: () -> Unit,
     onDelete: () -> Unit,
+    warning: String? = null,
+    /** makes this the model in use; null when it already is, or there is no choice */
+    onUse: (() -> Unit)? = null,
 ) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("${model.name} · ${stringResource(R.string.model_size, gigabytes(model))}", style = MaterialTheme.typography.titleSmall)
             Text(stringResource(about), style = MaterialTheme.typography.bodyMedium)
-            if (needed) Text(stringResource(R.string.model_needed), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            badges.forEach { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+            warning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            onUse?.let { use -> OutlinedButton(onClick = use) { Text(stringResource(R.string.use_model)) } }
             when {
                 installed -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.model_installed), modifier = Modifier.weight(1f))

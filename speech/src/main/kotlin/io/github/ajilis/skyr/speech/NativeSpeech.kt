@@ -1,7 +1,7 @@
 package io.github.ajilis.skyr.speech
 
 import android.util.Log
-import java.io.File
+import io.github.ajilis.skyr.core.engine.CpuFeatures
 
 /**
  * A piece of text with its time, as the native code returns it: a Whisper line or a Parakeet subword. The text is
@@ -20,17 +20,6 @@ class NativeTimed(@JvmField val startMs: Long, @JvmField val endMs: Long, @JvmFi
  * instructions, much faster, and one for any ARMv8 phone. The first is loaded where the processor has them.
  */
 object NativeSpeech {
-    /** what the processor offers, from the "Features" lines of /proc/cpuinfo: every core must have it */
-    private val cpuFeatures: Set<String> = try {
-        File("/proc/cpuinfo").readLines()
-            .filter { it.startsWith("Features") }
-            .map { line -> line.substringAfter(':').trim().split(Regex("\\s+")).toSet() }
-            .reduceOrNull { all, core -> all intersect core }
-            .orEmpty()
-    } catch (e: Exception) {
-        emptySet()
-    }
-
     /** the build that was loaded, for the record ("ARMv8.2 dotprod fp16"); null where none could be */
     val build: String? = loadBest()
 
@@ -44,7 +33,7 @@ object NativeSpeech {
 
     private fun loadBest(): String? {
         // asimddp: the int8 dot product (q8_0 weights); asimdhp: half-precision vector maths
-        if ("asimddp" in cpuFeatures && "asimdhp" in cpuFeatures) {
+        if (CpuFeatures.armv82) {
             try {
                 System.loadLibrary("skyr_speech_armv82")
                 return "ARMv8.2 dotprod fp16"

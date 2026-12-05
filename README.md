@@ -6,9 +6,8 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : jalon M2 en cours.** L'enregistrement, l'import de fichiers et la transcription sur le téléphone
-> (whisper.cpp : Parakeet et Whisper) fonctionnent ; les notes passent encore par un moteur factice, signalé dans
-> l'appli, en attendant llama.cpp (M3).
+> **État : jalon M3 en cours.** L'enregistrement, l'import de fichiers, la transcription (whisper.cpp : Parakeet et
+> Whisper) et les notes (llama.cpp : Gemma 4 ou Qwen3, selon la mémoire du téléphone) se font sur le téléphone.
 
 ## Principes
 
@@ -34,7 +33,9 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
 - Écran Réglages : langue des réunions, téléchargement des modèles de transcription (après accord, Wi-Fi seulement par
   défaut, vérification d'espace libre et du SHA-256), suppression. Les réunions qui attendaient un modèle repartent
   seules une fois celui-ci téléchargé.
-- Chaîne complète enregistrement → transcription → notes → titre ; les notes viennent encore d'un moteur factice.
+- Notes et titre écrits sur le téléphone avec llama.cpp, par le modèle que permet sa mémoire, comme Yogurt : Gemma 4
+  E4B dès 12 Go, Gemma 4 E2B dès 8 Go, Qwen3 1.7B en dessous (modifiable dans Réglages). Les notes s'affichent pendant
+  qu'elles s'écrivent ; le titre suivant réutilise ce que le modèle a déjà lu de la transcription.
 - Partage de la réunion en Markdown par la feuille de partage Android.
 - Import d'un fichier audio (MP3, M4A, WAV…) par le bouton « Importer » ou par « Partager » depuis une autre appli :
   décodage par Android, conversion en mono et rééchantillonnage à 16 kHz sur le téléphone.
@@ -61,12 +62,13 @@ core/   Kotlin pur (JVM), testé sans Android
   ask/          prompt d'Ask et découpage en extraits (jalon M4)
   catalog/      catalogue de modèles, choix selon la RAM, téléchargement vérifié
   transcript/   découpage de l'audio en tranches, assemblage des sous-mots de Parakeet en lignes
-  engine/       interfaces Transcriber / Llm / Embedder + moteurs factices
+  engine/       interfaces Transcriber / Llm / Embedder, formats de dialogue, nettoyage des balises, moteurs factices (tests)
   processing/   MeetingProcessor : transcription puis notes, reprise après plantage
   export/       export Markdown
 speech/ whisper.cpp par le NDK (arm64-v8a) : pont JNI (src/main/cpp), LocalTranscriber
 speech-armv82/  la même bibliothèque native compilée pour ARMv8.2 (dotprod, fp16), choisie au lancement
                 si le processeur la supporte ; bien plus rapide
+llm/    llama.cpp par le NDK (ARMv8.2 uniquement) : pont JNI (src/main/cpp), LocalLlm
 app/    l'appli Android
   recording/    RecordingService (premier plan, micro) et son état
   processing/   ProcessingService : garde la transcription en vie en arrière-plan

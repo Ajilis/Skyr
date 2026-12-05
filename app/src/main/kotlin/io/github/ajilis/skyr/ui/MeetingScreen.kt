@@ -48,6 +48,7 @@ import io.github.ajilis.skyr.core.model.Source
 import io.github.ajilis.skyr.core.transcript.clock
 import io.github.ajilis.skyr.recording.RecorderStatus
 import io.github.ajilis.skyr.recording.RecordingService
+import io.github.ajilis.skyr.llm.LocalLlm
 import io.github.ajilis.skyr.speech.LocalTranscriber
 import java.text.DateFormat
 import java.text.NumberFormat
@@ -67,6 +68,7 @@ fun MeetingScreen(
 ) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
+    val liveNotes by vm.liveNotes.collectAsStateWithLifecycle()
     val recorder by vm.recorder.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val meeting = ui.meeting
@@ -151,10 +153,21 @@ fun MeetingScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
             )
 
-            Progress(meeting.state, progress, meeting.error, onRetry = vm::process, onSettings = onSettings)
+            Progress(meeting.state, progress, meeting.error, onRetry = vm::process, onSettings = onSettings, modelName = vm::modelName)
 
-            ui.notes.enhanced?.let { notes ->
+            // while the model writes, its notes as they come; then the saved ones
+            val writing = meeting.state == MeetingState.WRITING_NOTES
+            val live = liveNotes
+            (if (writing && !live.isNullOrBlank()) live else ui.notes.enhanced)?.let { notes ->
                 Section(stringResource(R.string.notes)) {
+                    meeting.notesRun?.takeIf { !writing && it.tookMs > 0 }?.let { run ->
+                        val text = stringResource(R.string.notes_written_in, spoken(run.tookMs))
+                        Text(
+                            run.model?.let { "$text · $it" } ?: text,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     SelectionContainer { MarkdownText(notes) }
                     if (meeting.state == MeetingState.READY) {
                         OutlinedButton(onClick = vm::process) { Text(stringResource(R.string.rewrite_notes)) }
@@ -191,7 +204,14 @@ fun MeetingScreen(
 }
 
 @Composable
-private fun Progress(state: MeetingState, progress: Float?, error: String?, onRetry: () -> Unit, onSettings: () -> Unit) {
+private fun Progress(
+    state: MeetingState,
+    progress: Float?,
+    error: String?,
+    onRetry: () -> Unit,
+    onSettings: () -> Unit,
+    modelName: (String) -> String,
+) {
     when (state) {
         MeetingState.TRANSCRIBING -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (progress != null) {
@@ -207,16 +227,21 @@ private fun Progress(state: MeetingState, progress: Float?, error: String?, onRe
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         MeetingState.FAILED -> {
-            val missingModel = error?.startsWith(MissingModelException.MISSING_MODEL) == true
+            val missingModel = error?.takeIf { it.startsWith(MissingModelException.MISSING_MODEL) }?.removePrefix(MissingModelException.MISSING_MODEL)
+            // a phone that can't run an engine: trying again won't help
+            val cannot = error == LocalTranscriber.UNAVAILABLE || error == LocalLlm.UNAVAILABLE
             val text = when {
-                missingModel -> stringResource(R.string.error_model_missing)
+                missingModel != null -> stringResource(R.string.error_model_missing, modelName(missingModel))
                 error == LocalTranscriber.UNAVAILABLE -> stringResource(R.string.speech_unavailable)
+                error == LocalLlm.UNAVAILABLE -> stringResource(R.string.notes_unavailable)
                 else -> error ?: stringResource(R.string.state_failed)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(text, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                if (missingModel) Button(onClick = onSettings) { Text(stringResource(R.string.download)) }
-                else TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                when {
+                    missingModel != null -> Button(onClick = onSettings) { Text(stringResource(R.string.download)) }
+                    !cannot -> TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                }
             }
         }
         else -> Unit

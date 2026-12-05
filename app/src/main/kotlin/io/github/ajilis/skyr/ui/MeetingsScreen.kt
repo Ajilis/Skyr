@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,7 @@ import kotlin.math.roundToInt
 @Composable
 fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String) -> Unit, onSettings: () -> Unit) {
     val meetings by vm.meetings.collectAsStateWithLifecycle()
-    val missingModel by vm.missingSpeechModel.collectAsStateWithLifecycle()
+    val missingModels by vm.missingModels.collectAsStateWithLifecycle()
     val imports by vm.imports.collectAsStateWithLifecycle()
     // the system file picker: Skyr sees only the file the person picks, and needs no storage permission
     val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importAudio) }
@@ -65,21 +66,16 @@ fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String) -> Unit, onSettings: 
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            missingModel?.let { model ->
+            if (missingModels.isNotEmpty()) {
+                // "Parakeet TDT 0.6B v3 (0,67 GB), Qwen3 1.7B (1,83 GB)"
+                val context = LocalContext.current
+                val list = missingModels.joinToString(", ") { "${it.name} (${context.getString(R.string.model_size, gigabytes(it))})" }
                 Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.model_missing_banner, gigabytes(model)))
+                        Text(stringResource(R.string.models_missing_banner, list))
                         Button(onClick = onSettings) { Text(stringResource(R.string.download)) }
                     }
                 }
-            }
-            if (vm.notesAreStandIn) {
-                Text(
-                    stringResource(R.string.notes_stand_in),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
             }
             when (val status = imports) {
                 is ImportStatus.Running -> Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {

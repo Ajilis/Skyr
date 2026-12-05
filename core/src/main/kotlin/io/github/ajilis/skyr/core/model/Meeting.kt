@@ -26,6 +26,8 @@ data class Meeting(
     val error: String? = null,
     /** how long the last transcription took, to compare phones and models; null before the first one */
     val transcription: TranscriptionRun? = null,
+    /** how long the notes took to write, last time, and with which model */
+    val notesRun: NotesRun? = null,
 ) {
     val durationMs: Long? get() = if (startedAt != null && endedAt != null) endedAt - startedAt else null
 }
@@ -36,6 +38,10 @@ data class Person(val name: String, val email: String? = null)
 /** One transcription: [audioMs] of audio took [tookMs] on this phone, with [model] (null for the stand-in). */
 @Serializable
 data class TranscriptionRun(val audioMs: Long, val tookMs: Long, val model: String? = null)
+
+/** Writing the notes (and the title) took [tookMs] on this phone, with [model] (null for the stand-in). */
+@Serializable
+data class NotesRun(val tookMs: Long, val model: String? = null)
 
 /** Who wrote the title: a typed one is never replaced by the model, a generic or model-written one can be. */
 @Serializable

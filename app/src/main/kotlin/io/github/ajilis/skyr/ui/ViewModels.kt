@@ -8,6 +8,7 @@ import io.github.ajilis.skyr.AppGraph
 import io.github.ajilis.skyr.DownloadRefusal
 import io.github.ajilis.skyr.core.catalog.ModelEntry
 import io.github.ajilis.skyr.core.catalog.ModelPicker
+import io.github.ajilis.skyr.core.catalog.Role
 import io.github.ajilis.skyr.core.export.ExportLabels
 import io.github.ajilis.skyr.core.export.MarkdownExport
 import io.github.ajilis.skyr.core.model.Meeting
@@ -37,12 +38,15 @@ class MeetingsViewModel(private val graph: AppGraph) : ViewModel() {
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val notesAreStandIn = graph.notesAreStandIn
     val imports = graph.imports
-    /** the speech model meetings need right now, when it isn't on the phone yet */
-    val missingSpeechModel: StateFlow<ModelEntry?> = combine(graph.settings.language, graph.installed) { language, installed ->
-        graph.speechModel(language).takeIf { it.id !in installed }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** the models meetings need right now that aren't on the phone yet: speech, then notes */
+    val missingModels: StateFlow<List<ModelEntry>> =
+        combine(graph.settings.language, graph.settings.notesModel, graph.installed) { language, _, installed ->
+            listOfNotNull(
+                graph.speechModel(language).takeIf { it.id !in installed },
+                graph.notesModel().takeIf { graph.notesAvailable && it.id !in installed },
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun importAudio(uri: Uri) = graph.importAudio(uri)
     fun dismissImportError() = graph.dismissImportError()
@@ -104,6 +108,12 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     /** throws the transcript away and transcribes the audio again */
     fun retranscribe() = graph.retranscribe(id)
 
+    /** the notes as the model writes them, until they are saved */
+    val liveNotes: StateFlow<String?> = graph.liveNotes.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** "Qwen3 1.7B" for "qwen3-1.7b", for the missing-model message */
+    fun modelName(modelId: String) = graph.catalog.byId(modelId)?.name ?: modelId
+
     /** how far this meeting's transcription is, 0..1, while it runs */
     val progress: StateFlow<Float?> = graph.work.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -126,8 +136,23 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     val installed = graph.installed
     val speechAvailable = graph.speechAvailable
     val speechBuild = graph.speechBuild
-    val notesAreStandIn = graph.notesAreStandIn
     val speechModels: List<ModelEntry> = ModelPicker.speechModels(graph.catalog)
+
+    val notesAvailable = graph.notesAvailable
+    val ramGB = graph.ramGB
+    /** the notes models, smallest first */
+    val notesModels: List<ModelEntry> = graph.catalog.role(Role.NOTES).sortedBy { it.sizeGB }
+    val recommendedNotesModel = graph.recommendedNotesModel
+    /** the notes model in use, as the choice in Settings changes */
+    val notesModel: StateFlow<ModelEntry> = graph.settings.notesModel
+        .map { graph.notesModel() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), graph.notesModel())
+
+    /** more than the phone's memory advises for this model (ModelPicker's tiers) */
+    fun tooBig(model: ModelEntry): Boolean = ModelPicker.NOTES_TIERS.firstOrNull { it.second == model.id }?.let { it.first > ramGB } ?: false
+
+    /** picking the recommended model goes back to the automatic choice */
+    fun useNotesModel(model: ModelEntry) = graph.settings.setNotesModel(model.id.takeIf { it != recommendedNotesModel.id })
 
     /** Parakeet's languages, then languages Whisper knows well, by name in the phone's language */
     val languages: List<String> = run {

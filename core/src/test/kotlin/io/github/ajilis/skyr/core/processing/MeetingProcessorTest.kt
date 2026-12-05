@@ -6,6 +6,7 @@ import io.github.ajilis.skyr.core.engine.FakeEngines.FakeLlm
 import io.github.ajilis.skyr.core.engine.FakeEngines.FakeTranscriber
 import io.github.ajilis.skyr.core.engine.Llm
 import io.github.ajilis.skyr.core.model.MeetingState
+import io.github.ajilis.skyr.core.model.NotesRun
 import io.github.ajilis.skyr.core.model.Source
 import io.github.ajilis.skyr.core.model.TitleSource
 import io.github.ajilis.skyr.core.model.TranscriptionRun
@@ -46,8 +47,9 @@ class MeetingProcessorTest {
         assertEquals("Budget 2027", after.title)
         assertEquals(1, store.transcript(id).size)
         assertTrue(store.notes(id).enhanced!!.startsWith("## Notes factices"))
-        // 2 s of audio, timed by the clock above; the stand-in names no model
+        // 2 s of audio, timed by the clock above; the stand-ins name no model
         assertEquals(TranscriptionRun(audioMs = 2_000, tookMs = 750, model = null), after.transcription)
+        assertEquals(NotesRun(tookMs = 750, model = null), after.notesRun)
     }
 
     @Test fun `a title the person typed is kept`() = runTest {

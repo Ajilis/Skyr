@@ -4,6 +4,7 @@ import io.github.ajilis.skyr.core.audio.WavWriter
 import io.github.ajilis.skyr.core.engine.Llm
 import io.github.ajilis.skyr.core.engine.Transcriber
 import io.github.ajilis.skyr.core.model.MeetingState
+import io.github.ajilis.skyr.core.model.NotesRun
 import io.github.ajilis.skyr.core.model.Source
 import io.github.ajilis.skyr.core.model.TranscriptionRun
 import io.github.ajilis.skyr.core.model.TitleSource
@@ -20,8 +21,10 @@ class MeetingProcessor(
     private val store: MeetingStore,
     private val transcriber: Transcriber,
     private val llm: Llm,
-    /** milliseconds from any fixed point, to time the transcription */
+    /** milliseconds from any fixed point, to time the transcription and the notes */
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
+    /** the language picked in Settings, for the notes of a meeting that has none of its own; null for Auto */
+    private val defaultLanguage: () -> String? = { null },
 ) {
     /** [onProgress]: how far the transcription is, 0..1 (the notes report their words through [onToken]) */
     suspend fun process(id: String, onToken: (String) -> Unit = {}, onProgress: (Float) -> Unit = {}) {
@@ -44,10 +47,15 @@ class MeetingProcessor(
                 return
             }
             store.setState(id, MeetingState.WRITING_NOTES)
+            // the transcript is done (or was already there): what is left is the notes
+            onProgress(1f)
+            val started = clock()
+            val language = meeting.language ?: defaultLanguage()
             val result = NotesWriter(llm).write(
-                EnhanceInput(title = meeting.title, attendees = meeting.attendees, mine = mine, segments = segments, language = meeting.language),
+                EnhanceInput(title = meeting.title, attendees = meeting.attendees, mine = mine, segments = segments, language = language),
                 onToken = onToken,
             )
+            val run = NotesRun(clock() - started, llm.modelName())
             store.setEnhancedNotes(id, result.markdown)
             store.update(id) { current ->
                 // a title the person typed is theirs; a generic or model-written one gives way to the new one
@@ -55,6 +63,7 @@ class MeetingProcessor(
                 current.copy(
                     state = MeetingState.READY,
                     error = null,
+                    notesRun = run,
                     title = if (retitle) result.title!! else current.title,
                     titleSource = if (retitle) TitleSource.AUTO else current.titleSource,
                 )
