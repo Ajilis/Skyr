@@ -18,7 +18,8 @@ class CatalogTest {
     }
 
     @Test fun `the notes model follows the phone's memory`() {
-        assertEquals("qwen3-1.7b", ModelPicker.notesModel(catalog, 6.0).id)
+        assertEquals("qwen3-1.7b", ModelPicker.notesModel(catalog, 4.0).id)
+        assertEquals("gemma-4-e2b", ModelPicker.notesModel(catalog, 6.0).id)
         assertEquals("gemma-4-e2b", ModelPicker.notesModel(catalog, 8.0).id)
         assertEquals("gemma-4-e4b", ModelPicker.notesModel(catalog, 16.0).id)
     }

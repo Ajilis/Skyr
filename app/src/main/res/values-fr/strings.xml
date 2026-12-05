@@ -84,8 +84,8 @@
     <string name="model_in_use">Écrit vos notes</string>
     <string name="use_model">Utiliser ce modèle</string>
     <string name="model_too_big">Plus que ce que conseille la mémoire de ce téléphone : il peut être lent, ou s\'arrêter.</string>
-    <string name="model_qwen_about">Petit et rapide : pour les téléphones de 6 Go de mémoire ou moins.</string>
-    <string name="model_e2b_about">De meilleures notes : pour 8 Go de mémoire ou plus.</string>
+    <string name="model_qwen_about">Petit : pour les téléphones de moins de 6 Go de mémoire.</string>
+    <string name="model_e2b_about">De bonnes notes, dans de nombreuses langues : pour 6 Go de mémoire ou plus.</string>
     <string name="model_e4b_about">Les meilleures notes : pour 12 Go de mémoire ou plus ; plus lent.</string>
     <string name="template_notes">Notes de réunion</string>
     <string name="template_minutes">Compte rendu formel</string>

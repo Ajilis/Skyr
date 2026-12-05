@@ -56,12 +56,15 @@ data class ModelEntry(
  */
 object ModelPicker {
     /**
-     * HYPOTHESIS, to be measured in milestone M3 on real phones: the RAM a phone needs for each notes model, with
-     * room left for Android and the recording. Change these numbers from measurements, not from guesses.
+     * The RAM a phone needs for each notes model, with room left for Android and the recording, in GB as sold. Change
+     * these numbers from measurements on real phones, not from guesses.
      */
     val NOTES_TIERS: List<Pair<Double, String>> = listOf(
         12.0 to "gemma-4-e4b",
-        8.0 to "gemma-4-e2b",
+        // measured on a Pixel 6a (6 GB): the notes of 8 min 23 s of audio in 5 min 25 s, in good French, where
+        // Qwen3 1.7B took 5 min 52 s and wrote in English with made-up parts. Yogurt's desktop tier is 8 GB: Gemma 4's
+        // "E" models are built for phones, and most of the file is never read into memory at once.
+        6.0 to "gemma-4-e2b",
         0.0 to "qwen3-1.7b",
     )
 

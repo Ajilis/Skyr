@@ -85,8 +85,8 @@
     <string name="model_in_use">Writes your notes</string>
     <string name="use_model">Use this model</string>
     <string name="model_too_big">More than this phone\'s memory advises: it may be slow, or stop.</string>
-    <string name="model_qwen_about">Small and quick: for phones with 6 GB of memory or less.</string>
-    <string name="model_e2b_about">Better notes: for 8 GB of memory or more.</string>
+    <string name="model_qwen_about">Small: for phones with less than 6 GB of memory.</string>
+    <string name="model_e2b_about">Good notes, in many languages: for 6 GB of memory or more.</string>
     <string name="model_e4b_about">The best notes: for 12 GB of memory or more.</string>
     <string name="template_notes">Meeting notes</string>
     <string name="template_minutes">Formal minutes</string>

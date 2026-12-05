@@ -27,7 +27,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ajilis.skyr.R
@@ -137,7 +138,7 @@ fun MeetingScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(meeting?.title?.ifBlank { null } ?: stringResource(R.string.untitled)) },
+                title = { Text(meeting?.title?.ifBlank { null } ?: stringResource(R.string.untitled), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } },
                 actions = { if (meeting != null) TextButton(onClick = { sharing = true }) { Text(stringResource(R.string.share)) } },
             )
@@ -199,10 +200,11 @@ fun MeetingScreen(
 
             Progress(meeting.state, progress, meeting.error, onRetry = vm::process, onSettings = onSettings, modelName = vm::modelName)
 
-            PrimaryTabRow(selectedTabIndex = shownTab) {
-                Tab(selected = shownTab == TAB_DOCUMENTS, onClick = { tab = TAB_DOCUMENTS }, text = { Text(stringResource(R.string.tab_documents)) })
-                Tab(selected = shownTab == TAB_TRANSCRIPT, onClick = { tab = TAB_TRANSCRIPT }, text = { Text(stringResource(R.string.transcript)) })
-                Tab(selected = shownTab == TAB_MINE, onClick = { tab = TAB_MINE }, text = { Text(stringResource(R.string.my_notes)) })
+            // each tab as wide as its word, never cut in two by large type: the row scrolls instead
+            PrimaryScrollableTabRow(selectedTabIndex = shownTab, edgePadding = 0.dp) {
+                Tab(selected = shownTab == TAB_DOCUMENTS, onClick = { tab = TAB_DOCUMENTS }, text = { Text(stringResource(R.string.tab_documents), maxLines = 1, softWrap = false) })
+                Tab(selected = shownTab == TAB_TRANSCRIPT, onClick = { tab = TAB_TRANSCRIPT }, text = { Text(stringResource(R.string.transcript), maxLines = 1, softWrap = false) })
+                Tab(selected = shownTab == TAB_MINE, onClick = { tab = TAB_MINE }, text = { Text(stringResource(R.string.my_notes), maxLines = 1, softWrap = false) })
             }
 
             when (shownTab) {

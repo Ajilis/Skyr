@@ -5,9 +5,11 @@ import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
+import io.github.ajilis.skyr.core.audio.RecordedAt
 import io.github.ajilis.skyr.core.audio.Resampler
 import io.github.ajilis.skyr.core.audio.WavWriter
 import io.github.ajilis.skyr.core.audio.toMono
@@ -33,15 +35,17 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
 
     /** the new meeting, stopped and ready to transcribe; [onProgress] gets 0..1 */
     suspend fun import(uri: Uri, onProgress: (Float) -> Unit = {}): Meeting = withContext(Dispatchers.IO) {
-        val title = displayName(uri)?.substringBeforeLast('.').orEmpty()
+        val name = displayName(uri)
+        val title = name?.substringBeforeLast('.').orEmpty()
         val meeting = store.create(title = title, source = Source.AUDIO_FILE)
         try {
             val audio = store.audioFile(meeting.id)
             decodeWithRetries(uri, audio, onProgress)
             val durationMs = WavWriter.durationMs(audio)
             if (durationMs <= 0) throw NotAudioException("the file holds no audio")
-            val now = System.currentTimeMillis()
-            store.update(meeting.id) { it.copy(state = MeetingState.STOPPED, startedAt = now - durationMs, endedAt = now) }
+            // when it was recorded, from the file itself or its name; else it ends now, as if just recorded
+            val start = recordedAt(uri, name) ?: (System.currentTimeMillis() - durationMs)
+            store.update(meeting.id) { it.copy(state = MeetingState.STOPPED, startedAt = start, endedAt = start + durationMs) }
         } catch (e: Throwable) {
             store.deleteForever(meeting.id)
             throw e
@@ -68,6 +72,16 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
                 onProgress(0f)
             }
         }
+    }
+
+    private fun recordedAt(uri: Uri, name: String?): Long? {
+        val fromFile = runCatching {
+            MediaMetadataRetriever().use { r ->
+                r.setDataSource(context, uri)
+                RecordedAt.fromMetadata(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE))
+            }
+        }.getOrNull()
+        return fromFile ?: name?.let { RecordedAt.fromFileName(it) }
     }
 
     private fun displayName(uri: Uri): String? =
