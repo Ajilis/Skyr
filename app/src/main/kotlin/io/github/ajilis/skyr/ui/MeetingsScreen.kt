@@ -16,6 +16,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
@@ -30,12 +32,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ajilis.skyr.ImportStatus
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.core.ask.SearchHit
+import io.github.ajilis.skyr.core.ask.Where
+import io.github.ajilis.skyr.core.ask.fold
+import io.github.ajilis.skyr.core.ask.stem
+import io.github.ajilis.skyr.core.documents.Templates
 import io.github.ajilis.skyr.core.model.Meeting
+import io.github.ajilis.skyr.core.transcript.clock
 import io.github.ajilis.skyr.core.model.MeetingState
 import java.text.DateFormat
 import java.util.Date
@@ -43,8 +57,10 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String) -> Unit, onSettings: () -> Unit) {
+fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String, OpenAt?) -> Unit, onSettings: () -> Unit, onAsk: () -> Unit) {
     val meetings by vm.meetings.collectAsStateWithLifecycle()
+    val query by vm.query.collectAsStateWithLifecycle()
+    val results by vm.results.collectAsStateWithLifecycle()
     val missingModels by vm.missingModels.collectAsStateWithLifecycle()
     val imports by vm.imports.collectAsStateWithLifecycle()
     // the system file picker: Skyr sees only the file the person picks, and needs no storage permission
@@ -62,7 +78,7 @@ fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String) -> Unit, onSettings: 
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { vm.newMeeting(onOpen) }) { Text(stringResource(R.string.new_note)) }
+            ExtendedFloatingActionButton(onClick = { vm.newMeeting { onOpen(it, null) } }) { Text(stringResource(R.string.new_note)) }
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
@@ -88,7 +104,48 @@ fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String) -> Unit, onSettings: 
                 }
                 ImportStatus.Idle -> Unit
             }
-            if (meetings.isEmpty()) {
+            if (meetings.isNotEmpty()) {
+                // search the meetings by their words, or ask a question about them
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = vm::search,
+                        placeholder = { Text(stringResource(R.string.search_hint)) },
+                        singleLine = true,
+                        trailingIcon = if (query.isEmpty()) null else ({ TextButton(onClick = { vm.search("") }) { Text("×", style = MaterialTheme.typography.titleLarge) } }),
+                        modifier = Modifier.weight(1f),
+                    )
+                    FilledTonalButton(onClick = onAsk) { Text(stringResource(R.string.ask_button)) }
+                }
+            }
+            val found = results
+            if (found != null) {
+                if (found.isEmpty()) {
+                    Text(
+                        stringResource(R.string.search_nothing, query.trim()),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                    TextButton(onClick = onAsk, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.search_ask_instead)) }
+                } else {
+                    LazyColumn {
+                        items(found, key = { it.meeting.id }) { hit ->
+                            SearchRow(hit, onClick = {
+                                onOpen(
+                                    hit.meeting.id,
+                                    when (hit.where) {
+                                        Where.TRANSCRIPT -> OpenAt(MeetingTab.TRANSCRIPT, hit.atMs)
+                                        Where.DOCUMENT -> OpenAt(MeetingTab.DOCUMENTS, template = hit.template)
+                                        Where.NOTES -> OpenAt(MeetingTab.MINE)
+                                        Where.TITLE -> null
+                                    },
+                                )
+                            })
+                            HorizontalDivider()
+                        }
+                    }
+                }
+            } else if (meetings.isEmpty()) {
                 Column(
                     Modifier.fillMaxSize().padding(32.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
@@ -100,7 +157,7 @@ fun MeetingsScreen(vm: MeetingsViewModel, onOpen: (String) -> Unit, onSettings: 
             } else {
                 LazyColumn {
                     items(meetings, key = { it.id }) { meeting ->
-                        MeetingRow(meeting, onClick = { onOpen(meeting.id) })
+                        MeetingRow(meeting, onClick = { onOpen(meeting.id, null) })
                         HorizontalDivider()
                     }
                 }
@@ -117,6 +174,43 @@ private fun MeetingRow(meeting: Meeting, onClick: () -> Unit) {
         supportingContent = { Text("$date · ${stringResource(stateLabel(meeting.state))}") },
         modifier = Modifier.clickable(onClick = onClick),
     )
+}
+
+/** a meeting the search found: its title and date, then the line the words are on, marked */
+@Composable
+private fun SearchRow(hit: SearchHit, onClick: () -> Unit) {
+    val meeting = hit.meeting
+    val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(meeting.startedAt ?: meeting.createdAt))
+    val where = when (hit.where) {
+        Where.TITLE -> stringResource(R.string.search_in_title)
+        Where.DOCUMENT -> meeting.documents.firstOrNull { it.template == hit.template }?.name
+            ?: if (hit.template == Templates.NOTES) stringResource(R.string.template_notes) else stringResource(R.string.tab_documents)
+        Where.NOTES -> stringResource(R.string.my_notes)
+        Where.TRANSCRIPT -> hit.atMs?.let { stringResource(R.string.search_in_transcript_at, clock(it)) } ?: stringResource(R.string.transcript)
+    }
+    ListItem(
+        headlineContent = { Text(meeting.title.ifBlank { stringResource(R.string.untitled) }, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            Column {
+                Text("$date · $where", style = MaterialTheme.typography.bodySmall)
+                if (hit.where != Where.TITLE) Text(marked(hit.snippet, hit.words), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
+/** the words searched for in bold, accents and plurals aside */
+private fun marked(text: String, words: List<String>): AnnotatedString = buildAnnotatedString {
+    var at = 0
+    for (m in Regex("[\\p{L}\\p{N}]+").findAll(text)) {
+        append(text.substring(at, m.range.first))
+        val w = fold(m.value)
+        if (words.any { q -> stem(w) == stem(q) || (q.length >= 2 && w.startsWith(q)) }) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(m.value) }
+        else append(m.value)
+        at = m.range.last + 1
+    }
+    append(text.substring(at))
 }
 
 @StringRes

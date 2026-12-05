@@ -7,7 +7,16 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
+import io.github.ajilis.skyr.core.ask.AskProgress
+import io.github.ajilis.skyr.core.ask.AskStep
+import io.github.ajilis.skyr.core.ask.Asker
+import io.github.ajilis.skyr.core.ask.Conversations
+import io.github.ajilis.skyr.core.ask.Indexer
+import io.github.ajilis.skyr.core.ask.Library
+import io.github.ajilis.skyr.core.ask.MeetingSearch
+import io.github.ajilis.skyr.core.ask.Retriever
 import io.github.ajilis.skyr.core.catalog.Catalog
+import io.github.ajilis.skyr.core.catalog.Role
 import io.github.ajilis.skyr.core.catalog.ModelDownloader
 import io.github.ajilis.skyr.core.catalog.ModelEntry
 import io.github.ajilis.skyr.core.catalog.ModelPicker
@@ -22,6 +31,7 @@ import io.github.ajilis.skyr.core.model.Person
 import io.github.ajilis.skyr.core.processing.MeetingProcessor
 import io.github.ajilis.skyr.core.store.MeetingStore
 import io.github.ajilis.skyr.importing.AudioImporter
+import io.github.ajilis.skyr.llm.LocalEmbedder
 import io.github.ajilis.skyr.llm.LocalLlm
 import io.github.ajilis.skyr.llm.NativeLlm
 import io.github.ajilis.skyr.processing.ProcessingService
@@ -66,10 +76,19 @@ sealed interface DownloadStatus {
 }
 
 /** What the app is doing that must go on with the screen locked: ProcessingService keeps the app alive meanwhile. */
-data class Busy(val work: Map<String, Float>, val importing: ImportStatus, val downloads: Map<String, DownloadStatus>) {
+data class Busy(
+    val work: Map<String, Float>,
+    val importing: ImportStatus,
+    val downloads: Map<String, DownloadStatus>,
+    /** questions to Ask being answered */
+    val asking: Int = 0,
+) {
     val running: List<DownloadStatus.Running> get() = downloads.values.filterIsInstance<DownloadStatus.Running>()
-    val any: Boolean get() = work.isNotEmpty() || importing is ImportStatus.Running || running.isNotEmpty()
+    val any: Boolean get() = work.isNotEmpty() || importing is ImportStatus.Running || running.isNotEmpty() || asking > 0
 }
+
+/** a question to Ask being answered, as it goes */
+data class LiveAsk(val question: String, val progress: AskProgress)
 
 /** A document as the model writes it, until it is saved. */
 data class LiveDocument(val template: String, val text: String = "")
@@ -148,6 +167,33 @@ class AppGraph(context: Context) {
     val recorder = RecorderState()
     private val importer = AudioImporter(app, store)
 
+    // Search and Ask (milestone M5)
+
+    /** EmbeddingGemma, optional: without it search and Ask go by words alone */
+    val embeddingModel: ModelEntry? = catalog.role(Role.EMBEDDING).firstOrNull()
+    val embedder: LocalEmbedder? = embeddingModel?.let { LocalEmbedder(models, it) }
+    /** each meeting's transcript in pieces, and their vectors: a cache of the meetings, in search/ */
+    val library = Library(File(app.filesDir, "search"))
+    val search = MeetingSearch(store, library)
+    private val retriever = Retriever(store, library, embedder)
+    val conversations = Conversations(File(app.filesDir, "ask"))
+    private val asker = Asker(store, retriever, llm, conversations)
+    private val indexer = Indexer(store, library, embedder)
+
+    private var indexJob: Job? = null
+    @Volatile private var indexAgain = false
+    private val _indexing = MutableStateFlow<Pair<Int, Int>?>(null)
+    /** while the embedding model reads meetings: (pieces read, all pieces) */
+    val indexing: StateFlow<Pair<Int, Int>?> = _indexing.asStateFlow()
+
+    private val askJobs = mutableMapOf<String, Job>()
+    private val _asking = MutableStateFlow<Map<String, LiveAsk>>(emptyMap())
+    /** the questions being answered, by conversation */
+    val asking: StateFlow<Map<String, LiveAsk>> = _asking.asStateFlow()
+    private val _askErrors = MutableStateFlow<Map<String, String>>(emptyMap())
+    /** why the last question of a conversation got no answer (a code like "model-missing:…", or the engine's words) */
+    val askErrors: StateFlow<Map<String, String>> = _askErrors.asStateFlow()
+
     private val processing = mutableMapOf<String, Job>()
     private val oneAtATime = Mutex()
     private val _work = MutableStateFlow<Map<String, Float>>(emptyMap())
@@ -171,9 +217,9 @@ class AppGraph(context: Context) {
     /** ids of the models on the phone, checked against their SHA-256 when they were downloaded */
     val installed: StateFlow<Set<String>> = _installed.asStateFlow()
 
-    /** transcriptions, the import and the downloads under way, together */
-    val busy: Flow<Busy> = combine(work, imports, downloads) { w, i, d -> Busy(w, i, d) }
-    fun busyNow() = Busy(work.value, imports.value, downloads.value)
+    /** transcriptions, the import, the downloads and the questions under way, together */
+    val busy: Flow<Busy> = combine(work, imports, downloads, asking) { w, i, d, a -> Busy(w, i, d, a.size) }
+    fun busyNow() = Busy(work.value, imports.value, downloads.value, asking.value.size)
 
     /** the speech model meetings in this language need */
     fun speechModel(language: String? = settings.language.value): ModelEntry = ModelPicker.speechModel(catalog, language)
@@ -186,6 +232,8 @@ class AppGraph(context: Context) {
         synchronized(processing) {
             if (processing[id]?.isActive == true) return
             _work.update { it + (id to 0f) }
+            // the search index waits: the meeting comes first
+            pauseIndex()
             processing[id] = scope.launch {
                 try {
                     // one meeting at a time: two models side by side don't fit in a phone's memory
@@ -200,6 +248,7 @@ class AppGraph(context: Context) {
                 } finally {
                     _live.update { it - id }
                     _work.update { it - id }
+                    reindex()
                 }
             }
         }
@@ -220,12 +269,14 @@ class AppGraph(context: Context) {
                 try {
                     before?.join()
                     _work.update { it + (id to 1f) }
+                    pauseIndex()
                     oneAtATime.withLock {
                         processor.write(id, chosen, instruction, onToken = { text -> liveAdd(id, text) }, onDocument = { t -> liveStart(id, t) })
                     }
                 } finally {
                     _live.update { it - id }
                     _work.update { it - id }
+                    reindex()
                 }
             }
         }
@@ -383,6 +434,8 @@ class AppGraph(context: Context) {
                     }
                 }
                 _installed.update { it + model.id }
+                // the embedding model landed: it reads the meetings already there
+                if (model.role == Role.EMBEDDING) reindex()
                 // the meetings that were waiting for this model, queued before the download leaves the busy list
                 store.list()
                     .filter { it.state == MeetingState.FAILED && it.error == MissingModelException.MISSING_MODEL + model.id }
@@ -400,15 +453,92 @@ class AppGraph(context: Context) {
 
     fun deleteModel(model: ModelEntry) {
         if (_downloads.value[model.id] is DownloadStatus.Running) return
+        if (model.role == Role.EMBEDDING) pauseIndex()
         models.remove(model)
         _installed.update { it - model.id }
         _downloads.update { it - model.id }
     }
 
-    /** after the app was killed: repairs a recording left open and resumes work cut short */
+    /** after the app was killed: repairs a recording left open and resumes work cut short, then brings search up to date */
     fun recoverInterrupted() {
-        scope.launch(Dispatchers.IO) { processor.recoverInterrupted().forEach(::process) }
+        scope.launch(Dispatchers.IO) {
+            processor.recoverInterrupted().forEach(::process)
+            reindex()
+        }
     }
+
+    /**
+     * Brings the search index up to date, after whatever the meetings need (never beside a transcription or the notes:
+     * one model at a time). Asked for again while it runs, it runs once more after.
+     */
+    fun reindex() {
+        synchronized(this) {
+            if (indexJob?.isActive == true) { indexAgain = true; return }
+            indexAgain = false
+            indexJob = scope.launch(Dispatchers.IO) {
+                try {
+                    do {
+                        indexAgain = false
+                        oneAtATime.withLock {
+                            library.refresh(store)
+                            val e = embedder
+                            if (e != null && e.ready() && library.unembedded(e.model(), 1).isNotEmpty()) {
+                                // the embedding model beside the notes model would crowd a 6 GB phone
+                                llm.release()
+                                _indexing.value = library.progress(e.model())
+                                indexer.pass { done, all -> _indexing.value = done to all }
+                            }
+                        }
+                    } while (indexAgain)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "indexing meetings failed", e)
+                } finally {
+                    _indexing.value = null
+                }
+            }
+        }
+    }
+
+    /** stops the index between two batches: a meeting or a question needs the processor (reindex() resumes it) */
+    private fun pauseIndex() {
+        synchronized(this) { indexJob?.cancel(); indexJob = null }
+    }
+
+    /** the meetings a search box query finds */
+    suspend fun searchMeetings(query: String) = withContext(Dispatchers.IO) { search.search(query) }
+
+    /** Asks [question] in a conversation; the answer streams into [asking] and is saved with the conversation. */
+    fun ask(conversationId: String, question: String) {
+        synchronized(askJobs) {
+            if (askJobs[conversationId]?.isActive == true) return
+            _askErrors.update { it - conversationId }
+            _asking.update { it + (conversationId to LiveAsk(question, AskProgress(AskStep.SEARCHING))) }
+            pauseIndex()
+            askJobs[conversationId] = scope.launch(Dispatchers.IO) {
+                try {
+                    asker.ask(conversationId, question) { p -> _asking.update { it + (conversationId to LiveAsk(question, p)) } }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "answering a question failed", e)
+                    _askErrors.update { it + (conversationId to (e.message ?: e.toString())) }
+                } finally {
+                    _asking.update { it - conversationId }
+                    reindex()
+                }
+            }
+        }
+        ProcessingService.keepAlive(app)
+    }
+
+    /** stops the answer being written; what was written is kept */
+    fun stopAsking(conversationId: String) {
+        synchronized(askJobs) { askJobs[conversationId]?.cancel() }
+    }
+
+    fun dismissAskError(conversationId: String) = _askErrors.update { it - conversationId }
 
     private companion object {
         /** room left on the phone after a download */

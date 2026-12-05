@@ -61,7 +61,7 @@ class LocalEmbedder(
     }
 
     /** Lets the model go now. */
-    suspend fun release() = lock.withLock { unload() }
+    override suspend fun release() = lock.withLock { unload() }
 
     private fun ensureLoaded() {
         if (handle != 0L) return

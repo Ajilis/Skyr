@@ -5,6 +5,8 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -36,6 +39,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,11 +48,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.ajilis.skyr.graph
 import io.github.ajilis.skyr.R
 import io.github.ajilis.skyr.core.documents.Templates
 import io.github.ajilis.skyr.core.engine.MissingModelException
@@ -76,7 +84,8 @@ import kotlin.math.roundToInt
 
 private const val TAB_DOCUMENTS = 0
 private const val TAB_TRANSCRIPT = 1
-private const val TAB_MINE = 2
+private const val TAB_ASK = 2
+private const val TAB_MINE = 3
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -88,6 +97,9 @@ fun MeetingScreen(
     onAutoRecordHandled: () -> Unit = {},
     /** opens the settings, where the models are downloaded */
     onSettings: () -> Unit = {},
+    /** a tab, document or moment of the transcript to show at once (a search result, a source Ask cited) */
+    openAt: OpenAt? = null,
+    onOpenAtHandled: () -> Unit = {},
 ) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
@@ -109,6 +121,35 @@ fun MeetingScreen(
     var draft by remember { mutableStateOf("") }
     var rewriting by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<String?>(null) }
+    /** the moment of the transcript to show, marked, and whether to scroll to it */
+    var highlightMs by rememberSaveable { mutableStateOf<Long?>(null) }
+    var scrollToLine by remember { mutableStateOf(false) }
+    var lineY by remember { mutableStateOf<Float?>(null) }
+    var viewportY by remember { mutableFloatStateOf(0f) }
+    val scroll = rememberScrollState()
+    val graph = context.graph
+    val askVm = viewModel(key = "ask-${vm.id}") { AskViewModel(graph, vm.id) }
+
+    LaunchedEffect(openAt) {
+        val at = openAt ?: return@LaunchedEffect
+        tab = when (at.tab) {
+            MeetingTab.DOCUMENTS -> TAB_DOCUMENTS
+            MeetingTab.TRANSCRIPT -> TAB_TRANSCRIPT
+            MeetingTab.ASK -> TAB_ASK
+            MeetingTab.MINE -> TAB_MINE
+        }
+        at.template?.let { selectedDoc = it }
+        highlightMs = at.atMs
+        scrollToLine = at.atMs != null
+        onOpenAtHandled()
+    }
+    // once the marked line is laid out, bring it into view, a little below the top
+    LaunchedEffect(lineY, scrollToLine) {
+        val y = lineY ?: return@LaunchedEffect
+        if (!scrollToLine) return@LaunchedEffect
+        scrollToLine = false
+        scroll.animateScrollBy(y - viewportY - 160f)
+    }
 
     val askForMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         micDenied = granted[Manifest.permission.RECORD_AUDIO] != true
@@ -161,7 +202,9 @@ fun MeetingScreen(
         val shownTab = if (tab >= 0) tab else if (ui.transcript.isEmpty() && docs.isEmpty()) TAB_MINE else TAB_DOCUMENTS
 
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            Modifier.padding(padding).fillMaxSize()
+                .onGloballyPositioned { viewportY = it.positionInRoot().y }
+                .verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
@@ -206,6 +249,7 @@ fun MeetingScreen(
             PrimaryScrollableTabRow(selectedTabIndex = shownTab, edgePadding = 0.dp) {
                 Tab(selected = shownTab == TAB_DOCUMENTS, onClick = { tab = TAB_DOCUMENTS }, text = { Text(stringResource(R.string.tab_documents), maxLines = 1, softWrap = false) })
                 Tab(selected = shownTab == TAB_TRANSCRIPT, onClick = { tab = TAB_TRANSCRIPT }, text = { Text(stringResource(R.string.transcript), maxLines = 1, softWrap = false) })
+                Tab(selected = shownTab == TAB_ASK, onClick = { tab = TAB_ASK }, text = { Text(stringResource(R.string.tab_ask), maxLines = 1, softWrap = false) })
                 Tab(selected = shownTab == TAB_MINE, onClick = { tab = TAB_MINE }, text = { Text(stringResource(R.string.my_notes), maxLines = 1, softWrap = false) })
             }
 
@@ -263,11 +307,23 @@ fun MeetingScreen(
                         Text(run.model?.let { "$text · $it" } ?: text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (ui.transcript.isEmpty()) Text(stringResource(R.string.no_transcript), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // the line a search or a citation pointed at: the last one started by then
+                    val marked = highlightMs?.let { at -> ui.transcript.indexOfLast { it.startMs <= at }.takeIf { it >= 0 } }
                     SelectionContainer {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ui.transcript.forEach { s ->
+                            ui.transcript.forEachIndexed { i, s ->
                                 val who = s.speaker?.let { "$it: " }.orEmpty()
-                                Text("[${clock(s.startMs)}] $who${s.text}", style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    "[${clock(s.startMs)}] $who${s.text}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = if (i == marked) {
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(6.dp))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                            .onGloballyPositioned { lineY = it.positionInRoot().y }
+                                    } else Modifier,
+                                )
                             }
                         }
                     }
@@ -279,6 +335,19 @@ fun MeetingScreen(
                             if (meeting.source == Source.RECORDING && rec !is RecorderStatus.Recording) {
                                 OutlinedButton(onClick = { askForMic.launch(permissions()) }) { Text(stringResource(R.string.resume)) }
                             }
+                        }
+                    }
+                }
+                TAB_ASK -> {
+                    if (ui.transcript.isEmpty() && ui.notes.mine.isBlank()) {
+                        Text(stringResource(R.string.ask_meeting_needs_transcript), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        AskThread(askVm, library = false, onOpenSource = {}, onSettings = onSettings)
+                        AskBox(askVm, library = false)
+                        val conversation by askVm.conversation.collectAsStateWithLifecycle()
+                        val asking by askVm.live.collectAsStateWithLifecycle()
+                        if (conversation?.turns?.isNotEmpty() == true && asking == null) {
+                            TextButton(onClick = askVm::startOver) { Text(stringResource(R.string.ask_new)) }
                         }
                     }
                 }

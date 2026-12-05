@@ -74,6 +74,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val notesModel by vm.notesModel.collectAsStateWithLifecycle()
     val templates by vm.templates.collectAsStateWithLifecycle()
     val autoTemplates by vm.autoTemplates.collectAsStateWithLifecycle()
+    val indexing by vm.indexing.collectAsStateWithLifecycle()
     /** a template of the person's own being made or changed */
     var editingTemplate by remember { mutableStateOf<Template?>(null) }
     val logoVersion by vm.logoVersion.collectAsStateWithLifecycle()
@@ -155,6 +156,25 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                     onDelete = { confirmDelete = model.id },
                     onUse = if (inUse) null else ({ vm.useNotesModel(model) }),
                 )
+            }
+
+            vm.embeddingModel?.let { model ->
+                Text(stringResource(R.string.search_models), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.search_models_help), style = MaterialTheme.typography.bodyMedium)
+                ModelCard(
+                    model = model,
+                    about = R.string.model_embedding_about,
+                    badges = listOf(stringResource(R.string.model_optional)),
+                    installed = model.id in installed,
+                    status = downloads[model.id],
+                    refusal = refusals[model.id],
+                    onDownload = { confirmDownload = model.id },
+                    onDelete = { confirmDelete = model.id },
+                )
+                indexing?.let { (done, all) ->
+                    Text(stringResource(R.string.indexing, done, all), style = MaterialTheme.typography.bodySmall)
+                    LinearProgressIndicator(progress = { if (all > 0) done.toFloat() / all else 0f }, modifier = Modifier.fillMaxWidth())
+                }
             }
 
             Text(stringResource(R.string.templates_title), style = MaterialTheme.typography.titleMedium)

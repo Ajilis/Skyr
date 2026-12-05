@@ -60,6 +60,8 @@ interface Embedder {
     fun model(): String
     /** the model's vectors, one per text, as it gives them (search cuts and normalizes them) */
     suspend fun embed(texts: List<String>): List<FloatArray>
+    /** lets the model go now: the notes model needs the memory next */
+    suspend fun release() {}
 }
 
 /**

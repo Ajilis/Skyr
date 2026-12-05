@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * Keeps Skyr alive while it transcribes a meeting, imports a file or downloads a model (AppGraph.busy). Without it,
+ * Keeps Skyr alive while it transcribes a meeting, imports a file, downloads a model or answers a question (AppGraph.busy). Without it,
  * Android freezes the app and cuts its network a few seconds after the screen locks, and the work fails. The work
  * itself runs in the app's scope; this service shows that it is running, holds the processor awake with the screen
  * off, and stops a moment after the last piece of work ends.
@@ -166,6 +166,8 @@ class ProcessingService : Service() {
                     )
                     .setProgress(100, (progress * 100).roundToInt(), progress >= 1f)
             }
+            busy.asking > 0 && importing !is ImportStatus.Running && download == null ->
+                builder.setContentTitle(getString(R.string.work_ask_title)).setProgress(0, 0, true)
             importing is ImportStatus.Running -> builder.setContentTitle(getString(R.string.work_import_title))
                 .setContentText(getString(R.string.importing, (importing.progress * 100).roundToInt()))
                 .setProgress(100, (importing.progress * 100).roundToInt(), false)

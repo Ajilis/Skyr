@@ -143,6 +143,8 @@ class Retriever(
         if (!e.ready()) return emptyList()
         return try {
             val q = toVector(e.embed(listOf(queryText(text))).single(), e.dims)
+            // the notes model answers next: it needs the memory more than the next question needs a quick start
+            e.release()
             library.near(q, e.model(), EACH, within)
         } catch (c: CancellationException) {
             throw c

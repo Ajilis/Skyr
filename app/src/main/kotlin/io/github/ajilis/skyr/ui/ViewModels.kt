@@ -21,7 +21,11 @@ import io.github.ajilis.skyr.core.model.Notes
 import io.github.ajilis.skyr.core.model.Segment
 import io.github.ajilis.skyr.core.model.TitleSource
 import io.github.ajilis.skyr.recording.RecordingService
+import io.github.ajilis.skyr.LiveAsk
+import io.github.ajilis.skyr.core.ask.Conversation
+import io.github.ajilis.skyr.core.ask.SearchHit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,17 +35,30 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class MeetingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** read again from the files whenever the store says something changed */
     val meetings: StateFlow<List<Meeting>> = graph.store.version
         .map { graph.store.list() }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** what is typed in the search box, kept while a meeting is opened from the results */
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query
+    fun search(text: String) { _query.value = text }
+
+    /** the meetings the search box finds, a moment after the last key; null with nothing typed */
+    val results: StateFlow<List<SearchHit>?> = combine(_query, graph.store.version) { q, _ -> q }
+        .debounce { if (it.isBlank()) 0L else 250L }
+        .mapLatest { q -> if (q.isBlank()) null else graph.searchMeetings(q) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val imports = graph.imports
     /** the models meetings need right now that aren't on the phone yet: speech, then notes */
@@ -204,6 +221,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) { graph.templateStore.delete(id) }
     }
 
+    /** EmbeddingGemma, for search by meaning, and how far it has read the meetings */
+    val embeddingModel = graph.embeddingModel
+    val indexing = graph.indexing
+
     val notesAvailable = graph.notesAvailable
     val ramGB = graph.ramGB
     /** the notes models, smallest first */
@@ -238,5 +259,71 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     private companion object {
         /** a choice of the languages Whisper transcribes well that Parakeet doesn't cover */
         val WHISPER_LANGUAGES = listOf("ar", "ca", "zh", "ko", "he", "hi", "id", "ja", "ms", "no", "fa", "th", "tr", "vi")
+    }
+}
+
+/**
+ * A chat with Ask: about every meeting ([meetingId] null) or about one. Opens on the latest conversation (for a
+ * meeting, its own); a question starts one when there is none.
+ */
+class AskViewModel(private val graph: AppGraph, private val meetingId: String?) : ViewModel() {
+    private val conversations = graph.conversations
+    private val _id = MutableStateFlow(
+        if (meetingId != null) conversations.forMeeting(meetingId)?.id
+        else conversations.library().firstOrNull()?.takeIf { System.currentTimeMillis() - it.updatedAt < FRESH_MS }?.id,
+    )
+    /** the conversation shown; null for a new one, not started yet */
+    val conversationId: StateFlow<String?> = _id
+
+    val conversation: StateFlow<Conversation?> = combine(_id, conversations.version) { id, _ -> id?.let(conversations::get) }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), _id.value?.let(conversations::get))
+
+    /** the question being answered here, as it goes */
+    val live: StateFlow<LiveAsk?> = combine(_id, graph.asking) { id, asking -> id?.let { asking[it] } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val error: StateFlow<String?> = combine(_id, graph.askErrors) { id, errors -> id?.let { errors[it] } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** the past chats across meetings, newest first */
+    val history: StateFlow<List<Conversation>> = conversations.version
+        .map { conversations.library() }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** search by meaning is on: the embedding model is on the phone */
+    val semantic: StateFlow<Boolean> = graph.installed
+        .map { ids -> graph.embeddingModel?.id in ids && graph.notesAvailable }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** a meeting being transcribed or written: the notes model answers after it */
+    val waiting: StateFlow<Boolean> = graph.work.map { it.isNotEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    val embeddingModel = graph.embeddingModel
+
+    fun ask(question: String) {
+        if (question.isBlank()) return
+        viewModelScope.launch {
+            val id = _id.value ?: withContext(Dispatchers.IO) { conversations.create(meetingId).id }.also { _id.value = it }
+            graph.ask(id, question)
+        }
+    }
+
+    fun stop() { _id.value?.let(graph::stopAsking) }
+    fun dismissError() { _id.value?.let(graph::dismissAskError) }
+
+    /** a fresh conversation: the next question starts it */
+    fun startOver() { _id.value = null }
+    fun open(id: String) { _id.value = id }
+    fun delete(id: String) {
+        if (_id.value == id) _id.value = null
+        viewModelScope.launch(Dispatchers.IO) { conversations.delete(id) }
+    }
+
+    private companion object {
+        /** the latest chat across meetings opens again if it is this recent; otherwise a new one */
+        const val FRESH_MS = 6 * 60 * 60 * 1000L
     }
 }
