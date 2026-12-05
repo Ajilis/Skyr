@@ -92,3 +92,8 @@ each under its own license. The app must show these in an About screen (mileston
 - Gemma 4 E2B / E4B (Google), Apache 2.0
 - Qwen3 1.7B (Alibaba Qwen), Apache 2.0
 - EmbeddingGemma 300M (Google), Gemma Terms of Use
+
+## C-Cure Systems logo
+
+`app/src/main/res/drawable-nodpi/pdf_logo_default.png`, the default logo on shared PDFs, belongs to C-Cure Systems and
+is not covered by the MIT license above. It can be changed or removed in the app's settings; forks should replace it.

@@ -65,8 +65,14 @@ class Settings(context: Context, catalog: Catalog) {
         _pdfHeader.value = text
     }
 
+    /** no logo on shared PDFs: the person took the default one away */
+    var pdfLogoHidden: Boolean
+        get() = prefs.getBoolean(PDF_LOGO_HIDDEN, false)
+        set(value) = prefs.edit().putBoolean(PDF_LOGO_HIDDEN, value).apply()
+
     private companion object {
         const val AUTO_TEMPLATES = "autoTemplates"
+        const val PDF_LOGO_HIDDEN = "pdfLogoHidden"
         const val PDF_HEADER = "pdfHeader"
         const val LANGUAGE = "language"
         const val WIFI_ONLY = "wifiOnly"

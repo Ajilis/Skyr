@@ -94,7 +94,7 @@ private const val BOTTOM = H - 64f
 private const val CONTENT = RIGHT - LEFT
 /** the logo's largest size, in points */
 private const val LOGO_W = 130f
-private const val LOGO_H = 34f
+private const val LOGO_H = 44f
 
 private val INK = Color.rgb(0x1A, 0x1A, 0x1E)
 private val MUTED = Color.rgb(0x55, 0x55, 0x5E)

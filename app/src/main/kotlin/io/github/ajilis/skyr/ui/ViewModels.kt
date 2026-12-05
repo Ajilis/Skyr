@@ -194,6 +194,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** the logo at the top right of shared PDFs */
     val logoVersion = graph.logoVersion
     fun loadLogo() = graph.loadPdfLogo()
+    fun logoChoice() = graph.logoChoice()
+    fun defaultLogo() = graph.defaultPdfLogo()
     suspend fun setLogo(uri: Uri) = graph.setPdfLogo(uri)
     fun removeLogo() = graph.removePdfLogo()
 

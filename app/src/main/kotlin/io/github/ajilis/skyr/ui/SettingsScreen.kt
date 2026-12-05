@@ -5,8 +5,10 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -43,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -51,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ajilis.skyr.DownloadRefusal
 import io.github.ajilis.skyr.DownloadStatus
+import io.github.ajilis.skyr.LogoChoice
 import io.github.ajilis.skyr.R
 import io.github.ajilis.skyr.core.catalog.ModelEntry
 import io.github.ajilis.skyr.core.documents.Template
@@ -73,6 +78,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     var editingTemplate by remember { mutableStateOf<Template?>(null) }
     val logoVersion by vm.logoVersion.collectAsStateWithLifecycle()
     val logo = remember(logoVersion) { vm.loadLogo()?.asImageBitmap() }
+    val logoChoice = remember(logoVersion) { vm.logoChoice() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val logoFailed = stringResource(R.string.pdf_logo_failed)
@@ -181,11 +187,19 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             Text(stringResource(R.string.pdf_section), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.pdf_logo_help), style = MaterialTheme.typography.bodyMedium)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                logo?.let { Image(it, contentDescription = stringResource(R.string.pdf_logo), modifier = Modifier.height(40.dp)) }
+                // on white, as on the page: a dark logo stays visible in the dark theme
+                logo?.let {
+                    Box(Modifier.background(Color.White, RoundedCornerShape(8.dp)).padding(6.dp)) {
+                        Image(it, contentDescription = stringResource(R.string.pdf_logo), modifier = Modifier.height(40.dp))
+                    }
+                }
                 OutlinedButton(onClick = { pickLogo.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) {
                     Text(stringResource(if (logo == null) R.string.pdf_logo_choose else R.string.pdf_logo_change))
                 }
                 if (logo != null) TextButton(onClick = vm::removeLogo) { Text(stringResource(R.string.pdf_logo_remove)) }
+            }
+            if (logoChoice != LogoChoice.DEFAULT) {
+                TextButton(onClick = vm::defaultLogo) { Text(stringResource(R.string.pdf_logo_default)) }
             }
 
             // which build is installed: tells at a glance whether an update went through

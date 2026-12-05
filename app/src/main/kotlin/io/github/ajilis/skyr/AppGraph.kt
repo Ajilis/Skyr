@@ -232,13 +232,24 @@ class AppGraph(context: Context) {
         ProcessingService.keepAlive(app)
     }
 
-    /** the logo at the top right of shared PDFs, picked in Settings; a small PNG in the app's own files */
+    /** the logo at the top right of shared PDFs: C-Cure Systems' by default, or one picked in Settings,
+     *  kept as a small PNG in the app's own files */
     private val pdfLogo = File(app.filesDir, "pdf-logo.png")
-    private val _logoVersion = MutableStateFlow(if (pdfLogo.exists()) pdfLogo.lastModified() else 0L)
+    private val _logoVersion = MutableStateFlow(0L)
     /** changes each time the logo does, so screens show the new one */
     val logoVersion: StateFlow<Long> = _logoVersion.asStateFlow()
 
-    fun loadPdfLogo(): Bitmap? = if (pdfLogo.exists()) BitmapFactory.decodeFile(pdfLogo.path) else null
+    fun logoChoice(): LogoChoice = when {
+        settings.pdfLogoHidden -> LogoChoice.NONE
+        pdfLogo.exists() -> LogoChoice.CUSTOM
+        else -> LogoChoice.DEFAULT
+    }
+
+    fun loadPdfLogo(): Bitmap? = when (logoChoice()) {
+        LogoChoice.NONE -> null
+        LogoChoice.CUSTOM -> BitmapFactory.decodeFile(pdfLogo.path)
+        LogoChoice.DEFAULT -> BitmapFactory.decodeResource(app.resources, R.drawable.pdf_logo_default)
+    }
 
     /** keeps the picked image, at most [LOGO_PX] wide or high; false when it isn't an image Android can read */
     suspend fun setPdfLogo(uri: Uri): Boolean = withContext(Dispatchers.IO) {
@@ -256,14 +267,24 @@ class AppGraph(context: Context) {
             val tmp = File(app.filesDir, ".pdf-logo.png.tmp")
             tmp.outputStream().use { logo.compress(Bitmap.CompressFormat.PNG, 100, it) }
             check(tmp.renameTo(pdfLogo)) { "could not keep the logo" }
-            _logoVersion.value = System.currentTimeMillis()
+            settings.pdfLogoHidden = false
+            _logoVersion.value++
             true
         }.getOrDefault(false)
     }
 
+    /** no logo at all on the PDFs */
     fun removePdfLogo() {
         pdfLogo.delete()
-        _logoVersion.value = 0L
+        settings.pdfLogoHidden = true
+        _logoVersion.value++
+    }
+
+    /** back to C-Cure Systems' logo */
+    fun defaultPdfLogo() {
+        pdfLogo.delete()
+        settings.pdfLogoHidden = false
+        _logoVersion.value++
     }
 
     /** a document the person edited by hand: the notes in notes.md, the others in their own file */
@@ -400,3 +421,6 @@ class AppGraph(context: Context) {
         const val TAG = "Skyr"
     }
 }
+
+/** which logo shared PDFs carry */
+enum class LogoChoice { DEFAULT, CUSTOM, NONE }

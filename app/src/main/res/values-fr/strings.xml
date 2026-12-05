@@ -165,9 +165,10 @@
     </plurals>
     <string name="pdf_section">PDF partagés</string>
     <string name="pdf_logo">Logo</string>
-    <string name="pdf_logo_help">Un logo en haut à droite de chaque PDF : une image PNG ou JPG, de préférence sur fond transparent.</string>
+    <string name="pdf_logo_help">Le logo en haut à droite de chaque PDF : celui de C-Cure Systems par défaut. Vous pouvez choisir une autre image (PNG ou JPG, de préférence sur fond transparent).</string>
     <string name="pdf_logo_choose">Choisir une image</string>
     <string name="pdf_logo_change">Changer</string>
     <string name="pdf_logo_remove">Retirer</string>
     <string name="pdf_logo_failed">Cette image n\'a pas pu être lue. Essayez un fichier PNG ou JPG.</string>
+    <string name="pdf_logo_default">Remettre le logo C-Cure Systems</string>
 </resources>

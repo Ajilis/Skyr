@@ -40,6 +40,7 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   peut être modifié ou réécrit avec une consigne.
 - Partage au choix : quels documents (et vos notes, la transcription en annexe), sous forme de PDF mis en page
   (compte rendu A4 dessiné sur le téléphone), de texte ou de fichier .md, toujours par le menu de partage d'Android.
+  Le PDF porte le logo de C-Cure Systems en haut à droite (une autre image ou aucune, au choix dans les Réglages).
 - Notes et titre écrits sur le téléphone avec llama.cpp, par le modèle que permet sa mémoire, comme Yogurt : Gemma 4
   E4B dès 12 Go, Gemma 4 E2B dès 8 Go, Qwen3 1.7B en dessous (modifiable dans Réglages). Les notes s'affichent pendant
   qu'elles s'écrivent ; le titre suivant réutilise ce que le modèle a déjà lu de la transcription.
