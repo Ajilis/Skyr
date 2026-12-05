@@ -1,17 +1,20 @@
 package io.github.ajilis.skyr
 
+import android.app.Activity
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.captureToImage
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.ViewParent
+import android.view.Window
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -29,6 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -136,19 +140,50 @@ class ScreenshotsTest {
 
     /**
      * Opens the app as [qualifiers] say (size, orientation, light or dark), with [fontScale] and C-Cure's colours or
-     * not, waits for the meetings, does [act], then saves the screen, or the dialog on top if not [whole].
+     * not, waits for the meetings, does [act], then saves the screen, or the dialog on top if not [whole]. A step that
+     * fails still leaves its picture, of where it got stuck, before the test fails.
      */
     private fun shot(name: String, qualifiers: String = PHONE, fontScale: Float = 1f, brand: Boolean = true, whole: Boolean = true, act: () -> Unit) {
         RuntimeEnvironment.setQualifiers(qualifiers)
         RuntimeEnvironment.setFontScale(fontScale)
         graph.settings.setBrandColors(brand)
-        ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitUntil(WAIT_MS) { compose.onAllNodesWithText(BUDGET).fetchSemanticsNodes().isNotEmpty() }
-            act()
-            compose.waitForIdle()
-            val node: SemanticsNodeInteraction = if (whole) compose.onRoot() else compose.onAllNodes(isRoot()).onLast()
-            save(name, node.captureToImage())
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            var activity: Activity? = null
+            scenario.onActivity { activity = it }
+            val failure = runCatching {
+                compose.waitUntil(WAIT_MS) { compose.onAllNodesWithText(BUDGET).fetchSemanticsNodes().isNotEmpty() }
+                act()
+                compose.waitForIdle()
+            }.exceptionOrNull()
+            val window = if (whole || failure != null) checkNotNull(activity).window else dialogWindow() ?: checkNotNull(activity).window
+            save(name, capture(window))
+            failure?.let { throw it }
         }
+    }
+
+    /** the window of the dialog on top: Compose puts each dialog in a window of its own */
+    private fun dialogWindow(): Window? {
+        val root = compose.onAllNodes(isRoot()).onLast().fetchSemanticsNode().root as? ViewRootForTest ?: return null
+        var parent: ViewParent? = root.view.parent
+        while (parent != null) {
+            if (parent is DialogWindowProvider) return parent.window
+            parent = parent.parent
+        }
+        return null
+    }
+
+    /**
+     * The window as the screen shows it. Robolectric draws it for PixelCopy (with Android's hardware renderer, as set
+     * in app/build.gradle.kts); Compose's own captureToImage() waits for a drawing pass Robolectric doesn't make.
+     */
+    private fun capture(window: Window): Bitmap {
+        val view = window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        var result: Int? = null
+        PixelCopy.request(window, bitmap, { result = it }, Handler(Looper.getMainLooper()))
+        shadowOf(Looper.getMainLooper()).idle()
+        check(result == PixelCopy.SUCCESS) { "PixelCopy: $result" }
+        return bitmap
     }
 
     private fun open(title: String) {
@@ -156,8 +191,8 @@ class ScreenshotsTest {
         compose.waitForIdle()
     }
 
-    private fun save(name: String, image: ImageBitmap) {
-        File(out, "$name.png").outputStream().use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    private fun save(name: String, image: Bitmap) {
+        File(out, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private companion object {
