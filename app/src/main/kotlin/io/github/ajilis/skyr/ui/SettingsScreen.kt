@@ -66,6 +66,7 @@ import io.github.ajilis.skyr.core.backup.Backup
 import io.github.ajilis.skyr.DownloadStatus
 import io.github.ajilis.skyr.LogoChoice
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.ui.theme.readingWidth
 import io.github.ajilis.skyr.core.catalog.ModelEntry
 import io.github.ajilis.skyr.core.documents.Template
 import io.github.ajilis.skyr.core.documents.Templates
@@ -140,7 +141,7 @@ fun SettingsScreen(
         bottomBar = bottomBar,
     ) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).readingWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.appearance_title), style = MaterialTheme.typography.titleMedium)
@@ -341,7 +342,7 @@ fun SettingsScreen(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 // on white, as on the page: a dark logo stays visible in the dark theme
                 logo?.let {
-                    Box(Modifier.background(Color.White, RoundedCornerShape(8.dp)).padding(6.dp)) {
+                    Box(Modifier.background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp)) {
                         Image(it, contentDescription = stringResource(R.string.pdf_logo), modifier = Modifier.height(40.dp))
                     }
                 }
@@ -439,7 +440,7 @@ private fun TemplateEditor(template: Template, isNew: Boolean, onDismiss: () -> 
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (isNew) R.string.new_template else R.string.edit_template)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.template_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     value = instruction,

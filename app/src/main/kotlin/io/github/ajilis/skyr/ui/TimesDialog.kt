@@ -74,7 +74,7 @@ internal fun TimesDialog(startMs: Long, endMs: Long, onDismiss: () -> Unit, onSa
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.times_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val time = DateFormat.getTimeInstance(DateFormat.SHORT)
                     TimeRow(stringResource(R.string.times_day), DateFormat.getDateInstance(DateFormat.LONG).format(Date(ms(begins)))) { picking = Pick.DAY }
                     TimeRow(stringResource(R.string.pdf_start), time.format(Date(ms(begins)))) { picking = Pick.START }

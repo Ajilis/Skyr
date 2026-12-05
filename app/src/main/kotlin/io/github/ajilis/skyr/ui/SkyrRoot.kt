@@ -90,9 +90,12 @@ fun SkyrRoot(newRecording: Boolean = false, onNewRecordingHandled: () -> Unit = 
         }
         id != null -> {
             BackHandler { openId = null }
+            // deleted from its own screen: back to the list, where "Undo" shows
+            val meetings = viewModel { MeetingsViewModel(graph) }
             MeetingScreen(
                 viewModel(key = id) { MeetingViewModel(graph, id) },
                 onBack = { openId = null },
+                onDelete = { meeting -> meetings.delete(meeting); openId = null; place = Place.MEETINGS },
                 autoRecord = autoRecordId == id,
                 onAutoRecordHandled = { autoRecordId = null },
                 onSettings = { settingsOver = true },

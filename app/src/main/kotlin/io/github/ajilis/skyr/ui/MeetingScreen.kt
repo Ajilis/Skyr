@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -53,6 +52,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -62,8 +65,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.ajilis.skyr.canDelete
 import io.github.ajilis.skyr.graph
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.ui.theme.readingWidth
+import io.github.ajilis.skyr.ui.theme.Dimens
 import io.github.ajilis.skyr.core.documents.Templates
 import io.github.ajilis.skyr.core.engine.MissingModelException
 import io.github.ajilis.skyr.core.export.ExportLabels
@@ -103,6 +109,8 @@ private const val DEFAULT_LENGTH_MS = 60 * 60_000L
 fun MeetingScreen(
     vm: MeetingViewModel,
     onBack: () -> Unit,
+    /** puts the meeting in the trash and goes back to the list, where "Undo" shows (the button beside the swipe) */
+    onDelete: (Meeting) -> Unit = {},
     /** opened from the Quick Settings tile: start recording at once (asking for the microphone if needed) */
     autoRecord: Boolean = false,
     onAutoRecordHandled: () -> Unit = {},
@@ -203,6 +211,10 @@ fun MeetingScreen(
                 navigationIcon = { IconButton(onClick = onBack) { Icon(SkyrIcons.Back, contentDescription = stringResource(R.string.back)) } },
                 actions = {
                     if (meeting != null) IconButton(onClick = { sharing = true }) { Icon(SkyrIcons.Share, contentDescription = stringResource(R.string.share)) }
+                    // not while it records or is processed, as in the list
+                    if (meeting != null && canDelete(meeting, if (progress != null) setOf(meeting.id) else emptySet())) {
+                        IconButton(onClick = { onDelete(meeting) }) { Icon(SkyrIcons.Trash, contentDescription = stringResource(R.string.delete_meeting)) }
+                    }
                 },
             )
         },
@@ -224,15 +236,16 @@ fun MeetingScreen(
         Column(
             Modifier.padding(padding).fillMaxSize()
                 .onGloballyPositioned { viewportY = it.positionInRoot().y }
-                .verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .verticalScroll(scroll).readingWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // the day and hours, set by hand by touching them (not while recording: the recorder sets them)
             val canEditTimes = meeting.state != MeetingState.RECORDING && !recordingHere
             Row(
-                Modifier.fillMaxWidth().clickable(enabled = canEditTimes, onClickLabel = stringResource(R.string.times_edit)) { editingTimes = true },
+                // a touch target of 48 dp at least, the line itself being small text
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = canEditTimes, onClickLabel = stringResource(R.string.times_edit)) { editingTimes = true },
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     metaLine(meeting, kindLabel, if (meeting.source == Source.AUDIO_FILE) stringResource(R.string.meta_imported) else null),
@@ -240,7 +253,7 @@ fun MeetingScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (canEditTimes) Icon(SkyrIcons.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                if (canEditTimes) Icon(SkyrIcons.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(Dimens.IconSmall))
             }
             if (editingTimes) {
                 val start = meeting.startedAt ?: meeting.createdAt
@@ -315,7 +328,7 @@ fun MeetingScreen(
                     val canWrite = (ui.transcript.isNotEmpty() || ui.notes.mine.isNotBlank()) && !busy
                     if (docs.isEmpty()) {
                         Card(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(stringResource(if (canWrite) R.string.no_documents else R.string.no_documents_yet), style = MaterialTheme.typography.bodyMedium)
                                 if (canWrite) Button(onClick = { choosing = true }) { Text(stringResource(R.string.choose_title)) }
                             }
@@ -383,18 +396,23 @@ fun MeetingScreen(
                     }
                     // the line a search or a citation pointed at: the last one started by then
                     val marked = highlightMs?.let { at -> ui.transcript.indexOfLast { it.startMs <= at }.takeIf { it >= 0 } }
+                    val markColor = MaterialTheme.colorScheme.secondaryContainer
                     SelectionContainer {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             ui.transcript.forEachIndexed { i, s ->
                                 val who = s.speaker?.takeIf { it != Speakers.AUDIO }?.let { "${speakerName(it)}: " }.orEmpty()
                                 Text(
                                     "[${clock(s.startMs)}] $who${s.text}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = if (i == marked) {
+                                        // the mark drawn around the line, outside it: the text doesn't move when marked
                                         Modifier
                                             .fillMaxWidth()
-                                            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(6.dp))
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                            .drawBehind {
+                                                val x = 8.dp.toPx()
+                                                val y = 4.dp.toPx()
+                                                drawRoundRect(markColor, topLeft = Offset(-x, -y), size = Size(size.width + 2 * x, size.height + 2 * y), cornerRadius = CornerRadius(x))
+                                            }
                                             .onGloballyPositioned { lineY = it.positionInRoot().y }
                                     } else Modifier,
                                 )

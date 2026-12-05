@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ajilis.skyr.ImportStatus
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.ui.theme.readingWidth
 import io.github.ajilis.skyr.canDelete
 import io.github.ajilis.skyr.core.ask.SearchHit
 import io.github.ajilis.skyr.core.ask.Where
@@ -148,7 +149,7 @@ fun MeetingsScreen(
         bottomBar = bottomBar,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        Column(Modifier.padding(padding).fillMaxSize().readingWidth()) {
             if (missingModels.isNotEmpty()) {
                 // "Parakeet TDT 0.6B v3 (0,67 GB), Qwen3 1.7B (1,83 GB)"
                 val context = LocalContext.current

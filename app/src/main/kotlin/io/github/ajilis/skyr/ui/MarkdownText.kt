@@ -29,17 +29,17 @@ import io.github.ajilis.skyr.core.notes.MdSpan
 @Composable
 fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
     val blocks = remember(markdown) { Markdown.parse(markdown) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         blocks.forEachIndexed { i, block ->
             when (block) {
                 is MdBlock.Heading -> Text(
                     annotated(block.spans),
                     style = if (block.level <= 2) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = if (i == 0) 0.dp else 10.dp),
+                    modifier = Modifier.padding(top = if (i == 0) 0.dp else 12.dp),
                 )
                 is MdBlock.Bullet -> Row(Modifier.padding(start = (block.depth * 18).dp)) {
-                    Text(block.number?.let { "$it." } ?: if (block.depth == 0) "•" else "◦", modifier = Modifier.width(22.dp))
+                    Text(block.number?.let { "$it." } ?: if (block.depth == 0) "•" else "◦", modifier = Modifier.width(24.dp))
                     Text(annotated(block.spans), style = MaterialTheme.typography.bodyMedium)
                 }
                 is MdBlock.Paragraph -> Text(annotated(block.spans), style = MaterialTheme.typography.bodyMedium)

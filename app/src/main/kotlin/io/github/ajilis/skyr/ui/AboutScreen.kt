@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.ui.theme.readingWidth
 import io.github.ajilis.skyr.core.catalog.ModelEntry
 
 /** the free software Skyr is made with: name, license, where it comes from */
@@ -74,7 +75,7 @@ fun AboutScreen(models: List<ModelEntry>, onBack: () -> Unit) {
         },
     ) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).readingWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -112,7 +113,7 @@ fun AboutScreen(models: List<ModelEntry>, onBack: () -> Unit) {
 
             Section(stringResource(R.string.about_models_title), stringResource(R.string.about_models_help))
             SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     models.forEach { m ->
                         Column {
                             Text(m.name, style = MaterialTheme.typography.titleSmall)

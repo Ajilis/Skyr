@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -34,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.ui.theme.Dimens
 import io.github.ajilis.skyr.core.documents.Template
 import io.github.ajilis.skyr.core.documents.Templates
 import io.github.ajilis.skyr.core.model.MeetingKind
@@ -113,7 +115,8 @@ fun ChooseSheet(
                         Modifier
                             .fillMaxWidth()
                             .toggleable(value = on, role = Role.Checkbox, onValueChange = { selected = if (it) selected + t.id else selected - t.id })
-                            .padding(vertical = 6.dp),
+                            .heightIn(min = Dimens.TouchTarget)
+                            .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {

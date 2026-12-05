@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ajilis.skyr.LiveAsk
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.ui.theme.readingWidth
 import io.github.ajilis.skyr.core.ask.AskStep
 import io.github.ajilis.skyr.core.ask.AskTurn
 import io.github.ajilis.skyr.core.ask.Source
@@ -94,7 +95,7 @@ fun AskScreen(vm: AskViewModel, onOpenSource: (Source) -> Unit, onSettings: () -
         bottomBar = bottomBar,
     ) { padding ->
         // the bottom bar's room is taken already: the keyboard pushes the question box up by the rest only
-        Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().imePadding()) {
+        Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().readingWidth().imePadding()) {
             Column(Modifier.weight(1f).verticalScroll(scroll).padding(16.dp)) {
                 AskThread(vm, library = true, onOpenSource = onOpenSource, onSettings = onSettings)
             }
@@ -223,7 +224,7 @@ private fun TurnView(
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier
                     .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
         if (live != null && answer.isBlank()) {
