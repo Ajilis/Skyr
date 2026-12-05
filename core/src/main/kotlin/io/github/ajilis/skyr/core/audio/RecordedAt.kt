@@ -10,6 +10,19 @@ import java.time.format.DateTimeFormatter
  * from the file's own metadata, else from its name, as phone recorders write it ("20261130_093248.m4a").
  */
 object RecordedAt {
+    /**
+     * When the meeting in an imported file of [durationMs] began. The file's own date is when its writer closed it, at
+     * the end of the recording (Android's and Apple's MP4/M4A writers stamp it then), so the length comes off it; a date
+     * in the name is when the recorder started, as phone recorders name the file then. Null when neither says.
+     */
+    fun start(
+        metadata: String?,
+        fileName: String?,
+        durationMs: Long,
+        zone: ZoneId = ZoneId.systemDefault(),
+        now: Long = System.currentTimeMillis(),
+    ): Long? = fromMetadata(metadata, zone, now)?.let { it - durationMs } ?: fileName?.let { fromFileName(it, zone, now) }
+
     /** "20261130_093248", "2026-11-30 09.32.48", "Recording 2026-11-30 0932": the time on the phone that made it */
     private val IN_NAME = Regex("(?<!\\d)(20\\d{2})[-_.]?(\\d{2})[-_.]?(\\d{2})[ _T.-]{0,3}(\\d{2})[-_.:h]?(\\d{2})(?:[-_.:m]?(\\d{2}))?(?!\\d)")
 
@@ -22,7 +35,7 @@ object RecordedAt {
         }.getOrNull()?.takeIf { plausible(it, now) }
     }
 
-    /** Android's METADATA_KEY_DATE: "20261130T093248.000Z" in UTC, or without the Z in local time */
+    /** Android's METADATA_KEY_DATE, when the file was written: "20261130T093248.000Z" in UTC, or without the Z in local time */
     fun fromMetadata(value: String?, zone: ZoneId = ZoneId.systemDefault(), now: Long = System.currentTimeMillis()): Long? {
         val v = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val utc = v.endsWith("Z")

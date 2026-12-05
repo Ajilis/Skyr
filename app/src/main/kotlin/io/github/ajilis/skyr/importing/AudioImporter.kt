@@ -43,8 +43,8 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
             decodeWithRetries(uri, audio, onProgress)
             val durationMs = WavWriter.durationMs(audio)
             if (durationMs <= 0) throw NotAudioException("the file holds no audio")
-            // when it was recorded, from the file itself or its name; else it ends now, as if just recorded
-            val recorded = recordedAt(uri, name)
+            // when it began, from the file itself or its name; else it ends now, as if just recorded
+            val recorded = startedAt(uri, name, durationMs)
             val start = recorded ?: (System.currentTimeMillis() - durationMs)
             store.update(meeting.id) {
                 it.copy(state = MeetingState.STOPPED, startedAt = start, endedAt = start + durationMs, timesGuessed = recorded == null)
@@ -77,14 +77,15 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
         }
     }
 
-    private fun recordedAt(uri: Uri, name: String?): Long? {
-        val fromFile = runCatching {
+    /** when the meeting in the file began: its own date (the end of the recording) less its length, or the date in its name */
+    private fun startedAt(uri: Uri, name: String?, durationMs: Long): Long? {
+        val metadata = runCatching {
             MediaMetadataRetriever().use { r ->
                 r.setDataSource(context, uri)
-                RecordedAt.fromMetadata(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE))
+                r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE)
             }
         }.getOrNull()
-        return fromFile ?: name?.let { RecordedAt.fromFileName(it) }
+        return RecordedAt.start(metadata, name, durationMs)
     }
 
     private fun displayName(uri: Uri): String? =

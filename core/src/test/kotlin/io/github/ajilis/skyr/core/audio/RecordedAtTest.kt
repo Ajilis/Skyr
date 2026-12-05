@@ -28,4 +28,15 @@ class RecordedAtTest {
         assertNull(RecordedAt.fromMetadata("", paris, now))
         assertNull(RecordedAt.fromMetadata(null, paris, now))
     }
+
+    @Test fun `the file's own date is the end of the recording, a date in its name the start`() {
+        val hour = 60 * 60 * 1000L
+        // recorded 9:00 to 10:00: the M4A says 10:00 (9:00 UTC), when the recorder closed it
+        assertEquals(at(2026, 11, 30, 9, 0), RecordedAt.start("20261130T090000.000Z", "Réunion budget.m4a", hour, paris, now))
+        // the recorder named it as it started
+        assertEquals(at(2026, 11, 30, 9, 0), RecordedAt.start(null, "20261130_090000.m4a", hour, paris, now))
+        // both: the file's date, to the second
+        assertEquals(at(2026, 11, 30, 9, 0, 3), RecordedAt.start("20261130T090003.000Z", "20261130_090000.m4a", hour, paris, now))
+        assertNull(RecordedAt.start("19040101T000000.000Z", "Réunion budget.m4a", hour, paris, now))
+    }
 }
