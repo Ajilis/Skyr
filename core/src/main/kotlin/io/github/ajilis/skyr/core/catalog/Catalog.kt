@@ -24,6 +24,8 @@ enum class Role {
     @SerialName("asr") ASR,
     @SerialName("notes") NOTES,
     @SerialName("embedding") EMBEDDING,
+    /** tells voices apart (TitaNet, through sherpa-onnx) */
+    @SerialName("voices") VOICES,
 }
 
 @Serializable

@@ -156,6 +156,13 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     /** throws the transcript away and transcribes the audio again */
     fun retranscribe() = graph.retranscribe(id)
 
+    /** the voice model is on the phone and runs on it: voices can be told apart */
+    val canSeparateVoices: StateFlow<Boolean> = graph.installed
+        .map { ids -> graph.voicesAvailable && graph.voicesModel?.id in ids }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    fun separateVoices() = graph.separateVoices(id)
+    fun renameSpeaker(from: String, to: String) = graph.renameSpeaker(id, from, to)
+
     /** the document being written, as the model writes it */
     val live: StateFlow<LiveDocument?> = graph.live.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -224,6 +231,12 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** EmbeddingGemma, for search by meaning, and how far it has read the meetings */
     val embeddingModel = graph.embeddingModel
     val indexing = graph.indexing
+
+    /** TitaNet, to tell voices apart after each transcription */
+    val voicesModel = graph.voicesModel
+    val voicesAvailable get() = graph.voicesAvailable
+    val voicesOn = graph.settings.voicesOn
+    fun setVoicesOn(on: Boolean) = graph.settings.setVoicesOn(on)
 
     val notesAvailable = graph.notesAvailable
     val ramGB = graph.ramGB

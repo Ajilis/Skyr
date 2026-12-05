@@ -14,7 +14,16 @@ data class ExportLabels(
     val transcript: String = "Transcript",
     /** how a line nobody was told apart on is shown */
     val unnamedSpeaker: String = "Audio",
-)
+    /** how a voice told apart is shown ("Speaker 2" in the transcript): "Personne %1${'$'}d" */
+    val voice: String = "Speaker %1${'$'}d",
+) {
+    /** the name shown for a line's speaker */
+    fun speaker(s: Segment): String {
+        if (s.speaker == null) return unnamedSpeaker
+        val n = io.github.ajilis.skyr.core.voices.LABEL.matchEntire(s.speaker)?.groupValues?.get(1)?.toIntOrNull()
+        return if (n != null) String.format(java.util.Locale.ROOT, voice, n) else Speakers.label(s)
+    }
+}
 
 /** One part of a share: a document, the person's notes or the transcript, under its [heading]. */
 data class ExportSection(val heading: String, val markdown: String)
@@ -35,8 +44,7 @@ object MarkdownExport {
             if (transcript.isNotEmpty()) {
                 appendLine(); appendLine("## ${labels.transcript}"); appendLine()
                 for (s in transcript) {
-                    val who = if (s.speaker == null) labels.unnamedSpeaker else Speakers.label(s)
-                    appendLine("[${clock(s.startMs)}] **$who:** ${s.text.trim()}")
+                    appendLine("[${clock(s.startMs)}] **${labels.speaker(s)}:** ${s.text.trim()}")
                     appendLine()
                 }
             }
@@ -60,8 +68,7 @@ object MarkdownExport {
     /** the transcript as Markdown lines: "[4:05] **Audio:** words" */
     fun transcriptMarkdown(transcript: List<Segment>, labels: ExportLabels = ExportLabels()): String =
         transcript.joinToString("\n\n") { s ->
-            val who = if (s.speaker == null) labels.unnamedSpeaker else Speakers.label(s)
-            "[${clock(s.startMs)}] **$who:** ${s.text.trim()}"
+            "[${clock(s.startMs)}] **${labels.speaker(s)}:** ${s.text.trim()}"
         }
 
     /** the notes' "## " topics become "### " under the export's own "## Notes" */

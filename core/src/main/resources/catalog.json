@@ -106,6 +106,17 @@
       "bytes": 333590944,
       "sizeGB": 0.33,
       "dims": 512
+    },
+    {
+      "id": "titanet-large-en",
+      "role": "voices",
+      "name": "TitaNet Large",
+      "license": "CC-BY-4.0",
+      "attribution": "TitaNet Large by NVIDIA (https://huggingface.co/nvidia/speakerverification_en_titanet_large), licensed under CC BY 4.0. Skyr downloads converted weights: the ONNX file nemo_en_titanet_large.onnx from the sherpa-onnx project (https://github.com/k2-fsa/sherpa-onnx), converted from NVIDIA's original.",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/nemo_en_titanet_large.onnx",
+      "sha256": "d51abcf31717ef28162f26acb9d44dd4127c3d44c9b8624f699f3425daca8e77",
+      "bytes": 101405493,
+      "sizeGB": 0.1
     }
   ]
 }

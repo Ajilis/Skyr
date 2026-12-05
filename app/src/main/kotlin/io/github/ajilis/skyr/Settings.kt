@@ -65,6 +65,15 @@ class Settings(context: Context, catalog: Catalog) {
         _pdfHeader.value = text
     }
 
+    /** tell the voices apart after each transcription, once the voice model is on the phone */
+    private val _voicesOn = MutableStateFlow(prefs.getBoolean(VOICES_ON, true))
+    val voicesOn: StateFlow<Boolean> = _voicesOn.asStateFlow()
+
+    fun setVoicesOn(on: Boolean) {
+        prefs.edit().putBoolean(VOICES_ON, on).apply()
+        _voicesOn.value = on
+    }
+
     /** no logo on shared PDFs: the person took the default one away */
     var pdfLogoHidden: Boolean
         get() = prefs.getBoolean(PDF_LOGO_HIDDEN, false)
@@ -73,6 +82,7 @@ class Settings(context: Context, catalog: Catalog) {
     private companion object {
         const val AUTO_TEMPLATES = "autoTemplates"
         const val PDF_LOGO_HIDDEN = "pdfLogoHidden"
+        const val VOICES_ON = "voicesOn"
         const val PDF_HEADER = "pdfHeader"
         const val LANGUAGE = "language"
         const val WIFI_ONLY = "wifiOnly"

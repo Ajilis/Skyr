@@ -13,10 +13,12 @@ import io.github.ajilis.skyr.core.model.NotesRun
 import io.github.ajilis.skyr.core.model.Source
 import io.github.ajilis.skyr.core.model.Segment
 import io.github.ajilis.skyr.core.model.TranscriptionRun
+import io.github.ajilis.skyr.core.model.VoicesRun
 import io.github.ajilis.skyr.core.model.TitleSource
 import io.github.ajilis.skyr.core.notes.EnhanceInput
 import io.github.ajilis.skyr.core.notes.NotesWriter
 import io.github.ajilis.skyr.core.store.MeetingStore
+import io.github.ajilis.skyr.core.voices.VoiceSeparator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -37,13 +39,16 @@ class MeetingProcessor(
     /** the templates written by themselves after each transcription */
     private val autoTemplates: () -> List<Template> = { listOf(Template(Templates.NOTES, "Notes")) },
     private val now: () -> Long = System::currentTimeMillis,
+    /** tells the voices apart after the transcription, when its model is on the phone and the person wants it */
+    private val voices: () -> VoiceSeparator? = { null },
 ) {
     /** a long meeting's part summaries, kept between its documents */
     private val parts = mutableMapOf<String, List<String>>()
 
     /**
-     * Transcribes if needed, then writes the automatic documents. [onProgress]: how far the transcription is, 0..1;
-     * [onDocument]: the template now being written, whose words then come through [onToken].
+     * Transcribes if needed, tells the voices apart, then writes the automatic documents. [onProgress]: how far the
+     * transcription is, then the voices, 0..1; [onDocument]: the template now being written, whose words then come
+     * through [onToken].
      */
     suspend fun process(
         id: String,
@@ -54,8 +59,10 @@ class MeetingProcessor(
         val meeting = store.get(id) ?: return
         try {
             var segments = store.transcript(id)
+            var fresh = false
             // transcribed again when the audio changed since (a stopped or resumed recording) or the last run was cut short
             if (segments.isEmpty() || meeting.state == MeetingState.STOPPED || meeting.state == MeetingState.TRANSCRIBING) {
+                fresh = true
                 store.setState(id, MeetingState.TRANSCRIBING)
                 val audio = store.audioFile(id)
                 val started = clock()
@@ -64,6 +71,8 @@ class MeetingProcessor(
                 store.setTranscript(id, segments)
                 store.update(id) { it.copy(transcription = run) }
             }
+            // a new transcript, or a pass cut short: who said what, before the notes (they use the labels)
+            if (fresh || meeting.state == MeetingState.VOICES) segments = tellVoices(id, segments, onProgress)
             // the transcript is done (or was already there): what is left is the documents
             onProgress(1f)
             writeDocuments(id, segments, autoTemplates(), null, onToken, onDocument)
@@ -72,6 +81,38 @@ class MeetingProcessor(
         } catch (e: Exception) {
             store.setState(id, MeetingState.FAILED, e.message ?: e.toString())
         }
+    }
+
+    /**
+     * Tells the voices of a transcribed meeting apart again (asked for from its transcript): lines with a name the
+     * person gave keep it, the rest get new numbers. The documents stay as they are until written again.
+     */
+    suspend fun separateVoices(id: String, onProgress: (Float) -> Unit = {}) {
+        val meeting = store.get(id) ?: return
+        val before = meeting.state
+        try {
+            tellVoices(id, store.transcript(id), onProgress)
+            store.update(id) { it.copy(state = if (before == MeetingState.VOICES) MeetingState.READY else before) }
+        } catch (e: CancellationException) {
+            store.update(id) { it.copy(state = before) }
+            throw e
+        } catch (e: Exception) {
+            store.setState(id, MeetingState.FAILED, e.message ?: e.toString())
+        }
+    }
+
+    /** the transcript with its voices told apart and saved; as it was when there is no voice model or no audio */
+    private suspend fun tellVoices(id: String, segments: List<Segment>, onProgress: (Float) -> Unit): List<Segment> {
+        val separator = voices() ?: return segments
+        val audio = store.audioFile(id)
+        if (!separator.ready() || segments.isEmpty() || !audio.exists()) return segments
+        store.setState(id, MeetingState.VOICES)
+        onProgress(0f)
+        val started = clock()
+        val result = separator.separate(audio, segments, onProgress)
+        if (result != null) store.setTranscript(id, result.segments)
+        store.update(id) { it.copy(voicesRun = VoicesRun(result?.voices ?: 1, clock() - started, separator.modelName())) }
+        return result?.segments ?: segments
     }
 
     /** Writes (or writes again) [templates] for a transcribed meeting, with the person's [instruction] if any. */
@@ -164,7 +205,7 @@ class MeetingProcessor(
                     store.update(m.id) { it.copy(state = MeetingState.STOPPED, endedAt = it.endedAt ?: (it.startedAt?.plus(WavWriter.durationMs(audio)) ?: now)) }
                     if (m.trashedAt == null) again += m.id
                 }
-                MeetingState.STOPPED, MeetingState.TRANSCRIBING, MeetingState.WRITING_NOTES -> if (m.trashedAt == null) again += m.id
+                MeetingState.STOPPED, MeetingState.TRANSCRIBING, MeetingState.VOICES, MeetingState.WRITING_NOTES -> if (m.trashedAt == null) again += m.id
                 // an import is a draft only until its file is decoded (AudioImporter)
                 MeetingState.DRAFT -> if (m.source == Source.AUDIO_FILE) store.deleteForever(m.id)
                 else -> Unit

@@ -47,10 +47,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,7 +67,9 @@ import io.github.ajilis.skyr.core.export.MarkdownExport
 import io.github.ajilis.skyr.core.model.Meeting
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.Source
+import io.github.ajilis.skyr.core.transcript.Speakers
 import io.github.ajilis.skyr.core.transcript.clock
+import io.github.ajilis.skyr.core.voices.LABEL
 import io.github.ajilis.skyr.llm.LocalLlm
 import io.github.ajilis.skyr.recording.RecorderStatus
 import io.github.ajilis.skyr.recording.RecordingService
@@ -87,7 +91,7 @@ private const val TAB_TRANSCRIPT = 1
 private const val TAB_ASK = 2
 private const val TAB_MINE = 3
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun MeetingScreen(
     vm: MeetingViewModel,
@@ -121,6 +125,10 @@ fun MeetingScreen(
     var draft by remember { mutableStateOf("") }
     var rewriting by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<String?>(null) }
+    /** the voice being given a name ("Speaker 1"), and the name typed */
+    var renaming by remember { mutableStateOf<String?>(null) }
+    var newName by remember { mutableStateOf("") }
+    val canSeparateVoices by vm.canSeparateVoices.collectAsStateWithLifecycle()
     /** the moment of the transcript to show, marked, and whether to scroll to it */
     var highlightMs by rememberSaveable { mutableStateOf<Long?>(null) }
     var scrollToLine by remember { mutableStateOf(false) }
@@ -169,6 +177,7 @@ fun MeetingScreen(
         myNotes = stringResource(R.string.my_notes),
         notes = stringResource(R.string.template_notes),
         transcript = stringResource(R.string.transcript),
+        voice = stringResource(R.string.voice_label),
     )
     val pdfLabels = PdfLabels(kicker = stringResource(R.string.pdf_kicker), page = stringResource(R.string.pdf_page), footer = stringResource(R.string.pdf_footer))
     val factLabels = listOf(stringResource(R.string.pdf_date), stringResource(R.string.pdf_length), stringResource(R.string.pdf_kind), stringResource(R.string.pdf_written_by))
@@ -188,7 +197,7 @@ fun MeetingScreen(
         },
     ) { padding ->
         if (meeting == null) return@Scaffold
-        val busy = meeting.state == MeetingState.TRANSCRIBING || meeting.state == MeetingState.WRITING_NOTES
+        val busy = meeting.state == MeetingState.TRANSCRIBING || meeting.state == MeetingState.VOICES || meeting.state == MeetingState.WRITING_NOTES
         val rec = recorder
         val recordingHere = rec is RecorderStatus.Recording && rec.meetingId == vm.id
         // the documents this meeting has, the notes first, and the one being written
@@ -307,12 +316,29 @@ fun MeetingScreen(
                         Text(run.model?.let { "$text · $it" } ?: text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (ui.transcript.isEmpty()) Text(stringResource(R.string.no_transcript), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // the voices told apart, with how many lines each said: a tap gives one a name
+                    val speakers = ui.transcript.mapNotNull { it.speaker?.takeIf { s -> s != Speakers.AUDIO } }.groupingBy { it }.eachCount()
+                    if (speakers.isNotEmpty()) {
+                        Text(stringResource(R.string.speakers_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            speakers.forEach { (raw, lines) ->
+                                AssistChip(onClick = { renaming = raw; newName = "" }, label = { Text("${speakerName(raw)} · $lines") })
+                            }
+                        }
+                    }
+                    meeting.voicesRun?.takeIf { it.voices > 0 }?.let { run ->
+                        Text(
+                            pluralStringResource(R.plurals.voices_found, run.voices, run.voices, spoken(run.tookMs)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     // the line a search or a citation pointed at: the last one started by then
                     val marked = highlightMs?.let { at -> ui.transcript.indexOfLast { it.startMs <= at }.takeIf { it >= 0 } }
                     SelectionContainer {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ui.transcript.forEachIndexed { i, s ->
-                                val who = s.speaker?.let { "$it: " }.orEmpty()
+                                val who = s.speaker?.takeIf { it != Speakers.AUDIO }?.let { "${speakerName(it)}: " }.orEmpty()
                                 Text(
                                     "[${clock(s.startMs)}] $who${s.text}",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -332,6 +358,7 @@ fun MeetingScreen(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             // another language, another model
                             OutlinedButton(onClick = vm::retranscribe) { Text(stringResource(R.string.retranscribe)) }
+                            if (canSeparateVoices) OutlinedButton(onClick = vm::separateVoices) { Text(stringResource(R.string.separate_voices)) }
                             if (meeting.source == Source.RECORDING && rec !is RecorderStatus.Recording) {
                                 OutlinedButton(onClick = { askForMic.launch(permissions()) }) { Text(stringResource(R.string.resume)) }
                             }
@@ -369,6 +396,23 @@ fun MeetingScreen(
                     )
                 }
             }
+        }
+
+        renaming?.let { raw ->
+            AlertDialog(
+                onDismissRequest = { renaming = null },
+                title = { Text(stringResource(R.string.speaker_rename_title, speakerName(raw))) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.speaker_rename_help), style = MaterialTheme.typography.bodySmall)
+                        OutlinedTextField(value = newName, onValueChange = { newName = it }, singleLine = true, placeholder = { Text(stringResource(R.string.speaker_rename_hint)) })
+                    }
+                },
+                confirmButton = {
+                    TextButton(enabled = newName.isNotBlank(), onClick = { vm.renameSpeaker(raw, newName); renaming = null }) { Text(stringResource(R.string.save)) }
+                },
+                dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.cancel)) } },
+            )
         }
 
         if (choosing) {
@@ -494,6 +538,11 @@ private fun metaLine(meeting: Meeting, kind: String?, imported: String?): String
     return listOfNotNull(date, length, kind, imported).joinToString(" · ")
 }
 
+/** how a speaker is shown: "Personne 2" for a voice told apart, else the name */
+@Composable
+internal fun speakerName(raw: String): String =
+    LABEL.matchEntire(raw)?.groupValues?.get(1)?.toIntOrNull()?.let { stringResource(R.string.voice_label, it) } ?: raw
+
 @Composable
 private fun Progress(
     state: MeetingState,
@@ -507,6 +556,15 @@ private fun Progress(
         MeetingState.TRANSCRIBING -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (progress != null) {
                 Text(stringResource(R.string.transcribing_percent, (progress * 100).roundToInt()))
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            } else {
+                Text(stringResource(stateLabel(state)))
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
+        MeetingState.VOICES -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (progress != null && progress > 0f) {
+                Text(stringResource(R.string.voices_percent, (progress * 100).roundToInt()))
                 LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
             } else {
                 Text(stringResource(stateLabel(state)))

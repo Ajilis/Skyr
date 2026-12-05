@@ -75,6 +75,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val templates by vm.templates.collectAsStateWithLifecycle()
     val autoTemplates by vm.autoTemplates.collectAsStateWithLifecycle()
     val indexing by vm.indexing.collectAsStateWithLifecycle()
+    val voicesOn by vm.voicesOn.collectAsStateWithLifecycle()
     /** a template of the person's own being made or changed */
     var editingTemplate by remember { mutableStateOf<Template?>(null) }
     val logoVersion by vm.logoVersion.collectAsStateWithLifecycle()
@@ -174,6 +175,26 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 indexing?.let { (done, all) ->
                     Text(stringResource(R.string.indexing, done, all), style = MaterialTheme.typography.bodySmall)
                     LinearProgressIndicator(progress = { if (all > 0) done.toFloat() / all else 0f }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+
+            vm.voicesModel?.let { model ->
+                Text(stringResource(R.string.voices_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.voices_help), style = MaterialTheme.typography.bodyMedium)
+                if (!vm.voicesAvailable) Text(stringResource(R.string.voices_unavailable), color = MaterialTheme.colorScheme.error)
+                ModelCard(
+                    model = model,
+                    about = R.string.model_titanet_about,
+                    badges = listOf(stringResource(R.string.model_optional)),
+                    installed = model.id in installed,
+                    status = downloads[model.id],
+                    refusal = refusals[model.id],
+                    onDownload = { confirmDownload = model.id },
+                    onDelete = { confirmDelete = model.id },
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.voices_auto), modifier = Modifier.weight(1f))
+                    Switch(checked = voicesOn, onCheckedChange = vm::setVoicesOn)
                 }
             }
 

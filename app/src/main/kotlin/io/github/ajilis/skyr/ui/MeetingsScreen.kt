@@ -219,6 +219,7 @@ fun stateLabel(state: MeetingState): Int = when (state) {
     MeetingState.RECORDING -> R.string.state_recording
     MeetingState.STOPPED -> R.string.state_stopped
     MeetingState.TRANSCRIBING -> R.string.state_transcribing
+    MeetingState.VOICES -> R.string.state_voices
     MeetingState.WRITING_NOTES -> R.string.state_writing_notes
     MeetingState.READY -> R.string.state_ready
     MeetingState.FAILED -> R.string.state_failed

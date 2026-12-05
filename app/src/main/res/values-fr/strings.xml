@@ -219,4 +219,22 @@
         <item quantity="many">Lecture de %1$d réunions…</item>
         <item quantity="other">Lecture de %1$d réunions…</item>
     </plurals>
+    <string name="state_voices">Séparation des voix…</string>
+    <string name="voices_percent">Séparation des voix : %1$d %%</string>
+    <string name="voices_title">Séparation des voix</string>
+    <string name="voices_help">Après la transcription, Skyr peut reconnaître qui parle à sa voix : « Personne 1 », « Personne 2 »… que vous nommez ensuite dans la transcription. Tout se fait sur le téléphone, et rien n\'est gardé des voix.</string>
+    <string name="voices_unavailable">Ce téléphone ne peut pas faire tourner le modèle des voix.</string>
+    <string name="model_titanet_about">TitaNet Large (NVIDIA, par sherpa-onnx) : reconnaît qui parle.</string>
+    <string name="voices_auto">Séparer les voix après chaque transcription</string>
+    <string name="speakers_help">Touchez une voix pour lui donner un nom.</string>
+    <string name="separate_voices">Séparer les voix</string>
+    <string name="speaker_rename_title">Nommer %1$s</string>
+    <string name="speaker_rename_help">Toutes les répliques de cette voix prennent ce nom ; le nom d\'une autre voix réunit les deux. Réécrivez ensuite les documents pour qu\'ils l\'utilisent.</string>
+    <string name="speaker_rename_hint">Prénom ou nom</string>
+    <string name="voice_label">Personne %1$d</string>
+    <plurals name="voices_found">
+        <item quantity="one">%1$d voix reconnue en %2$s</item>
+        <item quantity="many">%1$d voix reconnues en %2$s</item>
+        <item quantity="other">%1$d voix reconnues en %2$s</item>
+    </plurals>
 </resources>

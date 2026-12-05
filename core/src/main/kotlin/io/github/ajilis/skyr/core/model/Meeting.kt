@@ -31,6 +31,8 @@ data class Meeting(
     val transcription: TranscriptionRun? = null,
     /** how long the notes took to write, last time, and with which model */
     val notesRun: NotesRun? = null,
+    /** the last time voices were told apart */
+    val voicesRun: VoicesRun? = null,
     /** what kind of conversation it was (a meeting, a video call…): the documents say so, and it picks their templates */
     val kind: MeetingKind? = null,
     /** the documents written from the transcript besides the notes (notes.md), in the order they were first written */
@@ -49,6 +51,10 @@ data class TranscriptionRun(val audioMs: Long, val tookMs: Long, val model: Stri
 /** Writing the notes (and the title) took [tookMs] on this phone, with [model] (null for the stand-in). */
 @Serializable
 data class NotesRun(val tookMs: Long, val model: String? = null)
+
+/** how many voices were told apart in the transcript, and how long it took */
+@Serializable
+data class VoicesRun(val voices: Int, val tookMs: Long, val model: String? = null)
 
 /** What kind of conversation was recorded. */
 @Serializable
@@ -90,6 +96,8 @@ enum class MeetingState {
     @SerialName("recording") RECORDING,
     @SerialName("stopped") STOPPED,
     @SerialName("transcribing") TRANSCRIBING,
+    /** after the transcript, before the notes: who said what, by voice */
+    @SerialName("telling-voices-apart") VOICES,
     @SerialName("writing-notes") WRITING_NOTES,
     @SerialName("ready") READY,
     @SerialName("failed") FAILED,

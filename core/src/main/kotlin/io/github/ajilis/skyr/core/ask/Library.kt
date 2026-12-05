@@ -256,7 +256,8 @@ class Library(private val root: File) {
         private const val MAGIC = 0x534B5631 // "SKV1"
 
         /** meetings search reads: a transcript that won't change any more, not in the trash */
-        fun searchable(m: Meeting) = m.trashedAt == null && m.state != MeetingState.RECORDING && m.state != MeetingState.TRANSCRIBING && m.state != MeetingState.DRAFT
+        fun searchable(m: Meeting) = m.trashedAt == null && m.state != MeetingState.RECORDING && m.state != MeetingState.TRANSCRIBING &&
+            m.state != MeetingState.VOICES && m.state != MeetingState.DRAFT
 
         /** a label that is a person's name: not "Audio", "You", "Them" or "Speaker 2" */
         fun isName(label: String) = label != Speakers.AUDIO && label != "You" && label != "Them" && !label.matches(Regex("Speaker \\d+"))

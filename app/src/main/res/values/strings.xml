@@ -219,4 +219,21 @@
         <item quantity="one">Reading %1$d meeting…</item>
         <item quantity="other">Reading %1$d meetings…</item>
     </plurals>
+    <string name="state_voices">Telling voices apart…</string>
+    <string name="voices_percent">Telling voices apart: %1$d %%</string>
+    <string name="voices_title">Voices</string>
+    <string name="voices_help">After the transcription, Skyr can tell who said what by voice: “Person 1”, “Person 2”… which you can then name in the transcript. It runs on the phone, and nothing about a voice is kept.</string>
+    <string name="voices_unavailable">This phone can\'t run the voice model.</string>
+    <string name="model_titanet_about">TitaNet Large (NVIDIA, through sherpa-onnx): hears who is speaking.</string>
+    <string name="voices_auto">Tell voices apart after each transcription</string>
+    <string name="speakers_help">Tap a voice to give it a name.</string>
+    <string name="separate_voices">Tell voices apart</string>
+    <string name="speaker_rename_title">Name %1$s</string>
+    <string name="speaker_rename_help">Every line of this voice takes the name; another voice\'s name puts the two together. Write the documents again afterwards so they use it.</string>
+    <string name="speaker_rename_hint">Name</string>
+    <string name="voice_label">Person %1$d</string>
+    <plurals name="voices_found">
+        <item quantity="one">%1$d voice told apart in %2$s</item>
+        <item quantity="other">%1$d voices told apart in %2$s</item>
+    </plurals>
 </resources>

@@ -38,6 +38,8 @@ import io.github.ajilis.skyr.processing.ProcessingService
 import io.github.ajilis.skyr.recording.RecorderState
 import io.github.ajilis.skyr.speech.LocalTranscriber
 import io.github.ajilis.skyr.speech.NativeSpeech
+import io.github.ajilis.skyr.voices.LocalVoices
+import io.github.ajilis.skyr.core.voices.VoiceSeparator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -159,10 +161,17 @@ class AppGraph(context: Context) {
         )
     }
 
+    /** TitaNet through sherpa-onnx (milestone M6), optional: tells voices apart after the transcription */
+    val voicesModel: ModelEntry? = catalog.role(Role.VOICES).firstOrNull()
+    private val voiceSeparator: VoiceSeparator? = voicesModel?.let { VoiceSeparator(LocalVoices(models, it)) }
+    /** false on a phone sherpa-onnx's library wasn't built for */
+    val voicesAvailable: Boolean get() = LocalVoices.available
+
     val processor = MeetingProcessor(
         store, transcriber, llm,
         defaultLanguage = { settings.language.value },
         autoTemplates = { templates.value.filter { it.id in settings.autoTemplates.value } },
+        voices = { voiceSeparator?.takeIf { settings.voicesOn.value } },
     )
     val recorder = RecorderState()
     private val importer = AudioImporter(app, store)
@@ -360,6 +369,46 @@ class AppGraph(context: Context) {
         scope.launch(Dispatchers.IO) { store.update(id) { it.copy(attendees = people) } }
     }
 
+    /** Tells the voices of a transcribed meeting apart (again), after whatever it is doing now. */
+    fun separateVoices(id: String) {
+        val separator = voiceSeparator ?: return
+        if (!separator.ready()) return
+        synchronized(processing) {
+            val before = processing[id]
+            _work.update { it + (id to 0f) }
+            processing[id] = scope.launch {
+                try {
+                    before?.join()
+                    pauseIndex()
+                    oneAtATime.withLock {
+                        // the notes model's memory goes to the voice model
+                        llm.release()
+                        processor.separateVoices(id) { p -> _work.update { it + (id to p) } }
+                    }
+                } finally {
+                    _work.update { it - id }
+                    reindex()
+                }
+            }
+        }
+        ProcessingService.keepAlive(app)
+    }
+
+    /**
+     * Gives a voice a name ("Speaker 1" → "Claire") on every line it said, or puts two voices together (the name of
+     * another). The name joins the people who took part. The documents keep the old label until written again.
+     */
+    fun renameSpeaker(id: String, from: String, to: String) {
+        val name = to.trim().take(SPEAKER_CHARS)
+        if (name.isEmpty() || name == from) return
+        scope.launch(Dispatchers.IO) {
+            store.setTranscript(id, store.transcript(id).map { if (it.speaker == from) it.copy(speaker = name) else it })
+            if (!io.github.ajilis.skyr.core.voices.unnamed(name)) store.update(id) { m ->
+                if (m.attendees.any { it.name.equals(name, ignoreCase = true) }) m else m.copy(attendees = m.attendees + Person(name))
+            }
+        }
+    }
+
     /** Throws the transcript away and transcribes the audio again (another model, another language), then the notes. */
     fun retranscribe(id: String) {
         if (synchronized(processing) { processing[id]?.isActive == true }) return
@@ -546,6 +595,8 @@ class AppGraph(context: Context) {
         const val PROGRESS_STEP = 2L * 1024 * 1024
         /** a logo sharp in print at its size on the page, and light in the PDF */
         const val LOGO_PX = 800
+        /** a speaker's name, at most */
+        const val SPEAKER_CHARS = 60
         /** waits before each new try after a network cut: about four minutes in all */
         val RETRY_DELAYS_S = longArrayOf(5, 15, 30, 60, 120)
         const val TAG = "Skyr"
