@@ -161,8 +161,8 @@ class ScreenshotsTest {
             scenario.onActivity { activity = it }
             val failure = runCatching {
                 // the meetings are read from their files on another thread: wait until the list shows them
-                compose.waitUntil(WAIT_MS) { runCatching { list().performScrollToNode(hasText(BUDGET)) }.isSuccess }
-                list().performScrollToNode(hasText(UNTITLED))
+                compose.waitUntil(WAIT_MS) { runCatching { meetingsList().performScrollToNode(hasText(BUDGET)) }.isSuccess }
+                meetingsList().performScrollToNode(hasText(UNTITLED))
                 act()
                 compose.waitForIdle()
             }.exceptionOrNull()
@@ -198,10 +198,10 @@ class ScreenshotsTest {
     }
 
     /** the list of meetings, which scrolls (in landscape, the card and the search box take the first screen) */
-    private fun list() = compose.onAllNodes(hasScrollToIndexAction()).onFirst()
+    private fun meetingsList() = compose.onAllNodes(hasScrollToIndexAction()).onFirst()
 
     private fun open(title: String) {
-        list().performScrollToNode(hasText(title))
+        meetingsList().performScrollToNode(hasText(title))
         compose.onAllNodesWithText(title).onFirst().performClick()
         compose.waitForIdle()
     }
