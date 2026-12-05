@@ -32,11 +32,28 @@ class RecordedAtTest {
     @Test fun `the file's own date is the end of the recording, a date in its name the start`() {
         val hour = 60 * 60 * 1000L
         // recorded 9:00 to 10:00: the M4A says 10:00 (9:00 UTC), when the recorder closed it
-        assertEquals(at(2026, 11, 30, 9, 0), RecordedAt.start("20261130T090000.000Z", "Réunion budget.m4a", hour, paris, now))
+        assertEquals(at(2026, 11, 30, 9, 0), RecordedAt.start("20261130T090000.000Z", "Réunion budget.m4a", null, hour, paris, now))
         // the recorder named it as it started
-        assertEquals(at(2026, 11, 30, 9, 0), RecordedAt.start(null, "20261130_090000.m4a", hour, paris, now))
+        assertEquals(at(2026, 11, 30, 9, 0), RecordedAt.start(null, "20261130_090000.m4a", null, hour, paris, now))
         // both: the file's date, to the second
-        assertEquals(at(2026, 11, 30, 9, 0, 3), RecordedAt.start("20261130T090003.000Z", "20261130_090000.m4a", hour, paris, now))
-        assertNull(RecordedAt.start("19040101T000000.000Z", "Réunion budget.m4a", hour, paris, now))
+        assertEquals(at(2026, 11, 30, 9, 0, 3), RecordedAt.start("20261130T090003.000Z", "20261130_090000.m4a", null, hour, paris, now))
+        assertNull(RecordedAt.start("19040101T000000.000Z", "Réunion budget.m4a", null, hour, paris, now))
+    }
+
+    @Test fun `with no date inside nor in the name, the date the file picker shows is the end`() {
+        val hour = 60 * 60 * 1000L
+        assertEquals(at(2026, 11, 28, 14, 0), RecordedAt.start(null, "Réunion budget.m4a", at(2026, 11, 28, 15, 0), hour, paris, now))
+        assertNull(RecordedAt.start(null, "Réunion budget.m4a", 0L, hour, paris, now))
+        assertNull(RecordedAt.start(null, "Réunion budget.m4a", null, hour, paris, now))
+    }
+
+    @Test fun `a copy made to share the file gives way to an older date`() {
+        val hour = 60 * 60 * 1000L
+        // an app shared a copy of a recording 2 minutes before the import: the copy's date isn't the meeting's
+        val copy = "20261205T145800.000Z"
+        assertEquals(at(2026, 11, 30, 9, 0), RecordedAt.start(copy, "20261130_090000.m4a", null, hour, paris, now))
+        assertEquals(at(2026, 11, 28, 14, 0), RecordedAt.start(copy, "Réunion budget.m4a", at(2026, 11, 28, 15, 0), hour, paris, now))
+        // nothing older: a meeting just recorded, that ended 2 minutes ago
+        assertEquals(at(2026, 12, 5, 14, 58), RecordedAt.start(copy, "Réunion budget.m4a", null, hour, paris, now))
     }
 }

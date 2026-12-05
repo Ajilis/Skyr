@@ -7,6 +7,8 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Log
 import io.github.ajilis.skyr.core.audio.RecordedAt
@@ -35,6 +37,7 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
 
     /** the new meeting, stopped and ready to transcribe; [onProgress] gets 0..1 */
     suspend fun import(uri: Uri, onProgress: (Float) -> Unit = {}): Meeting = withContext(Dispatchers.IO) {
+        val importedAt = System.currentTimeMillis()
         val name = displayName(uri)
         val title = name?.substringBeforeLast('.').orEmpty()
         val meeting = store.create(title = title, source = Source.AUDIO_FILE)
@@ -43,8 +46,8 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
             decodeWithRetries(uri, audio, onProgress)
             val durationMs = WavWriter.durationMs(audio)
             if (durationMs <= 0) throw NotAudioException("the file holds no audio")
-            // when it began, from the file itself or its name; else it ends now, as if just recorded
-            val recorded = startedAt(uri, name, durationMs)
+            // when it began, from the file itself, its name or its date in the file picker; else it ends now, as if just recorded
+            val recorded = startedAt(uri, name, durationMs, importedAt)
             val start = recorded ?: (System.currentTimeMillis() - durationMs)
             store.update(meeting.id) {
                 it.copy(state = MeetingState.STOPPED, startedAt = start, endedAt = start + durationMs, timesGuessed = recorded == null)
@@ -77,16 +80,29 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
         }
     }
 
-    /** when the meeting in the file began: its own date (the end of the recording) less its length, or the date in its name */
-    private fun startedAt(uri: Uri, name: String?, durationMs: Long): Long? {
+    /** when the meeting in the file began: from its own date, its name, or when it was last written ([RecordedAt.start]) */
+    private fun startedAt(uri: Uri, name: String?, durationMs: Long, importedAt: Long): Long? {
         val metadata = runCatching {
             MediaMetadataRetriever().use { r ->
                 r.setDataSource(context, uri)
                 r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE)
             }
         }.getOrNull()
-        return RecordedAt.start(metadata, name, durationMs)
+        return RecordedAt.start(metadata, name, lastModified(uri), durationMs, now = importedAt)
     }
+
+    /**
+     * When the file was last written, the date the file picker shows beside it: a document's last modification, or
+     * a media file's; null when the app that shared it doesn't say (a FileProvider gives only the name and size).
+     */
+    private fun lastModified(uri: Uri): Long? = runCatching {
+        context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+            if (!c.moveToFirst()) return@use null
+            fun column(name: String): Long? = c.getColumnIndex(name).takeIf { it >= 0 && !c.isNull(it) }?.let { c.getLong(it) }?.takeIf { it > 0 }
+            column(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                ?: column(MediaStore.MediaColumns.DATE_MODIFIED)?.let { it * 1000 } // in seconds
+        }
+    }.getOrNull()
 
     private fun displayName(uri: Uri): String? =
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->

@@ -69,7 +69,9 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   famille avec leur nom pour les lecteurs d'écran, flèche de retour, champs avec un libellé visible, zones de toucher de
   48 dp ; couleurs du téléphone ou couleurs Skyr by C-Cure (contrastes d'au moins 4,5:1), en clair comme en sombre.
 - Import d'un fichier audio (MP3, M4A, WAV…) par le bouton « Importer » ou par « Partager » depuis une autre appli :
-  décodage par Android, conversion en mono et rééchantillonnage à 16 kHz sur le téléphone.
+  décodage par Android, conversion en mono et rééchantillonnage à 16 kHz sur le téléphone. La réunion prend la date
+  de l'enregistrement, pas celle de l'import : date inscrite dans le fichier (la fin de l'enregistrement, moins sa
+  durée), sinon date dans son nom, sinon date du fichier affichée par le sélecteur.
 - Tuile Réglages rapides : un geste ouvre une nouvelle note qui enregistre ; un second arrête l'enregistrement.
 - Après 5 minutes sans son, l'appli et la notification proposent d'arrêter (sans jamais arrêter seules).
 - Notes affichées en Markdown (titres, puces, gras).
