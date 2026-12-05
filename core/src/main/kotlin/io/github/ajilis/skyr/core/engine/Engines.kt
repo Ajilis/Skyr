@@ -9,7 +9,7 @@ import java.io.File
  *
  *  - [Transcriber]: whisper.cpp through the NDK, running Parakeet TDT 0.6B v3 or Whisper (milestone M2)
  *  - [Llm]: llama.cpp through the NDK, running Gemma 4 E2B / E4B or Qwen3 1.7B (milestone M3)
- *  - [Embedder]: llama.cpp with EmbeddingGemma 300M, for Ask (milestone M4)
+ *  - [Embedder]: llama.cpp with EmbeddingGemma 300M, for search and Ask (milestone M5)
  */
 interface Transcriber {
     /**
@@ -50,8 +50,15 @@ data class ChatOptions(
     val temperature: Float? = null,
 )
 
+/** The embedding model: pieces of meetings and questions as vectors, for search by meaning. */
 interface Embedder {
-    val dimensions: Int
+    /** the length each vector is cut to (EmbeddingGemma was trained so that its first 512 make a vector of their own) */
+    val dims: Int
+    /** the model is on the phone and can run on it */
+    fun ready(): Boolean
+    /** what made a vector (the model and the length kept): vectors made otherwise are made again */
+    fun model(): String
+    /** the model's vectors, one per text, as it gives them (search cuts and normalizes them) */
     suspend fun embed(texts: List<String>): List<FloatArray>
 }
 

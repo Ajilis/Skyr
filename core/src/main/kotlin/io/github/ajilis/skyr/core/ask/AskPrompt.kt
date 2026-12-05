@@ -2,7 +2,7 @@
  * Ported from Yogurt (https://github.com/FrigadeHQ/yogurt), app/src/main/library/prompt.ts, library/chunks.ts and
  * askAbout.ts at commit d72d90fa4ba75573581201e95e543ed1907bcae4. Copyright (c) 2026 Frigade, MIT License (see NOTICE.md).
  *
- * Ask (milestone M4): questions across meetings, answered from the parts of them a search found, with [n] citations.
+ * Ask (milestone M5): questions across meetings, answered from the parts of them a search found, with [n] citations.
  * Only "About you" changes from Yogurt: it says where Skyr runs.
  */
 package io.github.ajilis.skyr.core.ask
@@ -11,7 +11,6 @@ import io.github.ajilis.skyr.core.model.Segment
 import io.github.ajilis.skyr.core.notes.peopleRule
 import io.github.ajilis.skyr.core.transcript.Speakers
 import io.github.ajilis.skyr.core.transcript.clock
-import io.github.ajilis.skyr.core.transcript.transcriptText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -45,8 +44,19 @@ val LIBRARY_HEAD: String = listOf(
     "",
 ).joinToString("\n")
 
-/** one part of a meeting found for a question: a piece of transcript ([atMs] into the meeting) or its notes (null) */
-data class Item(val meetingId: String, val title: String, val startedAt: Long, val atMs: Long?, val text: String)
+/**
+ * one part of a meeting found for a question: a piece of transcript ([atMs] into the meeting: the line its words were
+ * found on, else where it starts; [startMs]..[endMs] the whole piece) or its notes ([atMs] null)
+ */
+data class Item(
+    val meetingId: String,
+    val title: String,
+    val startedAt: Long,
+    val atMs: Long?,
+    val text: String,
+    val startMs: Long? = null,
+    val endMs: Long? = null,
+)
 
 data class Turn(val question: String, val answer: String)
 
@@ -87,14 +97,16 @@ fun libraryPrompt(items: List<Item>, question: String, history: List<Turn>, now:
     }.joinToString("\n")
 }
 
-/** A transcript piece for search: about 300 words, cut where the speaker changes (Yogurt: library/chunks.ts). */
-data class Chunk(val startMs: Long, val endMs: Long, val text: String, val speakers: List<String>)
-
+/**
+ * A transcript cut into pieces of about 300 words, for search across meetings: big enough to hold a point with what
+ * led to it, small enough that the top dozen fit in one answer. Cuts fall where the speaker changes, so a piece reads
+ * like the transcript the notes model knows (Yogurt: library/chunks.ts).
+ */
 const val CHUNK_WORDS = 300
 
 private fun words(s: String) = s.split(Regex("\\s+")).count { it.isNotEmpty() }
 
-fun chunkTranscript(segments: List<Segment>): List<Chunk> {
+fun chunkTranscript(segments: List<Segment>): List<Piece> {
     // turns, and a turn too long for one chunk as runs of its lines
     val units = mutableListOf<MutableList<Segment>>()
     for (s in segments) {
@@ -110,11 +122,11 @@ fun chunkTranscript(segments: List<Segment>): List<Chunk> {
         if (last != null && size + n <= CHUNK_WORDS) { last += u; size += n } else { chunks += u.toMutableList(); size = n }
     }
     return chunks.map { c ->
-        Chunk(
+        Piece(
             startMs = c.first().startMs,
             endMs = c.maxOf { it.endMs },
-            text = transcriptText(c),
             speakers = c.filter { it.speaker != null }.map { Speakers.label(it) }.distinct(),
+            lines = c.toList(),
         )
     }
 }

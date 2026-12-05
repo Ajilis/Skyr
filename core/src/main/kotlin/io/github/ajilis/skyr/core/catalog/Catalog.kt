@@ -45,6 +45,8 @@ data class ModelEntry(
     val contextMax: Int? = null,
     val agentScore: Int? = null,
     val chatScore: Int? = null,
+    /** an embedding model's vectors are cut to this length */
+    val dims: Int? = null,
 ) {
     /** the file name on disk: the last part of the URL, as Yogurt's downloader names it */
     val fileName: String get() = url.substringAfterLast('/')

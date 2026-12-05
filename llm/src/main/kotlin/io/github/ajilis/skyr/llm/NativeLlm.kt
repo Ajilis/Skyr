@@ -60,4 +60,15 @@ object NativeLlm {
         presencePenalty: Float,
         sink: TokenSink,
     ): ByteArray?
+
+    /** the embedding model (EmbeddingGemma); 0 when it can't be loaded */
+    external fun loadEmbedder(modelPath: String, contextSize: Int, threads: Int): Long
+    external fun freeEmbedder(handle: Long)
+    /** the length of each vector it gives */
+    external fun embedderDims(handle: Long): Int
+    /**
+     * The vectors of [texts] (UTF-8), one after the other ([embedderDims] floats each), as the model gives them; null
+     * when stopped through [abort]. Throws IllegalStateException when the model fails.
+     */
+    external fun embed(handle: Long, abort: Long, texts: Array<ByteArray>): FloatArray?
 }

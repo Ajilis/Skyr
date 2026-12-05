@@ -27,7 +27,7 @@ import java.util.UUID
  * meetings/<id>/audio.wav         16 kHz mono 16-bit PCM
  * ```
  *
- * The files are the truth. A search index (milestone M4) is a cache rebuilt from them, never the other way round.
+ * The files are the truth. The search index (ask.Library) is a cache rebuilt from them, never the other way round.
  * Every write goes to a temporary file first and is then moved over the old one, so a crash never leaves half a file.
  */
 class MeetingStore(
@@ -125,6 +125,11 @@ class MeetingStore(
     @Synchronized
     fun transcript(id: String): List<Segment> =
         File(dir(id), TRANSCRIPT).takeIf { it.exists() }?.let { json.decodeFromString(segments, it.readText()) }.orEmpty()
+
+    /** changes whenever the transcript does (search makes its pieces again then); null without a transcript */
+    @Synchronized
+    fun transcriptStamp(id: String): String? =
+        File(dir(id), TRANSCRIPT).takeIf { it.exists() }?.let { "${it.lastModified()}:${it.length()}" }
 
     @Synchronized
     fun setTranscript(id: String, lines: List<Segment>) {

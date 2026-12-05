@@ -1,6 +1,8 @@
-// JNI bridge between Skyr (io.github.ajilis.skyr.llm.NativeLlm) and llama.cpp: the notes model.
+// JNI bridge between Skyr (io.github.ajilis.skyr.llm.NativeLlm) and llama.cpp: the notes model, and the embedding
+// model that search reads meetings with (EmbeddingGemma).
 //
-// One model and one context at a time, used by one thread at a time (LocalLlm holds a lock). The context keeps what it
+// One notes model and one context at a time, used by one thread at a time (LocalLlm holds a lock); the same for the
+// embedding model (LocalEmbedder). The context keeps what it
 // last read: a prompt that starts like the previous one (the title after the notes) only reads what is new, as
 // Yogurt's engine does. Text crosses as UTF-8 bytes both ways: Java's own "modified UTF-8" would mangle emoji, and a
 // token can end in the middle of a character.
@@ -56,8 +58,18 @@ struct Llm {
     std::atomic<Abort *> abort{nullptr};
 };
 
+struct Embedder {
+    llama_model * model = nullptr;
+    llama_context * ctx = nullptr;
+    const llama_vocab * vocab = nullptr;
+    /** the length of each vector the model gives (after EmbeddingGemma's own projection) */
+    int32_t dims = 0;
+    std::atomic<Abort *> abort{nullptr};
+};
+
+/** [data]: the abort slot of an Llm or an Embedder */
 bool should_abort(void * data) {
-    Abort * a = static_cast<Llm *>(data)->abort.load();
+    Abort * a = static_cast<std::atomic<Abort *> *>(data)->load();
     return a != nullptr && a->raised.load();
 }
 
@@ -81,14 +93,17 @@ void throw_java(JNIEnv * env, const std::string & message) {
     if (cls != nullptr) env->ThrowNew(cls, message.c_str());
 }
 
-/** tokens of a text; [special]: the format's markers, read as control tokens */
-std::vector<llama_token> tokenize(const llama_vocab * vocab, const std::string & text, bool special) {
+/**
+ * tokens of a text; [special]: the format's markers, read as control tokens; [add_special]: the start and end tokens
+ * the model's tokenizer adds on its own (an embedding model wants them, a chat prompt brings its own)
+ */
+std::vector<llama_token> tokenize(const llama_vocab * vocab, const std::string & text, bool special, bool add_special = false) {
     if (text.empty()) return {};
-    int32_t n = llama_tokenize(vocab, text.data(), (int32_t) text.size(), nullptr, 0, false, special);
+    int32_t n = llama_tokenize(vocab, text.data(), (int32_t) text.size(), nullptr, 0, add_special, special);
     if (n == INT32_MIN) return {};
     if (n < 0) n = -n;
     std::vector<llama_token> out((size_t) n);
-    const int32_t got = llama_tokenize(vocab, text.data(), (int32_t) text.size(), out.data(), n, false, special);
+    const int32_t got = llama_tokenize(vocab, text.data(), (int32_t) text.size(), out.data(), n, add_special, special);
     out.resize(got > 0 ? (size_t) got : 0);
     return out;
 }
@@ -137,7 +152,7 @@ int32_t read_in(Llm * llm, const std::vector<llama_token> & tokens, size_t from)
         code = llama_process(llm->ctx, LLAMA_PROCESS_TYPE_DECODE, batch);
         if (code != 0) break;
         llm->held.insert(llm->held.end(), tokens.begin() + (long) start, tokens.begin() + (long) end);
-        if (should_abort(llm)) { code = 2; break; }
+        if (should_abort(&llm->abort)) { code = 2; break; }
     }
     llama_batch_ext_free(batch);
     return code;
@@ -198,7 +213,7 @@ Java_io_github_ajilis_skyr_llm_NativeLlm_load(JNIEnv * env, jobject, jstring pat
     // title after the notes) instead of reading the transcript again. A few hundred MB more for Gemma 4 E2B at 8k.
     cp.swa_full = true;
     cp.abort_callback = should_abort;
-    cp.abort_callback_data = llm;
+    cp.abort_callback_data = &llm->abort;
     cp.no_perf = false;
     llm->ctx = llama_init_from_model(model, cp);
     if (llm->ctx == nullptr) {
@@ -345,7 +360,7 @@ Java_io_github_ajilis_skyr_llm_NativeLlm_generate(
         code = llama_process(llm->ctx, LLAMA_PROCESS_TYPE_DECODE, batch);
         if (code != 0) break;
         llm->held.push_back(token);
-        if (should_abort(llm)) { stopped = true; break; }
+        if (should_abort(&llm->abort)) { stopped = true; break; }
     }
     llama_batch_ext_free(batch);
     llama_sampler_free(chain);
@@ -372,6 +387,120 @@ Java_io_github_ajilis_skyr_llm_NativeLlm_generate(
         env->DeleteLocalRef(bytes);
     }
     return to_bytes(env, answer);
+}
+
+/**
+ * The embedding model, 0 when it can't be loaded. A text is read whole in one step (the model looks both ways), so
+ * the step is as long as the context; the vector is the model's own pooling of the text (the mean for
+ * EmbeddingGemma), or the mean for a model that names none.
+ */
+JNIEXPORT jlong JNICALL
+Java_io_github_ajilis_skyr_llm_NativeLlm_loadEmbedder(JNIEnv * env, jobject, jstring path, jint context_size, jint threads) {
+    const char * p = env->GetStringUTFChars(path, nullptr);
+    llama_model_params mp = llama_model_default_params();
+    mp.n_gpu_layers = 0;
+    llama_model * model = llama_model_load_from_file(p, mp);
+    env->ReleaseStringUTFChars(path, p);
+    if (model == nullptr) return 0;
+
+    auto * e = new Embedder();
+    e->model = model;
+    e->vocab = llama_model_get_vocab(model);
+
+    llama_context_params cp = llama_context_default_params();
+    const int32_t trained = llama_model_n_ctx_train(model);
+    cp.n_ctx = (uint32_t) (trained > 0 ? std::min<int32_t>(context_size, trained) : context_size);
+    cp.n_batch = cp.n_ctx;
+    cp.n_ubatch = cp.n_ctx;
+    cp.n_seq_max = 1;
+    cp.n_threads = threads;
+    cp.n_threads_batch = threads;
+    cp.embeddings = true;
+    cp.pooling_type = LLAMA_POOLING_TYPE_UNSPECIFIED;
+    cp.abort_callback = should_abort;
+    cp.abort_callback_data = &e->abort;
+    e->ctx = llama_init_from_model(model, cp);
+    if (e->ctx != nullptr && llama_pooling_type(e->ctx) == LLAMA_POOLING_TYPE_NONE) {
+        // a model that doesn't say how to pool: one vector per text all the same
+        llama_free(e->ctx);
+        cp.pooling_type = LLAMA_POOLING_TYPE_MEAN;
+        e->ctx = llama_init_from_model(model, cp);
+    }
+    if (e->ctx == nullptr) {
+        llama_model_free(model);
+        delete e;
+        return 0;
+    }
+    e->dims = llama_model_n_embd_out(model);
+    return reinterpret_cast<jlong>(e);
+}
+
+JNIEXPORT void JNICALL
+Java_io_github_ajilis_skyr_llm_NativeLlm_freeEmbedder(JNIEnv *, jobject, jlong handle) {
+    auto * e = reinterpret_cast<Embedder *>(handle);
+    if (e == nullptr) return;
+    llama_free(e->ctx);
+    llama_model_free(e->model);
+    delete e;
+}
+
+/** the length of each vector */
+JNIEXPORT jint JNICALL
+Java_io_github_ajilis_skyr_llm_NativeLlm_embedderDims(JNIEnv *, jobject, jlong handle) {
+    return (jint) reinterpret_cast<Embedder *>(handle)->dims;
+}
+
+/**
+ * The vectors of [texts] (UTF-8), one after the other: texts × dims floats, as the model gives them (search cuts and
+ * normalizes them). A text longer than the context is cut to it. Null when stopped through [abort]; throws when the
+ * model fails.
+ */
+JNIEXPORT jfloatArray JNICALL
+Java_io_github_ajilis_skyr_llm_NativeLlm_embed(JNIEnv * env, jobject, jlong handle, jlong abort, jobjectArray texts) {
+    auto * e = reinterpret_cast<Embedder *>(handle);
+    e->abort.store(reinterpret_cast<Abort *>(abort));
+    const jsize n = env->GetArrayLength(texts);
+    const size_t room = llama_n_ubatch(e->ctx);
+    std::vector<float> out((size_t) n * (size_t) e->dims, 0.0f);
+    llama_batch_ext * batch = llama_batch_ext_init(e->ctx);
+    std::string failure;
+    bool stopped = false;
+    for (jsize k = 0; k < n && failure.empty() && !stopped; k++) {
+        auto text = static_cast<jbyteArray>(env->GetObjectArrayElement(texts, k));
+        std::vector<llama_token> tokens = tokenize(e->vocab, bytes_of(env, text), false, true);
+        env->DeleteLocalRef(text);
+        if (tokens.empty()) continue;  // nothing to read: a vector of zeros, which matches nothing
+        if (tokens.size() > room) {
+            // cut to the context, keeping the end-of-text token the model was trained to see last
+            const llama_token last = tokens.back();
+            tokens.resize(room);
+            if (llama_vocab_get_add_eos(e->vocab)) tokens.back() = last;
+        }
+        llama_memory_clear(llama_get_memory(e->ctx), true);
+        llama_batch_ext_clear(batch);
+        for (size_t i = 0; i < tokens.size(); i++) {
+            const int32_t idx = llama_batch_ext_add_token(batch, 0, tokens[i]);
+            const llama_pos pos = (llama_pos) i;
+            llama_batch_ext_set_pos(batch, idx, &pos);
+            llama_batch_ext_set_output_embd(batch, idx, true);
+        }
+        const int32_t code = llama_process(e->ctx, LLAMA_PROCESS_TYPE_DECODE, batch);
+        if (code == 2 || should_abort(&e->abort)) { stopped = true; break; }
+        if (code != 0) { failure = "the embedding model failed (" + std::to_string(code) + ")"; break; }
+        const float * v = llama_get_embeddings_seq(e->ctx, 0);
+        if (v == nullptr) { failure = "the embedding model gave no vector"; break; }
+        std::copy(v, v + e->dims, out.begin() + (long) k * e->dims);
+    }
+    llama_batch_ext_free(batch);
+    e->abort.store(nullptr);
+    if (!failure.empty()) {
+        throw_java(env, failure);
+        return nullptr;
+    }
+    if (stopped) return nullptr;
+    jfloatArray result = env->NewFloatArray((jsize) out.size());
+    if (result != nullptr && !out.empty()) env->SetFloatArrayRegion(result, 0, (jsize) out.size(), out.data());
+    return result;
 }
 
 }  // extern "C"

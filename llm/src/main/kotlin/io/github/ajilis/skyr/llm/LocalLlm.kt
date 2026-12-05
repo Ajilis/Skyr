@@ -10,12 +10,9 @@ import io.github.ajilis.skyr.core.engine.Llm
 import io.github.ajilis.skyr.core.engine.MissingModelException
 import io.github.ajilis.skyr.core.engine.Sampling
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -127,33 +124,6 @@ class LocalLlm(
         loaded = null
     }
 
-    /**
-     * Runs one blocking native call; if the coroutine is cancelled meanwhile, the abort flag stops the engine at its
-     * next step. The flag is freed only once the native call has returned.
-     */
-    private suspend fun <T> stoppable(block: (abort: Long) -> T): T {
-        val abort = NativeLlm.newAbort()
-        try {
-            return coroutineScope {
-                // runs on another thread of the IO pool while this one is inside native code
-                val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
-                    try { awaitCancellation() } finally { NativeLlm.raiseAbort(abort) }
-                }
-                try {
-                    block(abort)
-                } catch (e: Exception) {
-                    // stopped on purpose: a cancellation, not a failure of the model
-                    currentCoroutineContext().ensureActive()
-                    throw e
-                } finally {
-                    watcher.cancel()
-                }
-            }
-        } finally {
-            NativeLlm.freeAbort(abort)
-        }
-    }
-
     companion object {
         /** the error a meeting gets on a phone the notes library can't run on (before ARMv8.2) */
         const val UNAVAILABLE = "notes-unavailable"
@@ -161,7 +131,5 @@ class LocalLlm(
         /** a minute and a half: long enough for the title and the next steps after the notes */
         const val IDLE_MS = 90_000L
 
-        /** the big cores of a typical phone; more threads than that only fight over the little ones */
-        fun defaultThreads() = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
     }
 }
