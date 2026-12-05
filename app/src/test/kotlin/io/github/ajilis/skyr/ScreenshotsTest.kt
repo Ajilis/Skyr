@@ -155,6 +155,11 @@ class ScreenshotsTest {
         RuntimeEnvironment.setFontScale(fontScale)
         // as on a phone, touched rather than driven by keys: nothing takes the focus by itself (the search box)
         runCatching { InstrumentationRegistry.getInstrumentation().setInTouchMode(true) }
+        // Robolectric keeps its own flag for the windows it opens (not in every version: looked up by name)
+        runCatching {
+            Class.forName("org.robolectric.shadows.ShadowWindowManagerGlobal")
+                .getMethod("setInTouchMode", Boolean::class.javaPrimitiveType).invoke(null, true)
+        }
         graph.settings.setBrandColors(brand)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             var activity: Activity? = null

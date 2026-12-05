@@ -25,9 +25,9 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
 
 - Créer une note, écrire ses propres notes, enregistrer le micro en service de premier plan (WAV 16 kHz mono), reprendre
   un enregistrement, arrêter depuis l'appli ou la notification.
-- Supprimer une note en la faisant glisser vers la gauche dans la liste, puis en touchant la corbeille ; « Annuler »
-  la rend pendant quelques secondes, ensuite elle est effacée pour de bon (audio compris). Pas pendant
-  l'enregistrement ou le traitement.
+- Supprimer une note en la faisant glisser vers la gauche dans la liste, puis en touchant la corbeille, ou par la
+  corbeille en haut d'une réunion ; « Annuler » la rend pendant quelques secondes, ensuite elle est effacée pour de bon
+  (audio compris). Pas pendant l'enregistrement ou le traitement.
 - Modifier à la main le jour, l'heure de début et l'heure de fin d'une réunion, en touchant sa ligne de date.
 - Alerte quand Android coupe le micro (appel en cours) au lieu d'enregistrer du silence.
 - Réparation d'un enregistrement interrompu par un plantage, reprise du traitement au redémarrage.
@@ -69,6 +69,9 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
 - Interface revue avec les règles du skill UI UX Pro Max : barre du bas (Réunions, Demander, Réglages), icônes d'une même
   famille avec leur nom pour les lecteurs d'écran, flèche de retour, champs avec un libellé visible, zones de toucher de
   48 dp ; couleurs du téléphone ou couleurs Skyr by C-Cure (contrastes d'au moins 4,5:1), en clair comme en sombre.
+  Le système de design est écrit dans [`docs/design-system/MASTER.md`](docs/design-system/MASTER.md) ; à chaque
+  modification de l'interface, le workflow `Screenshots` dessine les écrans (clair, sombre, texte à 200 %, petit
+  téléphone, paysage, tablette) et les publie sur la branche `shots/<branche>`.
 - Import d'un fichier audio (MP3, M4A, WAV…) par le bouton « Importer » ou par « Partager » depuis une autre appli :
   décodage par Android, conversion en mono et rééchantillonnage à 16 kHz sur le téléphone. La réunion prend la date
   de l'enregistrement, pas celle de l'import : date inscrite dans le fichier (la fin de l'enregistrement, moins sa

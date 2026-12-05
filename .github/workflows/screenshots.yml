@@ -59,6 +59,8 @@ jobs:
             echo "Branche \`$GITHUB_REF_NAME\`, commit \`${GITHUB_SHA:0:7}\`, dessinées par \`ScreenshotsTest\` (Robolectric, Android 14, français)."
             echo "Résultat des tests : **$RESULT**."
             echo
+            echo "Sans les modèles (non téléchargés ici) et sans les bibliothèques natives (qui ne tournent pas sur ce serveur) : l'appli le dit, comme sur un téléphone qui ne peut pas les faire tourner. Un curseur dans le champ de recherche vient de l'émulation, pas de l'appli."
+            echo
             # the tests that failed, with the first line of why
             if ls "$reports"/*.xml >/dev/null 2>&1; then
               python3 - "$reports" <<'EOF'
