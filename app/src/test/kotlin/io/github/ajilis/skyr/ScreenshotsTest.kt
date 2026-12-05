@@ -8,7 +8,10 @@ import android.view.PixelCopy
 import android.view.ViewParent
 import android.view.Window
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -20,6 +23,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ajilis.skyr.core.model.MeetingKind
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.Person
@@ -52,7 +56,8 @@ import java.util.TimeZone
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
+// French from the start: the app reads its built-in template names and the meetings' language when it starts
+@Config(sdk = [34], qualifiers = "fr-rFR")
 class ScreenshotsTest {
     @get:Rule val compose = createEmptyComposeRule()
 
@@ -105,6 +110,8 @@ class ScreenshotsTest {
     @Test fun listDark() = shot("02-liste-sombre", PHONE_NIGHT) {}
     @Test fun listMaterialYou() = shot("03-liste-material-you", brand = false) {}
     @Test fun listSmallPhone() = shot("04-liste-petit-telephone", SMALL) {}
+    @Test fun listLandscape() = shot("04b-liste-paysage", LANDSCAPE) {}
+    @Test fun listLargeText() = shot("04c-liste-texte-x2", fontScale = 2f) {}
 
     @Test fun swipe() = shot("05-liste-glisser-corbeille") {
         compose.onAllNodesWithText(BUDGET).onFirst().performTouchInput { swipeLeft() }
@@ -146,12 +153,16 @@ class ScreenshotsTest {
     private fun shot(name: String, qualifiers: String = PHONE, fontScale: Float = 1f, brand: Boolean = true, whole: Boolean = true, act: () -> Unit) {
         RuntimeEnvironment.setQualifiers(qualifiers)
         RuntimeEnvironment.setFontScale(fontScale)
+        // as on a phone, touched rather than driven by keys: nothing takes the focus by itself (the search box)
+        runCatching { InstrumentationRegistry.getInstrumentation().setInTouchMode(true) }
         graph.settings.setBrandColors(brand)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             var activity: Activity? = null
             scenario.onActivity { activity = it }
             val failure = runCatching {
-                compose.waitUntil(WAIT_MS) { compose.onAllNodesWithText(BUDGET).fetchSemanticsNodes().isNotEmpty() }
+                // the meetings are read from their files on another thread: wait until the list shows them
+                compose.waitUntil(WAIT_MS) { runCatching { list().performScrollToNode(hasText(BUDGET)) }.isSuccess }
+                list().performScrollToNode(hasText(UNTITLED))
                 act()
                 compose.waitForIdle()
             }.exceptionOrNull()
@@ -186,7 +197,11 @@ class ScreenshotsTest {
         return bitmap
     }
 
+    /** the list of meetings, which scrolls (in landscape, the card and the search box take the first screen) */
+    private fun list() = compose.onAllNodes(hasScrollToIndexAction()).onFirst()
+
     private fun open(title: String) {
+        list().performScrollToNode(hasText(title))
         compose.onAllNodesWithText(title).onFirst().performClick()
         compose.waitForIdle()
     }
@@ -198,6 +213,7 @@ class ScreenshotsTest {
     private companion object {
         const val PARIS = "Europe/Paris"
         const val BUDGET = "Point budget T1"
+        const val UNTITLED = "Sans titre"
         const val DELETE = "Supprimer la note"
         const val WAIT_MS = 10_000L
         const val PHONE = "fr-rFR-w411dp-h914dp-port-notnight-xhdpi"

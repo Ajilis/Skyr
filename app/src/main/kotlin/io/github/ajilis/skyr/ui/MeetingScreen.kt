@@ -669,10 +669,11 @@ internal fun spoken(ms: Long): String {
     val h = total / 3600
     val m = total % 3600 / 60
     val s = total % 60
+    // non-breaking spaces: "54 min 00 s" never splits across two lines, whatever the text size
     return when {
-        h > 0 -> "$h h ${"%02d".format(m)} min"
-        m > 0 -> "$m min ${"%02d".format(s)} s"
-        else -> "$s s"
+        h > 0 -> "$h\u00A0h\u00A0${"%02d".format(m)}\u00A0min"
+        m > 0 -> "$m\u00A0min\u00A0${"%02d".format(s)}\u00A0s"
+        else -> "$s\u00A0s"
     }
 }
 

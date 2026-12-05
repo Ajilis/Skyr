@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -149,8 +150,10 @@ fun MeetingsScreen(
         bottomBar = bottomBar,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize().readingWidth()) {
-            if (missingModels.isNotEmpty()) {
+        // one list for everything, the card and the search box included: in landscape or with large text they scroll
+        // away instead of leaving no room for the meetings; the bottom stays clear of the floating button
+        LazyColumn(Modifier.padding(padding).fillMaxSize().readingWidth(), contentPadding = PaddingValues(bottom = FAB_CLEARANCE)) {
+            if (missingModels.isNotEmpty()) item(key = "models") {
                 // "Parakeet TDT 0.6B v3 (0,67 GB), Qwen3 1.7B (1,83 GB)"
                 val context = LocalContext.current
                 val list = missingModels.joinToString(", ") { "${it.name} (${context.getString(R.string.model_size, gigabytes(it))})" }
@@ -162,17 +165,21 @@ fun MeetingsScreen(
                 }
             }
             when (val status = imports) {
-                is ImportStatus.Running -> Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text(stringResource(R.string.importing, (status.progress * 100).roundToInt()), style = MaterialTheme.typography.bodyMedium)
-                    LinearProgressIndicator(progress = { status.progress }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                is ImportStatus.Running -> item(key = "import") {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text(stringResource(R.string.importing, (status.progress * 100).roundToInt()), style = MaterialTheme.typography.bodyMedium)
+                        LinearProgressIndicator(progress = { status.progress }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    }
                 }
-                is ImportStatus.Failed -> Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.import_failed, status.reason), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                    TextButton(onClick = vm::dismissImportError) { Text(stringResource(R.string.close)) }
+                is ImportStatus.Failed -> item(key = "import") {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.import_failed, status.reason), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                        TextButton(onClick = vm::dismissImportError) { Text(stringResource(R.string.close)) }
+                    }
                 }
                 ImportStatus.Idle -> Unit
             }
-            if (meetings.isNotEmpty()) {
+            if (meetings.isNotEmpty()) item(key = "search") {
                 // search the meetings by their words; Ask is in the bottom bar
                 OutlinedTextField(
                     value = query,
@@ -188,50 +195,47 @@ fun MeetingsScreen(
                 )
             }
             val found = results
-            if (found != null) {
-                if (found.isEmpty()) {
-                    Text(
-                        stringResource(R.string.search_nothing, query.trim()),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    )
-                    TextButton(onClick = onAsk, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.search_ask_instead)) }
-                } else {
-                    LazyColumn {
-                        items(found, key = { it.meeting.id }) { hit ->
-                            val at = when (hit.where) {
-                                Where.TRANSCRIPT -> OpenAt(MeetingTab.TRANSCRIPT, hit.atMs)
-                                Where.DOCUMENT -> OpenAt(MeetingTab.DOCUMENTS, template = hit.template)
-                                Where.NOTES -> OpenAt(MeetingTab.MINE)
-                                Where.TITLE -> null
-                            }
-                            Column(Modifier.animateItem()) {
-                                SwipeToDelete(swipe(hit.meeting)) {
-                                    SearchRow(hit, onClick = { touch { onOpen(hit.meeting.id, at) } })
-                                }
-                                HorizontalDivider()
-                            }
-                        }
+            when {
+                found != null && found.isEmpty() -> item(key = "nothing") {
+                    Column {
+                        Text(
+                            stringResource(R.string.search_nothing, query.trim()),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                        TextButton(onClick = onAsk, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.search_ask_instead)) }
                     }
                 }
-            } else if (meetings.isEmpty()) {
-                Column(
-                    Modifier.fillMaxSize().padding(32.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.empty_body), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            } else {
-                LazyColumn {
-                    items(meetings, key = { it.id }) { meeting ->
-                        Column(Modifier.animateItem()) {
-                            SwipeToDelete(swipe(meeting)) {
-                                MeetingRow(meeting, onClick = { touch { onOpen(meeting.id, null) } })
-                            }
-                            HorizontalDivider()
+                found != null -> items(found, key = { it.meeting.id }) { hit ->
+                    val at = when (hit.where) {
+                        Where.TRANSCRIPT -> OpenAt(MeetingTab.TRANSCRIPT, hit.atMs)
+                        Where.DOCUMENT -> OpenAt(MeetingTab.DOCUMENTS, template = hit.template)
+                        Where.NOTES -> OpenAt(MeetingTab.MINE)
+                        Where.TITLE -> null
+                    }
+                    Column(Modifier.animateItem()) {
+                        SwipeToDelete(swipe(hit.meeting)) {
+                            SearchRow(hit, onClick = { touch { onOpen(hit.meeting.id, at) } })
                         }
+                        HorizontalDivider()
+                    }
+                }
+                meetings.isEmpty() -> item(key = "empty") {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 64.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.empty_body), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                else -> items(meetings, key = { it.id }) { meeting ->
+                    Column(Modifier.animateItem()) {
+                        SwipeToDelete(swipe(meeting)) {
+                            MeetingRow(meeting, onClick = { touch { onOpen(meeting.id, null) } })
+                        }
+                        HorizontalDivider()
                     }
                 }
             }
@@ -244,6 +248,8 @@ private class RowSwipe(val enabled: Boolean, val open: Boolean, val onOpenChange
 
 /** how far a row slides to show its bin */
 private val BIN_WIDTH = 88.dp
+/** room under the last row, so the floating "New note" button never covers it (56 dp tall, 16 dp from the edge) */
+private val FAB_CLEARANCE = 96.dp
 /** a flick faster than this, per second, opens or closes a row however far it went */
 private val FLING = 600.dp
 
