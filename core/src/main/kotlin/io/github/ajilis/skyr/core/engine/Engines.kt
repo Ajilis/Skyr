@@ -48,6 +48,8 @@ data class ChatOptions(
     val before: List<String> = emptyList(),
     /** colder sampling for an answer that must come out the same each time */
     val temperature: Float? = null,
+    /** how far the reading of the prompt is: [done] of [total] tokens (a long transcript takes minutes on a phone) */
+    val onRead: ((done: Int, total: Int) -> Unit)? = null,
 )
 
 /** The embedding model: pieces of meetings and questions as vectors, for search by meaning. */

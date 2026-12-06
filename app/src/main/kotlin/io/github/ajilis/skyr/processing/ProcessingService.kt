@@ -157,15 +157,18 @@ class ProcessingService : Service() {
             busy.work.isNotEmpty() -> {
                 // the meeting furthest behind; 1 means its transcript is done and its notes are being written
                 val progress = busy.work.values.min()
+                // how far its documents are, when they are being written
+                val writing = busy.work.entries.minByOrNull { it.value }?.key?.let { busy.writing[it] }?.takeIf { progress >= 1f }
                 builder.setContentTitle(getString(R.string.processing_title))
                     .setContentText(
                         when {
                             busy.work.size > 1 -> getString(R.string.processing_many, busy.work.size)
+                            writing != null -> getString(R.string.writing_percent, (writing * 100).roundToInt())
                             progress >= 1f -> getString(R.string.state_writing_notes)
                             else -> getString(R.string.processing_percent, (progress * 100).roundToInt())
                         },
                     )
-                    .setProgress(100, (progress * 100).roundToInt(), progress >= 1f)
+                    .setProgress(100, ((writing ?: progress) * 100).roundToInt(), progress >= 1f && writing == null)
             }
             busy.backup is BackupStatus.Running && busy.work.isEmpty() -> {
                 val b = busy.backup as BackupStatus.Running

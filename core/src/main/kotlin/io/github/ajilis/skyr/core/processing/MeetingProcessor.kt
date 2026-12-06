@@ -69,6 +69,8 @@ class MeetingProcessor(
         onToken: (String) -> Unit = {},
         onProgress: (Float) -> Unit = {},
         onDocument: (String) -> Unit = {},
+        /** how far the documents are written, 0..1 ([WritingProgress]) */
+        onWriting: (Float) -> Unit = {},
     ) {
         val meeting = store.get(id) ?: return
         try {
@@ -89,7 +91,7 @@ class MeetingProcessor(
             if (fresh || meeting.state == MeetingState.VOICES) segments = tellVoices(id, segments, onProgress)
             // the transcript is done (or was already there): what is left is the documents
             onProgress(1f)
-            writeDocuments(id, segments, autoTemplates(), null, onToken, onDocument)
+            writeDocuments(id, segments, autoTemplates(), null, onToken, onDocument, onWriting)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -113,6 +115,7 @@ class MeetingProcessor(
         onToken: (String) -> Unit = {},
         onProgress: (Float) -> Unit = {},
         onDocument: (String) -> Unit = {},
+        onWriting: (Float) -> Unit = {},
     ) {
         val meeting = store.get(id) ?: return
         try {
@@ -143,7 +146,7 @@ class MeetingProcessor(
                 )
             }
             // nothing transcribed before (a first try that failed): all of it is, now
-            if (before.isEmpty()) return process(id, onToken, onProgress, onDocument)
+            if (before.isEmpty()) return process(id, onToken, onProgress, onDocument, onWriting)
 
             val started = clock()
             val heard = transcriber.transcribe(part, meeting.language, onProgress)
@@ -157,7 +160,7 @@ class MeetingProcessor(
             }
             segments = tellVoices(id, segments, onProgress)
             onProgress(1f)
-            writeDocuments(id, segments, (autoTemplates() + rewrite).distinctBy { it.id }, null, onToken, onDocument)
+            writeDocuments(id, segments, (autoTemplates() + rewrite).distinctBy { it.id }, null, onToken, onDocument, onWriting)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -204,10 +207,11 @@ class MeetingProcessor(
         instruction: String? = null,
         onToken: (String) -> Unit = {},
         onDocument: (String) -> Unit = {},
+        onWriting: (Float) -> Unit = {},
     ) {
         store.get(id) ?: return
         try {
-            writeDocuments(id, store.transcript(id), templates, instruction?.trim()?.ifEmpty { null }, onToken, onDocument)
+            writeDocuments(id, store.transcript(id), templates, instruction?.trim()?.ifEmpty { null }, onToken, onDocument, onWriting)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -222,6 +226,7 @@ class MeetingProcessor(
         instruction: String?,
         onToken: (String) -> Unit,
         onDocument: (String) -> Unit,
+        onWriting: (Float) -> Unit = {},
     ) {
         val mine = store.notes(id).mine
         if (templates.isEmpty() || (segments.isEmpty() && mine.isBlank())) {
@@ -229,19 +234,23 @@ class MeetingProcessor(
             return
         }
         store.setState(id, MeetingState.WRITING_NOTES)
+        val progress = WritingProgress(templates.size, onWriting)
+        val llm = progress.wrap(llm)
         val vocabulary = details()
         // the title comes with the notes; without them, with the first other document, unless the person typed one
         val titled = templates.firstOrNull { it.id != Templates.NOTES }?.id?.takeIf { templates.none { t -> t.id == Templates.NOTES } }
-        for (t in templates) {
+        for ((i, t) in templates.withIndex()) {
             currentCoroutineContext().ensureActive()
             val meeting = store.get(id) ?: return
             val language = meeting.language ?: defaultLanguage()
+            progress.document(i)
             onDocument(t.id)
             val started = clock()
             if (t.id == Templates.NOTES) {
                 val result = NotesWriter(llm).write(
                     EnhanceInput(title = meeting.title, attendees = meeting.attendees, mine = mine, segments = segments, language = language, note = instruction),
                     onToken = onToken,
+                    onPart = progress::part,
                     // its details are asked after the title, while the model has the transcript in mind
                     vocabulary = vocabulary,
                 )
@@ -265,12 +274,14 @@ class MeetingProcessor(
                     ),
                     onToken = onToken,
                     wantTitle = t.id == titled && meeting.titleSource == TitleSource.GENERIC,
+                    onPart = progress::part,
                 )
                 store.setDocument(id, DocumentInfo(t.id, t.name, now(), clock() - started, llm.modelName(), instruction), result.markdown)
                 result.title?.let { title ->
                     store.update(id) { c -> if (c.titleSource == TitleSource.GENERIC) c.copy(title = title, titleSource = TitleSource.AUTO) else c }
                 }
             }
+            progress.documentDone()
         }
         // the tags a title's words and the library templates written give, found without the model
         val rules = DetailsRules.fromTemplates(templates)

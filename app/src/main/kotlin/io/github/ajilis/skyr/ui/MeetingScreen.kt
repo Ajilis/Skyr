@@ -127,6 +127,7 @@ fun MeetingScreen(
     val ui by vm.state.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     val adding by vm.adding.collectAsStateWithLifecycle()
+    val writing by vm.writing.collectAsStateWithLifecycle()
     val addError by vm.addError.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
     val templates by vm.templates.collectAsStateWithLifecycle()
@@ -357,7 +358,7 @@ fun MeetingScreen(
                 }
             }
 
-            Progress(meeting.state, progress, meeting.error, onRetry = vm::process, onSettings = onSettings, modelName = vm::modelName)
+            Progress(meeting.state, progress, meeting.error, onRetry = vm::process, onSettings = onSettings, modelName = vm::modelName, writing = writing)
             // a recording being added: read first, then transcribed (the progress above)
             adding?.let { p ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -686,6 +687,8 @@ private fun Progress(
     onRetry: () -> Unit,
     onSettings: () -> Unit,
     modelName: (String) -> String,
+    /** how far the documents are written, once they are being written */
+    writing: Float? = null,
 ) {
     when (state) {
         MeetingState.TRANSCRIBING -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -707,8 +710,13 @@ private fun Progress(
             }
         }
         MeetingState.WRITING_NOTES -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(stateLabel(state)))
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (writing != null) {
+                Text(stringResource(R.string.writing_percent, (writing * 100).roundToInt()))
+                LinearProgressIndicator(progress = { writing }, modifier = Modifier.fillMaxWidth())
+            } else {
+                Text(stringResource(stateLabel(state)))
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
         }
         MeetingState.FAILED -> {
             val missingModel = error?.takeIf { it.startsWith(MissingModelException.MISSING_MODEL) }?.removePrefix(MissingModelException.MISSING_MODEL)

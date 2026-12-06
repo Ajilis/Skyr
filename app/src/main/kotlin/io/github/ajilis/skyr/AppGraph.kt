@@ -95,6 +95,8 @@ data class Busy(
     val asking: Int = 0,
     /** a backup being written or restored */
     val backup: BackupStatus = BackupStatus.Idle,
+    /** how far the documents are written, by meeting, once its transcript is done (work at 1) */
+    val writing: Map<String, Float> = emptyMap(),
 ) {
     val running: List<DownloadStatus.Running> get() = downloads.values.filterIsInstance<DownloadStatus.Running>()
     val any: Boolean get() = work.isNotEmpty() || importing is ImportStatus.Running || running.isNotEmpty() || asking > 0 || backup is BackupStatus.Running
@@ -293,6 +295,10 @@ class AppGraph(context: Context) {
     private val _work = MutableStateFlow<Map<String, Float>>(emptyMap())
     /** meetings being processed, with how far their transcription is (0..1; 1 while the notes are written) */
     val work: StateFlow<Map<String, Float>> = _work.asStateFlow()
+    private val _writing = MutableStateFlow<Map<String, Float>>(emptyMap())
+    /** how far the documents of a meeting are written, 0..1, while they are (WritingProgress) */
+    val writing: StateFlow<Map<String, Float>> = _writing.asStateFlow()
+    private fun writingAt(id: String, p: Float) = _writing.update { it + (id to p) }
 
     private val _live = MutableStateFlow<Map<String, LiveDocument>>(emptyMap())
     /** the document being written, by meeting, as the model writes it */
@@ -323,8 +329,8 @@ class AppGraph(context: Context) {
     val backupStatus: StateFlow<BackupStatus> = _backup.asStateFlow()
 
     /** transcriptions, the import, the downloads, the questions and a backup under way, together */
-    val busy: Flow<Busy> = combine(work, imports, downloads, asking, backupStatus) { w, i, d, a, b -> Busy(w, i, d, a.size, b) }
-    fun busyNow() = Busy(work.value, imports.value, downloads.value, asking.value.size, backupStatus.value)
+    val busy: Flow<Busy> = combine(combine(work, writing) { w, wr -> w to wr }, imports, downloads, asking, backupStatus) { (w, wr), i, d, a, b -> Busy(w, i, d, a.size, b, wr) }
+    fun busyNow() = Busy(work.value, imports.value, downloads.value, asking.value.size, backupStatus.value, writing.value)
 
     /** what a backup would weigh, with or without the audio */
     suspend fun backupSize(withAudio: Boolean): Long = withContext(Dispatchers.IO) { backups.size(withAudio) }
@@ -397,10 +403,12 @@ class AppGraph(context: Context) {
                             onToken = { text -> liveAdd(id, text) },
                             onProgress = { p -> _work.update { it + (id to p) } },
                             onDocument = { t -> liveStart(id, t) },
+                            onWriting = { p -> writingAt(id, p) },
                         )
                     }
                 } finally {
                     _live.update { it - id }
+                    _writing.update { it - id }
                     _work.update { it - id }
                     reindex()
                 }
@@ -439,6 +447,7 @@ class AppGraph(context: Context) {
                             onToken = { text -> liveAdd(id, text) },
                             onProgress = { p -> _work.update { it + (id to p) } },
                             onDocument = { t -> liveStart(id, t) },
+                            onWriting = { p -> writingAt(id, p) },
                         )
                     }
                 } catch (e: CancellationException) {
@@ -448,6 +457,7 @@ class AppGraph(context: Context) {
                 } finally {
                     part.delete()
                     _adding.update { it - id }
+                    _writing.update { it - id }
                     _live.update { it - id }
                     _work.update { it - id }
                     reindex()
@@ -476,10 +486,16 @@ class AppGraph(context: Context) {
                     _work.update { it + (id to 1f) }
                     pauseIndex()
                     oneAtATime.withLock {
-                        processor.write(id, chosen, instruction, onToken = { text -> liveAdd(id, text) }, onDocument = { t -> liveStart(id, t) })
+                        processor.write(
+                            id, chosen, instruction,
+                            onToken = { text -> liveAdd(id, text) },
+                            onDocument = { t -> liveStart(id, t) },
+                            onWriting = { p -> writingAt(id, p) },
+                        )
                     }
                 } finally {
                     _live.update { it - id }
+                    _writing.update { it - id }
                     _work.update { it - id }
                     reindex()
                 }

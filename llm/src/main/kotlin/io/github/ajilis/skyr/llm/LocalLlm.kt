@@ -59,9 +59,15 @@ class LocalLlm(
         val parts = ChatFormat.parts(m.architecture, options.before + prompt)
         val sampling = Sampling.forArchitecture(m.architecture).let { s -> options.temperature?.let { s.copy(temperature = it) } ?: s }
         val stream = ControlText.Stream()
-        val sink = TokenSink { bytes ->
-            val shown = stream.push(String(bytes, Charsets.UTF_8))
-            if (shown.isNotEmpty()) onToken(shown)
+        val sink = object : TokenSink {
+            override fun onRead(done: Int, total: Int) {
+                options.onRead?.invoke(done, total)
+            }
+
+            override fun onText(text: ByteArray) {
+                val shown = stream.push(String(text, Charsets.UTF_8))
+                if (shown.isNotEmpty()) onToken(shown)
+            }
         }
         val answer = stoppable { abort ->
             NativeLlm.generate(

@@ -136,7 +136,9 @@ size_t complete_utf8(const std::string & s) {
  * Reads [tokens] from position [from] on, [n_batch] at a time; logits only for the very last. Returns llama.cpp's
  * code: 0 done, 2 stopped, anything else a failure. What was read before a stop or failure stays in [llm->held].
  */
-int32_t read_in(Llm * llm, const std::vector<llama_token> & tokens, size_t from) {
+// reads tokens[from..] into the context a batch at a time; after each, tells [sink] how many of them are read
+// (onRead(done, total): the reading of a long prompt takes minutes on a phone, and the screen shows how far it is)
+int32_t read_in(Llm * llm, const std::vector<llama_token> & tokens, size_t from, JNIEnv * env, jobject sink, jmethodID on_read) {
     const size_t n_batch = llama_n_batch(llm->ctx);
     llama_batch_ext * batch = llama_batch_ext_init(llm->ctx);
     int32_t code = 0;
@@ -152,6 +154,10 @@ int32_t read_in(Llm * llm, const std::vector<llama_token> & tokens, size_t from)
         code = llama_process(llm->ctx, LLAMA_PROCESS_TYPE_DECODE, batch);
         if (code != 0) break;
         llm->held.insert(llm->held.end(), tokens.begin() + (long) start, tokens.begin() + (long) end);
+        if (on_read != nullptr) {
+            env->CallVoidMethod(sink, on_read, (jint) (end - from), (jint) (tokens.size() - from));
+            if (env->ExceptionCheck()) env->ExceptionClear();
+        }
         if (should_abort(&llm->abort)) { code = 2; break; }
     }
     llama_batch_ext_free(batch);
@@ -306,8 +312,14 @@ Java_io_github_ajilis_skyr_llm_NativeLlm_generate(
     }
     llm->held.resize(same);
 
+    jclass sink_class = env->GetObjectClass(sink);
+    jmethodID on_text = env->GetMethodID(sink_class, "onText", "([B)V");
+    jmethodID on_read = env->GetMethodID(sink_class, "onRead", "(II)V");
+    if (on_read == nullptr) env->ExceptionClear();
+    env->DeleteLocalRef(sink_class);
+
     const int64_t t0 = ggml_time_us();
-    int32_t code = read_in(llm, prompt, same);
+    int32_t code = read_in(llm, prompt, same, env, sink, on_read);
     if (code != 0) {
         llm->abort.store(nullptr);
         if (code == 2) return nullptr;
@@ -327,10 +339,6 @@ Java_io_github_ajilis_skyr_llm_NativeLlm_generate(
     if (min_p > 0.0f) llama_sampler_chain_add(chain, llama_sampler_init_min_p(min_p, 1));
     llama_sampler_chain_add(chain, llama_sampler_init_temp(temperature));
     llama_sampler_chain_add(chain, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
-
-    jclass sink_class = env->GetObjectClass(sink);
-    jmethodID on_text = env->GetMethodID(sink_class, "onText", "([B)V");
-    env->DeleteLocalRef(sink_class);
 
     std::string answer, pending;
     int written = 0;

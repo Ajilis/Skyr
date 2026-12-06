@@ -337,4 +337,5 @@
     <string name="add_recording_confirm">Ajouter</string>
     <string name="add_recording_reading">Lecture du fichier ajouté… %1$d %%</string>
     <string name="add_recording_failed">Ce fichier n\'a pas pu être ajouté : %1$s</string>
+    <string name="writing_percent">Rédaction… %1$d %%</string>
 </resources>

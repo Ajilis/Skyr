@@ -33,6 +33,8 @@ object FakeEngines {
 
         override suspend fun chat(prompt: String, onToken: (String) -> Unit, options: ChatOptions): String {
             prompts += prompt to options
+            // read at once, as a real model reads a prompt it already holds
+            options.onRead?.invoke(1, 1)
             val answer = when {
                 // no title: the stand-in knows nothing of the meeting, so a file's name (or "Untitled") stays as it is
                 prompt.startsWith("Now give this meeting a title") -> "NONE"

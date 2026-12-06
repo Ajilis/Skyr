@@ -66,7 +66,8 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   imprimé en noir et blanc).
 - Notes et titre écrits sur le téléphone avec llama.cpp, par le modèle que permet sa mémoire, comme Yogurt : Gemma 4
   E4B dès 12 Go, Gemma 4 E2B dès 6 Go, Qwen3 1.7B en dessous (modifiable dans Réglages). Les notes s'affichent pendant
-  qu'elles s'écrivent ; le titre suivant réutilise ce que le modèle a déjà lu de la transcription.
+  qu'elles s'écrivent, avec un pourcentage (la lecture de la transcription par le modèle, mesurée, puis l'écriture,
+  estimée) ; le titre suivant réutilise ce que le modèle a déjà lu de la transcription.
 - Recherche dans les réunions depuis la liste : titres, détails, documents, notes et ce qui a été dit, sans tenir compte des
   accents ni des pluriels ; un résultat ouvre la réunion à l'endroit trouvé (la ligne de transcription marquée).
 - « Demander à Skyr » : une question sur toutes ses réunions (« Qu'a-t-on décidé la semaine dernière ? », « Qu'a dit

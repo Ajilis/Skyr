@@ -54,7 +54,14 @@ data class DocumentResult(
  */
 class DocumentWriter(private val llm: Llm, private val parts: MutableMap<String, List<String>> = mutableMapOf()) {
 
-    suspend fun write(t: Template, input: DocumentInput, onToken: (String) -> Unit = {}, wantTitle: Boolean = false): DocumentResult {
+    suspend fun write(
+        t: Template,
+        input: DocumentInput,
+        onToken: (String) -> Unit = {},
+        wantTitle: Boolean = false,
+        /** part [part] (from 1) of a long meeting's [of] is being summarised */
+        onPart: (part: Int, of: Int) -> Unit = { _, _ -> },
+    ): DocumentResult {
         currentCoroutineContext().ensureActive()
         val language = languageName(input.language)
         val minutes = if (input.segments.isEmpty()) null
@@ -84,6 +91,7 @@ class DocumentWriter(private val llm: Llm, private val parts: MutableMap<String,
                 val pieces = splitForContext(transcript, target) { known[it] ?: roughTokens(it) }
                 pieces.mapIndexed { n, piece ->
                     currentCoroutineContext().ensureActive()
+                    onPart(n + 1, pieces.size)
                     tidyNotes(llm.chat(summaryPrompt(piece, n + 1, language), {}, ChatOptions(summary = true, maxTokens = SUMMARY_TOKENS)))
                 }.also { parts[key] = it }
             }

@@ -224,6 +224,9 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     /** how far this meeting's transcription is, 0..1, while it runs */
     val progress: StateFlow<Float?> = graph.work.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** how far its documents are written, 0..1, while they are */
+    val writing: StateFlow<Float?> = graph.writing.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** a recording being read to be added to this meeting: how far (0..1) */
     val adding: StateFlow<Float?> = graph.adding.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val addError: StateFlow<String?> = graph.addErrors.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

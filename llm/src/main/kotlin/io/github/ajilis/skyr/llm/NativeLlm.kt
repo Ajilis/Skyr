@@ -3,8 +3,12 @@ package io.github.ajilis.skyr.llm
 import android.util.Log
 import io.github.ajilis.skyr.core.engine.CpuFeatures
 
-/** Gets the answer as it is written: whole UTF-8 characters, possibly control tags (ControlText removes them). */
-fun interface TokenSink {
+/** Follows a call to the model: its reading of the prompt, then the answer as it is written. */
+interface TokenSink {
+    /** [done] of the prompt's [total] tokens to read are read (the part already in the context isn't counted) */
+    fun onRead(done: Int, total: Int)
+
+    /** the answer as it is written: whole UTF-8 characters, possibly control tags (ControlText removes them) */
     fun onText(text: ByteArray)
 }
 
