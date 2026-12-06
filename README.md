@@ -6,7 +6,7 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : version 1.4.0** (jalons M0 à M6, passes d'ergonomie, bibliothèque de modèles, détails des réunions). L'enregistrement, l'import de
+> **État : version 1.4.1** (jalons M0 à M6, passes d'ergonomie, bibliothèque de modèles, détails des réunions). L'enregistrement, l'import de
 > fichiers, la transcription (whisper.cpp : Parakeet et Whisper), la séparation des voix (sherpa-onnx : TitaNet), les
 > notes et documents (llama.cpp : Gemma 4 ou Qwen3, selon la mémoire du téléphone), la recherche et les réponses aux
 > questions se font sur le téléphone.
