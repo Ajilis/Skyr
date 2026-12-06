@@ -224,6 +224,13 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     /** how far this meeting's transcription is, 0..1, while it runs */
     val progress: StateFlow<Float?> = graph.work.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** a recording being read to be added to this meeting: how far (0..1) */
+    val adding: StateFlow<Float?> = graph.adding.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val addError: StateFlow<String?> = graph.addErrors.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    suspend fun peekAudio(uri: android.net.Uri) = graph.peekAudio(uri)
+    fun addRecording(uri: android.net.Uri, first: Boolean) = graph.addRecording(id, uri, first)
+    fun dismissAddError() = graph.dismissAddError(id)
+
     /** the parts the person chose to share, each under its heading; the transcript, if chosen, last */
     fun sections(chosen: Set<String>, names: Map<String, String>, labels: ExportLabels): List<ExportSection> {
         val ui = state.value

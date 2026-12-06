@@ -192,4 +192,46 @@ class MeetingProcessorTest {
         templates.delete(mine.id)
         assertTrue(TemplateStore(file).custom.value.isEmpty())
     }
+
+    /** a meeting transcribed from 2 s of audio, 10:00:00 to 10:00:02, and a second file of 1 s */
+    private suspend fun transcribedMeeting(): Pair<String, java.io.File> {
+        val id = stoppedMeeting()
+        store.update(id) { it.copy(startedAt = 36_000_000, endedAt = 36_002_000) }
+        MeetingProcessor(store, FakeTranscriber(), FakeLlm()).process(id)
+        val part = Files.createTempFile("skyr-part", ".wav").toFile()
+        WavWriter(part).use { it.write(ShortArray(16_000)) }
+        return id to part
+    }
+
+    @Test fun `a second recording added after, its lines follow, the meeting ends later, the notes are written again`() = runTest {
+        val (id, part) = transcribedMeeting()
+        store.setEnhancedNotes(id, "old notes")
+
+        MeetingProcessor(store, FakeTranscriber(), FakeLlm()).addRecording(id, part, first = false)
+
+        val after = store.get(id)!!
+        assertEquals(MeetingState.READY, after.state)
+        assertEquals(2_000L + MeetingProcessor.GAP_MS + 1_000, WavWriter.durationMs(store.audioFile(id)))
+        val lines = store.transcript(id)
+        assertEquals(2, lines.size)
+        assertEquals(0L, lines[0].startMs)
+        assertEquals(2_000L + MeetingProcessor.GAP_MS, lines[1].startMs)
+        assertEquals(36_000_000L, after.startedAt)
+        assertEquals(36_002_000L + MeetingProcessor.GAP_MS + 1_000, after.endedAt)
+        assertTrue(store.notes(id).enhanced != "old notes")
+    }
+
+    @Test fun `a second recording added before, its lines come first, the meeting's move later, it began earlier`() = runTest {
+        val (id, part) = transcribedMeeting()
+
+        MeetingProcessor(store, FakeTranscriber(), FakeLlm()).addRecording(id, part, first = true)
+
+        val after = store.get(id)!!
+        val lines = store.transcript(id)
+        assertEquals(listOf(0L, 1_000L + MeetingProcessor.GAP_MS), lines.map { it.startMs })
+        assertEquals(1_000L, lines[0].endMs)
+        assertEquals(36_000_000L - 1_000 - MeetingProcessor.GAP_MS, after.startedAt)
+        assertEquals(36_002_000L, after.endedAt)
+        assertEquals(MeetingState.READY, after.state)
+    }
 }

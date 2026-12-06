@@ -26,6 +26,9 @@ import io.github.ajilis.skyr.core.notes.NotesWriter
 import io.github.ajilis.skyr.core.store.MeetingStore
 import io.github.ajilis.skyr.core.voices.VoiceSeparator
 import kotlinx.coroutines.CancellationException
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -87,6 +90,74 @@ class MeetingProcessor(
             // the transcript is done (or was already there): what is left is the documents
             onProgress(1f)
             writeDocuments(id, segments, autoTemplates(), null, onToken, onDocument)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            store.setState(id, MeetingState.FAILED, e.message ?: e.toString())
+        }
+    }
+
+    /**
+     * Adds a second recording of the same meeting, [part] (16 kHz mono WAV), after its audio or, [first], before it.
+     * The two are joined into the meeting's audio with [GAP_MS] of silence between, then only [part] is transcribed:
+     * its lines go after the meeting's (or before them, which move later), the voices are told apart again over the
+     * whole (a name the person gave stays, and goes to the same voice in the new part), then the documents are written
+     * again: the automatic ones and [rewrite] (those the meeting had). The meeting's hours stretch to match: it ends
+     * later, or began earlier. Cut short once the audio is joined, it is transcribed again whole when it resumes.
+     */
+    suspend fun addRecording(
+        id: String,
+        part: File,
+        first: Boolean,
+        rewrite: List<Template> = emptyList(),
+        onToken: (String) -> Unit = {},
+        onProgress: (Float) -> Unit = {},
+        onDocument: (String) -> Unit = {},
+    ) {
+        val meeting = store.get(id) ?: return
+        try {
+            val audio = store.audioFile(id)
+            val before = store.transcript(id)
+            val oldMs = WavWriter.durationMs(audio)
+            val partMs = WavWriter.durationMs(part)
+            require(partMs > 0) { "the added file holds no audio" }
+            // the joined audio first, written beside the old and then put in its place
+            val joined = File(audio.parentFile, JOINED)
+            if (!audio.exists() || oldMs == 0L) {
+                part.copyTo(joined, overwrite = true)
+            } else if (first) {
+                WavWriter.join(part, audio, GAP_MS, joined)
+            } else {
+                WavWriter.join(audio, part, GAP_MS, joined)
+            }
+            // from here, a meeting cut short is transcribed again whole when it resumes, whatever its audio holds
+            store.update(id) { it.copy(state = MeetingState.TRANSCRIBING, error = null) }
+            Files.move(joined.toPath(), audio.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            val added = if (oldMs == 0L) partMs else partMs + GAP_MS
+            store.update(id) { m ->
+                val start = m.startedAt
+                val end = m.endedAt ?: start?.plus(oldMs)
+                m.copy(
+                    startedAt = if (first && start != null) start - added else start,
+                    endedAt = if (!first && end != null) end + added else end,
+                )
+            }
+            // nothing transcribed before (a first try that failed): all of it is, now
+            if (before.isEmpty()) return process(id, onToken, onProgress, onDocument)
+
+            val started = clock()
+            val heard = transcriber.transcribe(part, meeting.language, onProgress)
+            val took = clock() - started
+            fun List<Segment>.later(ms: Long) = map { it.copy(startMs = it.startMs + ms, endMs = it.endMs + ms) }
+            var segments = if (first) heard + before.later(added) else before + heard.later(oldMs + GAP_MS)
+            store.setTranscript(id, segments)
+            store.update(id) { m ->
+                val was = m.transcription
+                m.copy(transcription = TranscriptionRun((was?.audioMs ?: oldMs) + partMs, (was?.tookMs ?: 0) + took, transcriber.modelName(meeting.language)))
+            }
+            segments = tellVoices(id, segments, onProgress)
+            onProgress(1f)
+            writeDocuments(id, segments, (autoTemplates() + rewrite).distinctBy { it.id }, null, onToken, onDocument)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -238,6 +309,8 @@ class MeetingProcessor(
     fun recoverInterrupted(now: Long = System.currentTimeMillis()): List<String> {
         val again = mutableListOf<String>()
         for (m in store.list(includeTrashed = true)) {
+            // a recording being added when the app died: the meeting's own audio is still whole
+            File(store.audioFile(m.id).parentFile, JOINED).delete()
             when (m.state) {
                 MeetingState.RECORDING -> {
                     val audio = store.audioFile(m.id)
@@ -252,5 +325,11 @@ class MeetingProcessor(
             }
         }
         return again
+    }
+
+    companion object {
+        /** the silence put between two recordings joined into one meeting: a word never runs across the join */
+        const val GAP_MS = 1_000L
+        private const val JOINED = "audio.joined.wav"
     }
 }

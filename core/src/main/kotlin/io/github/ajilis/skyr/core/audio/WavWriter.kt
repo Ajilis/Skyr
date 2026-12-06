@@ -104,6 +104,40 @@ class WavWriter(
             return true
         }
 
+        /**
+         * Writes [first], [gapMs] of silence, then [second] into [out]: two recordings of one meeting as one file. The
+         * files are copied a piece at a time (an hour is 115 MB); [out] is written whole, then the caller moves it.
+         */
+        fun join(first: File, second: File, gapMs: Long, out: File, sampleRate: Int = SAMPLE_RATE) {
+            require(isCanonical(first, sampleRate) && isCanonical(second, sampleRate)) { "not 16 kHz mono 16-bit WAV files" }
+            WavWriter(out, sampleRate).use { w ->
+                fun copy(from: File) = RandomAccessFile(from, "r").use { input ->
+                    val bytes = ByteArray(COPY_BYTES)
+                    val shorts = ShortArray(COPY_BYTES / 2)
+                    var left = (input.length() - HEADER_BYTES) and 1L.inv()
+                    input.seek(HEADER_BYTES)
+                    while (left > 0) {
+                        val n = minOf(left, COPY_BYTES.toLong()).toInt()
+                        input.readFully(bytes, 0, n)
+                        ByteBuffer.wrap(bytes, 0, n).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(shorts, 0, n / 2)
+                        w.write(shorts, n / 2)
+                        left -= n
+                    }
+                }
+                copy(first)
+                var silence = gapMs * sampleRate / 1000
+                val zeros = ShortArray(sampleRate / 10)
+                while (silence > 0) {
+                    val n = minOf(silence, zeros.size.toLong()).toInt()
+                    w.write(zeros, n)
+                    silence -= n
+                }
+                copy(second)
+            }
+        }
+
+        private const val COPY_BYTES = 256 * 1024
+
         /** Milliseconds of audio in a canonical file, from its length. */
         fun durationMs(file: File, sampleRate: Int = SAMPLE_RATE): Long =
             if (!file.exists()) 0 else ((file.length() - HEADER_BYTES).coerceAtLeast(0) / 2) * 1000 / sampleRate

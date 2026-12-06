@@ -42,4 +42,22 @@ class WavWriterTest {
         assertFalse(WavWriter.isCanonical(file))
         assertFalse(WavWriter.repair(file))
     }
+
+    @Test fun `two recordings join into one, a silence between them`() {
+        val dir = Files.createTempDirectory("skyr-join").toFile()
+        val a = File(dir, "a.wav").also { f -> WavWriter(f).use { it.write(ShortArray(16_000) { 100 }) } }
+        val b = File(dir, "b.wav").also { f -> WavWriter(f).use { it.write(ShortArray(8_000) { 200 }) } }
+        val out = File(dir, "out.wav")
+        WavWriter.join(a, b, 500, out)
+        assertTrue(WavWriter.isCanonical(out))
+        assertEquals(1_000L + 500 + 500, WavWriter.durationMs(out))
+        WavReader(out).use { r ->
+            assertEquals(16_000L + 8_000 + 8_000, r.samples)
+            assertEquals(100 / 32768f, r.read(15_999, 1)[0])
+            assertEquals(0f, r.read(16_000, 1)[0])
+            assertEquals(0f, r.read(23_999, 1)[0])
+            assertEquals(200 / 32768f, r.read(24_000, 1)[0])
+            assertEquals(200 / 32768f, r.read(31_999, 1)[0])
+        }
+    }
 }

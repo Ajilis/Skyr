@@ -58,6 +58,28 @@ class AudioImporter(private val context: Context, private val store: MeetingStor
         }
     }
 
+    /** A file to add to a meeting, read without decoding it: its name, when it began (if known), how long it lasts. */
+    data class Peek(val name: String?, val startedAt: Long?, val durationMs: Long?)
+
+    fun peek(uri: Uri): Peek {
+        val name = displayName(uri)
+        val (date, duration) = runCatching {
+            MediaMetadataRetriever().use { r ->
+                r.setDataSource(context, uri)
+                r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE) to
+                    r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0 }
+            }
+        }.getOrDefault(null to null)
+        val start = duration?.let { RecordedAt.start(date, name, lastModified(uri), it, now = System.currentTimeMillis()) }
+        return Peek(name, start, duration)
+    }
+
+    /** decodes [uri] into [target] (16 kHz mono WAV) as an import does, to add it to a meeting; [onProgress] 0..1 */
+    suspend fun decodeTo(uri: Uri, target: File, onProgress: (Float) -> Unit = {}) = withContext(Dispatchers.IO) {
+        decodeWithRetries(uri, target, onProgress)
+        if (WavWriter.durationMs(target) <= 0) throw NotAudioException("the file holds no audio")
+    }
+
     /**
      * Android may take a decoder back from an app it no longer shows (MediaCodec's "reclaimed" error), or stop it while
      * the app was frozen: the file is then decoded again from the start, a few times, before giving up.

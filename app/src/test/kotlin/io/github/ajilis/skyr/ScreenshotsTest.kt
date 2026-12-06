@@ -89,6 +89,8 @@ class ScreenshotsTest {
                 Segment(15_000, 22_000, "C'est acceptable si on décale le salon de mars à juin.", "Sophie Laurent"),
                 Segment(22_000, 30_000, "D'accord. Marc envoie le budget révisé avant vendredi.", "Claire Martin"),
             ))
+            // its audio, so that a recording can be added to it (a short silence: the screens only need it to exist)
+            io.github.ajilis.skyr.core.audio.WavWriter(store.audioFile(m.id)).use { it.write(ShortArray(1_600)) }
             store.setEnhancedNotes(m.id, """
                 ## Décisions
                 - Le budget marketing du premier trimestre passe à **42 000 €**.

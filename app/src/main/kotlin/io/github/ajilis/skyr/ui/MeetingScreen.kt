@@ -1,6 +1,7 @@
 package io.github.ajilis.skyr.ui
 
 import android.Manifest
+import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -68,6 +70,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.ajilis.skyr.canDelete
 import io.github.ajilis.skyr.graph
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.importing.AudioImporter
 import io.github.ajilis.skyr.ui.theme.readingWidth
 import io.github.ajilis.skyr.ui.theme.Dimens
 import io.github.ajilis.skyr.core.details.DetailsLabels
@@ -123,6 +126,8 @@ fun MeetingScreen(
 ) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
+    val adding by vm.adding.collectAsStateWithLifecycle()
+    val addError by vm.addError.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
     val templates by vm.templates.collectAsStateWithLifecycle()
     val pdfHeader by vm.pdfHeader.collectAsStateWithLifecycle()
@@ -179,6 +184,11 @@ fun MeetingScreen(
         scroll.animateScrollBy(y - viewportY - 160f)
     }
 
+    /** a recording picked to add to this meeting, with what its file says, while the person says where it goes */
+    var toAdd by remember { mutableStateOf<Pair<Uri, AudioImporter.Peek>?>(null) }
+    val pickRecording = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { u -> scope.launch { toAdd = u to vm.peekAudio(u) } }
+    }
     val askForMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         micDenied = granted[Manifest.permission.RECORD_AUDIO] != true
         if (!micDenied) RecordingService.start(context, vm.id)
@@ -278,6 +288,10 @@ fun MeetingScreen(
                 )
             }
 
+            toAdd?.let { (uri, file) ->
+                AddRecordingDialog(file, meeting, onDismiss = { toAdd = null }, onAdd = { first -> vm.addRecording(uri, first); toAdd = null })
+            }
+
             // its details: follow-up, client, project, place, the nature its library documents give, tags
             val natures = meeting.documents.filter { d -> vm.templateLibrary.any { it.id == d.template } }.map { it.name }
             DetailsRow(meeting, natures, onEdit = { editingDetails = true })
@@ -344,6 +358,19 @@ fun MeetingScreen(
             }
 
             Progress(meeting.state, progress, meeting.error, onRetry = vm::process, onSettings = onSettings, modelName = vm::modelName)
+            // a recording being added: read first, then transcribed (the progress above)
+            adding?.let { p ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.add_recording_reading, (p * 100).roundToInt()))
+                    LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+            addError?.let { reason ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.add_recording_failed, reason), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                    TextButton(onClick = vm::dismissAddError) { Text(stringResource(R.string.ok)) }
+                }
+            }
 
             // each tab as wide as its word, never cut in two by large type: the row scrolls instead
             PrimaryScrollableTabRow(selectedTabIndex = shownTab, edgePadding = 0.dp) {
@@ -401,6 +428,16 @@ fun MeetingScreen(
                     }
                 }
                 TAB_TRANSCRIPT -> {
+                    // another file of the same meeting (a second part, a second phone), once this one is done
+                    val canAdd = ui.hasAudio && progress == null && adding == null && !recordingHere &&
+                        (meeting.state == MeetingState.READY || meeting.state == MeetingState.FAILED)
+                    if (canAdd) {
+                        OutlinedButton(onClick = { pickRecording.launch(arrayOf("audio/*")) }) {
+                            Icon(SkyrIcons.AddFile, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                            Text(stringResource(R.string.add_recording), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+                        }
+                        Text(stringResource(R.string.add_recording_help_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     meeting.transcription?.takeIf { it.tookMs > 0 && it.audioMs > 0 }?.let { run ->
                         val speed = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(run.audioMs.toDouble() / run.tookMs)
                         val text = stringResource(R.string.transcribed_in, spoken(run.audioMs), spoken(run.tookMs), speed)

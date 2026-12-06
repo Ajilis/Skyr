@@ -300,6 +300,13 @@ class AppGraph(context: Context) {
     private fun liveStart(id: String, template: String) = _live.update { it + (id to LiveDocument(template)) }
     private fun liveAdd(id: String, text: String) = _live.update { m -> m[id]?.let { m + (id to it.copy(text = it.text + text)) } ?: m }
 
+    private val _adding = MutableStateFlow<Map<String, Float>>(emptyMap())
+    /** recordings being read to be added to a meeting, by meeting: how far (0..1) */
+    val adding: StateFlow<Map<String, Float>> = _adding.asStateFlow()
+    private val _addErrors = MutableStateFlow<Map<String, String>>(emptyMap())
+    /** why the last recording added to a meeting couldn't be, by meeting */
+    val addErrors: StateFlow<Map<String, String>> = _addErrors.asStateFlow()
+
     private val _imports = MutableStateFlow<ImportStatus>(ImportStatus.Idle)
     val imports: StateFlow<ImportStatus> = _imports.asStateFlow()
 
@@ -401,6 +408,56 @@ class AppGraph(context: Context) {
         }
         ProcessingService.keepAlive(app)
     }
+
+    /** a file to add to a meeting, read without decoding it: its name, date and length */
+    suspend fun peekAudio(uri: Uri): AudioImporter.Peek = withContext(Dispatchers.IO) { importer.peek(uri) }
+
+    /**
+     * Adds the recording at [uri] to a meeting, after its audio or [first]: decoded as an import is, then joined to the
+     * meeting's audio; only it is transcribed, then the voices and the documents the meeting had are done again over
+     * the whole (MeetingProcessor.addRecording). A file that can't be read leaves the meeting as it was.
+     */
+    fun addRecording(id: String, uri: Uri, first: Boolean) {
+        synchronized(processing) {
+            if (processing[id]?.isActive == true) return
+            _addErrors.update { it - id }
+            _adding.update { it + (id to 0f) }
+            _work.update { it + (id to 0f) }
+            pauseIndex()
+            processing[id] = scope.launch {
+                val part = File(app.cacheDir, "added-$id.wav")
+                try {
+                    importer.decodeTo(uri, part) { p -> _adding.update { it + (id to p) } }
+                    _adding.update { it - id }
+                    val meeting = store.get(id) ?: return@launch
+                    // the documents it had, written again over the whole: the notes too, if it has them
+                    val had = meeting.documents.map { it.template } + listOfNotNull(Templates.NOTES.takeIf { store.notes(id).enhanced != null })
+                    val rewrite = had.mapNotNull { t -> (templates.value + templateLibrary).firstOrNull { it.id == t } }
+                    oneAtATime.withLock {
+                        processor.addRecording(
+                            id, part, first, rewrite,
+                            onToken = { text -> liveAdd(id, text) },
+                            onProgress = { p -> _work.update { it + (id to p) } },
+                            onDocument = { t -> liveStart(id, t) },
+                        )
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _addErrors.update { it + (id to (e.message ?: e.toString())) }
+                } finally {
+                    part.delete()
+                    _adding.update { it - id }
+                    _live.update { it - id }
+                    _work.update { it - id }
+                    reindex()
+                }
+            }
+        }
+        ProcessingService.keepAlive(app)
+    }
+
+    fun dismissAddError(id: String) = _addErrors.update { it - id }
 
     /**
      * Writes [templateIds] for a transcribed meeting, after whatever it is doing now; with the person's [instruction]
