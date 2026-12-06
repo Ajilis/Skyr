@@ -20,6 +20,7 @@ object DetailsPrompt {
         "Terrain" to "work on site: an intervention, a building site, a visit, an audit",
         "Client" to "with an existing client",
         "Prospect" to "with a possible client, not yet one",
+        "Personnel" to "a private matter, not work: family, health, home, the person's own affairs",
     )
 
     /** the question, following on from the notes the model just wrote */

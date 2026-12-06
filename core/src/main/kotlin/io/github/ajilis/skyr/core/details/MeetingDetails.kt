@@ -26,7 +26,7 @@ data class Found(
 
 object Tags {
     /** offered from the start; the person's own come after (those already on a meeting) */
-    val SUGGESTED = listOf("Projet", "Commercial", "Terrain", "Client", "Prospect")
+    val SUGGESTED = listOf("Projet", "Commercial", "Terrain", "Client", "Prospect", "Personnel")
     const val MAX_LENGTH = 30
 
     /** a tag as kept: trimmed, one space between words, a capital first, not too long; empty when nothing is left */
@@ -55,6 +55,8 @@ object DetailsRules {
         "Terrain" to listOf("chantier", "intervention", "terrain", "maintenance", "dépannage", "visite de site", "audit"),
         "Client" to listOf("client", "clients", "cliente"),
         "Prospect" to listOf("prospect", "prospects", "prospection", "découverte"),
+        // "perso" only: "personnel" in a title is as often the staff ("réunion du personnel")
+        "Personnel" to listOf("perso"),
     )
 
     /** a library group's tag: a COPIL is about a project, a site report is work on site */

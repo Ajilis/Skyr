@@ -12,13 +12,16 @@ class DetailsTest {
 
     @Test fun `tags are kept clean and once each, whatever their case and accents`() {
         assertEquals("À facturer", Tags.clean("  à   facturer "))
-        assertEquals(listOf("Projet", "Commercial", "Terrain", "Client", "Prospect", "Urgent"), vocabulary)
+        assertEquals(listOf("Projet", "Commercial", "Terrain", "Client", "Prospect", "Personnel", "Urgent"), vocabulary)
         assertEquals(listOf("Terrain", "Urgent"), Tags.merge(listOf("Terrain"), listOf("terrain", "urgent", "  ", "Urgent")))
         assertTrue(Tags.same("Réunion", "reunion"))
     }
 
     @Test fun `a title's words and the library templates written give tags`() {
         assertEquals(listOf("Prospect"), DetailsRules.fromTitle("Appel prospect Dupont SA").tags)
+        assertEquals(listOf("Personnel"), DetailsRules.fromTitle("RDV perso banque").tags)
+        // the staff, not a private matter
+        assertEquals(emptyList<String>(), DetailsRules.fromTitle("Réunion du personnel").tags)
         assertEquals(listOf("Projet"), DetailsRules.fromTitle("COPIL projet Atlas").tags)
         assertEquals(listOf("Terrain"), DetailsRules.fromTitle("Réunion de chantier, lot 3").tags)
         assertEquals(listOf("Commercial", "Client"), DetailsRules.fromTitle("Devis client Martin").tags)

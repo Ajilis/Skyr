@@ -51,7 +51,7 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   chaque réunion ; les autres sont à un toucher, triés selon le type de rencontre, et un titre qui en nomme un
   (« COPIL », « chantier ») le coche. « Importer des modèles » lit un JSON ou une archive ZIP au format
   « Professional Document Generator » ; la bibliothèque est dans `core/src/main/resources/library-templates.json`.
-- Détails de chaque réunion : étiquettes (Projet, Commercial, Terrain, Client, Prospect proposées, plus les vôtres),
+- Détails de chaque réunion : étiquettes (Projet, Commercial, Terrain, Client, Prospect, Personnel proposées, plus les vôtres),
   client ou prospect, projet ou affaire, lieu et suivi (à traiter, en cours, terminé). Skyr les trouve seul, sans
   jamais remplacer ce que vous avez saisi : les mots du titre (« prospect », « chantier », « devis »…), le groupe des
   modèles de la bibliothèque écrits, le lieu de l'événement de l'agenda, et, juste après le titre, une question de plus
