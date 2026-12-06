@@ -485,7 +485,7 @@ fun MeetingScreen(
             ChooseSheet(
                 templates = templates,
                 written = docs.toSet(),
-                library = vm.library,
+                library = vm.templateLibrary,
                 title = meeting.title,
                 kind = meeting.kind,
                 attendees = meeting.attendees.joinToString(", ") { it.name },

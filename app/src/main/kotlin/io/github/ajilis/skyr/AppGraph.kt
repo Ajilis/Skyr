@@ -158,7 +158,7 @@ class AppGraph(context: Context) {
     val templateStore = TemplateStore(File(app.filesDir, "templates.json"))
 
     /** Skyr's library: templates for meetings, projects, sales and work on site, in French (TemplateFormat) */
-    val library: List<Template> = TemplateFormat.library
+    val templateLibrary: List<Template> = TemplateFormat.library
 
     /**
      * the templates offered when choosing what to write: the built-in ones first, in the person's language, then the
@@ -167,7 +167,7 @@ class AppGraph(context: Context) {
     val templates: StateFlow<List<Template>> = combine(templateStore.custom, settings.libraryOn) { custom, on -> offered(custom, on) }
         .stateIn(scope, SharingStarted.Eagerly, offered(templateStore.custom.value, settings.libraryOn.value))
 
-    private fun offered(custom: List<Template>, on: Set<String>) = builtInTemplates() + library.filter { it.id in on } + custom
+    private fun offered(custom: List<Template>, on: Set<String>) = builtInTemplates() + templateLibrary.filter { it.id in on } + custom
 
     /**
      * Adds the templates in the file at [uri] to the person's own: a JSON file (one template or a list) or a ZIP such
@@ -178,7 +178,7 @@ class AppGraph(context: Context) {
         // a ZIP starts with "PK"
         val found = if (bytes.size > 1 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) TemplateFormat.parseZip(bytes.inputStream())
         else runCatching { TemplateFormat.parse(bytes.decodeToString()) }.getOrDefault(emptyList())
-        val taken = (Templates.BUILT_IN + library.map { it.id } + templateStore.custom.value.map { it.id }).toMutableSet()
+        val taken = (Templates.BUILT_IN + templateLibrary.map { it.id } + templateStore.custom.value.map { it.id }).toMutableSet()
         found.forEach { t ->
             val id = generateSequence(1) { it + 1 }.map { n -> if (n == 1) t.id else "${t.id.take(44)}-$n" }.first { it !in taken }
             taken += id
@@ -365,7 +365,7 @@ class AppGraph(context: Context) {
      */
     fun writeDocuments(id: String, templateIds: List<String>, instruction: String? = null) {
         // the library's too: a title can tick one the person hasn't turned on
-        val chosen = templateIds.mapNotNull { t -> (templates.value + library).firstOrNull { it.id == t } }
+        val chosen = templateIds.mapNotNull { t -> (templates.value + templateLibrary).firstOrNull { it.id == t } }
         if (chosen.isEmpty()) return
         synchronized(processing) {
             val before = processing[id]

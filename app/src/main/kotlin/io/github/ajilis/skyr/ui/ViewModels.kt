@@ -174,7 +174,7 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     /** every template, built-in and the person's own */
     val templates = graph.templates
     /** the whole library: a meeting's title can suggest one the person hasn't turned on */
-    val library = graph.library
+    val templateLibrary = graph.templateLibrary
     /** the line at the top of a shared PDF, kept from one share to the next */
     val pdfHeader = graph.settings.pdfHeader
     fun setPdfHeader(text: String) = graph.settings.setPdfHeader(text)
@@ -251,7 +251,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     fun setAuto(template: String, auto: Boolean) = graph.settings.setAuto(template, auto)
 
     /** the library, and the templates of it the person always wants offered */
-    val library = graph.library
+    val templateLibrary = graph.templateLibrary
     val libraryOn = graph.settings.libraryOn
     fun setLibraryOn(template: String, on: Boolean) {
         graph.settings.setLibraryOn(template, on)

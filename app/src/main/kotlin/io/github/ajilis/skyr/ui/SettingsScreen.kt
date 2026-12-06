@@ -282,7 +282,7 @@ fun SettingsScreen(
                                 Text(templateAbout(t), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                             }
                             // the library's are turned on and off below, not edited
-                            if (!t.builtIn && vm.library.none { it.id == t.id }) TextButton(onClick = { editingTemplate = t }) { Text(stringResource(R.string.edit)) }
+                            if (!t.builtIn && vm.templateLibrary.none { it.id == t.id }) TextButton(onClick = { editingTemplate = t }) { Text(stringResource(R.string.edit)) }
                             Text(stringResource(R.string.auto), style = MaterialTheme.typography.labelSmall)
                             Switch(checked = auto, onCheckedChange = null)
                         }
@@ -308,7 +308,7 @@ fun SettingsScreen(
             Text(stringResource(R.string.library_help), style = MaterialTheme.typography.bodyMedium)
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(vertical = 8.dp)) {
-                    vm.library.groupBy { it.category }.toList()
+                    vm.templateLibrary.groupBy { it.category }.toList()
                         .sortedBy { (c, _) -> LIBRARY_ORDER.indexOf(c).let { if (it == -1) LIBRARY_ORDER.size else it } }
                         .forEach { (category, list) ->
                             Text(
