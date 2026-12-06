@@ -6,7 +6,7 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : version 1.4.1** (jalons M0 à M6, passes d'ergonomie, bibliothèque de modèles, détails des réunions). L'enregistrement, l'import de
+> **État : version 1.4.2** (jalons M0 à M6, passes d'ergonomie, bibliothèque de modèles, détails des réunions). L'enregistrement, l'import de
 > fichiers, la transcription (whisper.cpp : Parakeet et Whisper), la séparation des voix (sherpa-onnx : TitaNet), les
 > notes et documents (llama.cpp : Gemma 4 ou Qwen3, selon la mémoire du téléphone), la recherche et les réponses aux
 > questions se font sur le téléphone.
@@ -62,7 +62,7 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
 - Partage au choix : quels documents (et vos notes, la transcription en annexe), sous forme de PDF mis en page
   (compte rendu A4 dessiné sur le téléphone), de texte ou de fichier .md, toujours par le menu de partage d'Android.
   Le PDF porte le logo de C-Cure Systems en haut à droite (une autre image ou aucune, au choix dans les Réglages).
-  Son cartouche reprend les étiquettes de la réunion, chacune dans sa couleur (fond pâle, texte foncé, lisible même
+  Son cartouche reprend les étiquettes de la réunion, chacune dans sa couleur, la même que dans l'appli (fond pâle, texte foncé, lisible même
   imprimé en noir et blanc).
 - Notes et titre écrits sur le téléphone avec llama.cpp, par le modèle que permet sa mémoire, comme Yogurt : Gemma 4
   E4B dès 12 Go, Gemma 4 E2B dès 6 Go, Qwen3 1.7B en dessous (modifiable dans Réglages). Les notes s'affichent pendant
