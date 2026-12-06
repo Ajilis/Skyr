@@ -25,7 +25,11 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ajilis.skyr.core.export.ExportSection
 import io.github.ajilis.skyr.core.model.FollowUp
+import io.github.ajilis.skyr.sharing.PdfInput
+import io.github.ajilis.skyr.sharing.PdfLabels
+import io.github.ajilis.skyr.sharing.PdfMinutes
 import io.github.ajilis.skyr.core.model.MeetingKind
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.Person
@@ -191,6 +195,33 @@ class ScreenshotsTest {
     }
     @Test fun listFiltered() = shot("21-liste-filtre-commercial") {
         compose.onAllNodesWithText("Commercial").onFirst().performClick()
+    }
+
+    /** the first page of a PDF, as shared: the facts band with the meeting's tags in their colours */
+    @Test fun pdfFirstPage() {
+        RuntimeEnvironment.setQualifiers(PHONE)
+        val app = ApplicationProvider.getApplicationContext<SkyrApp>()
+        fun s(id: Int) = app.getString(id)
+        val labels = PdfLabels(kicker = s(R.string.pdf_kicker), page = s(R.string.pdf_page), footer = s(R.string.pdf_footer), tags = s(R.string.detail_tags))
+        val input = PdfInput(
+            header = null,
+            title = PROSPECT,
+            facts = listOf(
+                s(R.string.pdf_date) to "vendredi 4 décembre 2026", s(R.string.pdf_start) to "11:00", s(R.string.pdf_end) to "11:18",
+                s(R.string.pdf_length) to "18 min", s(R.string.pdf_kind) to "Appel", s(R.string.detail_client) to "Dupont SA",
+                s(R.string.detail_place) to "Lyon", s(R.string.pdf_written_by) to s(R.string.pdf_written_by_value),
+            ),
+            sections = listOf(
+                ExportSection(
+                    "Notes de réunion",
+                    "## Besoins\n- Un devis pour **20 postes**, livrés en mars.\n- Une démonstration sur site en janvier.\n\n" +
+                        "## Actions\n- **Claire** : envoyer le devis avant vendredi.\n- **Marc** : proposer deux dates de démonstration.",
+                ),
+            ),
+            logo = graph.loadPdfLogo(),
+            tags = listOf("Commercial", "Prospect", "Projet", "Terrain", "Client", "Personnel", "Urgent", "Salon 2027"),
+        )
+        save("23-pdf-premiere-page", PdfMinutes(labels).firstPage(input))
     }
 
     @Test fun ask() = shot("14-demander") { compose.onAllNodesWithText("Demander").onLast().performClick() }

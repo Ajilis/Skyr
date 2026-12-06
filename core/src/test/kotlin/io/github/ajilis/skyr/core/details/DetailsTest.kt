@@ -78,4 +78,20 @@ class DetailsTest {
         assertTrue(alone.startsWith("Here are the notes of a meeting titled \"Appel Dupont\":"))
         assertTrue(alone.contains("from these notes"))
     }
+
+    @Test fun `each tag has its colour, readable on paper, the same whatever the case`() {
+        val suggested = Tags.SUGGESTED.map(TagColors::of)
+        assertEquals(suggested.size, suggested.toSet().size)
+        assertEquals(TagColors.of("Commercial"), TagColors.of(" commercial "))
+        assertEquals(TagColors.of("Salon 2027"), TagColors.of("salon 2027"))
+        assertTrue(TagColors.of("Salon 2027") in TagColors.OTHERS)
+        for (s in suggested + TagColors.OTHERS) assertTrue(contrast(s.fill, s.ink) >= 6.0)
+    }
+
+    private fun contrast(a: Int, b: Int): Double {
+        fun channel(v: Int) = (v / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+        fun luminance(c: Int) = 0.2126 * channel(c shr 16 and 0xFF) + 0.7152 * channel(c shr 8 and 0xFF) + 0.0722 * channel(c and 0xFF)
+        val (hi, lo) = listOf(luminance(a), luminance(b)).sortedDescending()
+        return (hi + 0.05) / (lo + 0.05)
+    }
 }

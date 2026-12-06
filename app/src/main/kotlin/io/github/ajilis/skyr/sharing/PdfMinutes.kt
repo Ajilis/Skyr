@@ -14,6 +14,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import android.text.style.StyleSpan
+import io.github.ajilis.skyr.core.details.TagColors
 import io.github.ajilis.skyr.core.export.ExportSection
 import io.github.ajilis.skyr.core.notes.Markdown
 import io.github.ajilis.skyr.core.notes.MdBlock
@@ -28,19 +29,23 @@ data class PdfLabels(
     val page: String,
     /** at the foot of every page; **bold** parts as in Markdown */
     val footer: String,
+    /** over the meeting's tags, in the facts band */
+    val tags: String = "Tags",
 )
 
-/** One PDF: an optional [header] (a company, a team), the title, a row of facts, then the chosen sections. */
+/** One PDF: an optional [header] (a company, a team), the title, the facts and tags in a band, then the chosen sections. */
 data class PdfInput(
     val header: String?,
     val title: String,
-    /** ("Date", "30 November 2026"), ("Length", "42 min")… at most four */
+    /** ("Date", "30 November 2026"), ("Length", "42 min")… at most nine, in rows of three */
     val facts: List<Pair<String, String>>,
     val sections: List<ExportSection>,
     /** the transcript, if chosen: an annex on pages of its own, in smaller type */
     val annex: ExportSection? = null,
     /** the logo picked in Settings, top right of the first page */
     val logo: Bitmap? = null,
+    /** the meeting's tags, each in its colour ([TagColors]), on the last line of the facts band */
+    val tags: List<String> = emptyList(),
 )
 
 /**
@@ -52,10 +57,14 @@ data class PdfInput(
 class PdfMinutes(private val labels: PdfLabels) {
 
     fun write(input: PdfInput, out: File) {
-        val total = layOut(input, null, 0)
+        val total = count(input)
         val doc = PdfDocument()
         try {
-            layOut(input, doc, total)
+            var page: PdfDocument.Page? = null
+            layOut(input, total, open = { n -> doc.startPage(PdfDocument.PageInfo.Builder(W, H, n).create()).also { page = it }.canvas }) {
+                page?.let(doc::finishPage)
+                page = null
+            }
             out.parentFile?.mkdirs()
             out.outputStream().use { doc.writeTo(it) }
         } finally {
@@ -63,9 +72,20 @@ class PdfMinutes(private val labels: PdfLabels) {
         }
     }
 
-    /** draws on [doc] (null: only counts); returns the number of pages */
-    private fun layOut(input: PdfInput, doc: PdfDocument?, total: Int): Int {
-        val pager = Pager(doc, total, labels)
+    /** the first page as an image, [scale] pixels per point: what [write] puts on it (for the screenshots) */
+    fun firstPage(input: PdfInput, scale: Float = 2f): Bitmap {
+        val total = count(input)
+        val image = Bitmap.createBitmap((W * scale).toInt(), (H * scale).toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(image).apply { drawColor(Color.WHITE); scale(scale, scale) }
+        layOut(input, total, open = { n -> canvas.takeIf { n == 1 } }) {}
+        return image
+    }
+
+    private fun count(input: PdfInput) = layOut(input, 0, open = { null }) {}
+
+    /** lays the pages out on what [open] gives for each (null: only counts); returns the number of pages */
+    private fun layOut(input: PdfInput, total: Int, open: (Int) -> Canvas?, close: () -> Unit): Int {
+        val pager = Pager(total, labels, open, close)
         pager.newPage()
         pager.header(input)
         for (section in input.sections) {
@@ -98,6 +118,10 @@ private const val LOGO_H = 44f
 /** the facts band on the first page holds this many at most */
 /** three rows of three: date and hours, length and kind, client, project and place, who wrote it */
 private const val MAX_FACTS = 9
+/** a tag's pill: height, room each side of its word, space between two */
+private const val PILL_H = 14f
+private const val PILL_PAD = 7f
+private const val PILL_GAP = 5f
 
 private val INK = Color.rgb(0x1A, 0x1A, 0x1E)
 private val MUTED = Color.rgb(0x55, 0x55, 0x5E)
@@ -113,10 +137,15 @@ private fun paint(size: Float, color: Int = INK, typeface: Typeface = Typeface.D
     this.typeface = typeface
 }
 
-private class Pager(private val doc: PdfDocument?, private val total: Int, private val labels: PdfLabels) {
+private class Pager(
+    private val total: Int,
+    private val labels: PdfLabels,
+    private val open: (Int) -> Canvas?,
+    private val close: () -> Unit,
+) {
     var pages = 0
         private set
-    private var page: PdfDocument.Page? = null
+    private var opened = false
     private var canvas: Canvas? = null
     private var y = TOP
 
@@ -134,20 +163,20 @@ private class Pager(private val doc: PdfDocument?, private val total: Int, priva
     private val tableHead = paint(9.5f, INK, Typeface.DEFAULT_BOLD)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = RULE; strokeWidth = 0.75f; style = Paint.Style.STROKE }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val tagPaint = paint(8.5f, INK, Typeface.DEFAULT_BOLD)
+    private val pillLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 0.6f; style = Paint.Style.STROKE }
     private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     fun newPage() {
         finishPage()
         pages++
-        if (doc != null) {
-            page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, pages).create())
-            canvas = page!!.canvas
-        }
+        canvas = open(pages)
+        opened = true
         y = TOP
     }
 
     fun finishPage() {
-        if (pages == 0 || (doc != null && page == null)) return
+        if (pages == 0 || !opened) return
         canvas?.let { c ->
             c.drawLine(LEFT, H - 46f, RIGHT, H - 46f, line)
             val number = String.format(labels.page, pages, maxOf(total, pages))
@@ -156,8 +185,8 @@ private class Pager(private val doc: PdfDocument?, private val total: Int, priva
             val foot = layout(Markdown.spans(labels.footer), footerPaint, (CONTENT - numberWidth - 24f).toInt())
             c.save(); c.translate(LEFT, H - 42f); foot.draw(c); c.restore()
         }
-        page?.let { doc!!.finishPage(it) }
-        page = null
+        close()
+        opened = false
         canvas = null
     }
 
@@ -191,12 +220,13 @@ private class Pager(private val doc: PdfDocument?, private val total: Int, priva
         y += 14f
         text(layout(input.title, titlePaint, CONTENT.toInt()), LEFT)
         y += 10f
-        if (input.facts.isNotEmpty()) {
+        val tags = input.tags.map { it.trim() }.filter { it.isNotEmpty() }
+        if (input.facts.isNotEmpty() || tags.isNotEmpty()) {
             // balanced rows of at most three: Date | Début | Fin over Durée | Type | Rédigé par;
             // a value runs to two lines rather than being cut
             val facts = input.facts.take(MAX_FACTS)
-            val rows = (facts.size + 2) / 3
-            val cols = (facts.size + rows - 1) / rows
+            val rows = maxOf(1, (facts.size + 2) / 3)
+            val cols = maxOf(1, (facts.size + rows - 1) / rows)
             val col = (CONTENT - 20f) / cols
             val width = col - 8f
             val cells = facts.map { (label, value) ->
@@ -206,7 +236,10 @@ private class Pager(private val doc: PdfDocument?, private val total: Int, priva
             }
             val lines = cells.chunked(cols)
             val heights = lines.map { row -> 15f + row.maxOf { it.second.height } + 5f }
-            val height = 4f + heights.sum() + 2f
+            // the tags under the facts: their label, then pills that wrap
+            val pills = pills(tags, CONTENT - 20f)
+            val tagsHeight = if (pills.isEmpty()) 0f else 15f + pills.size * PILL_H + (pills.size - 1) * PILL_GAP + 6f
+            val height = 4f + heights.sum() + tagsHeight + 2f
             fill.color = TINT
             c?.drawRoundRect(LEFT, y, RIGHT, y + height, 4f, 4f, fill)
             var top = y + 4f
@@ -218,9 +251,48 @@ private class Pager(private val doc: PdfDocument?, private val total: Int, priva
                 }
                 top += heights[r]
             }
+            if (pills.isNotEmpty()) {
+                val x = LEFT + 10f
+                c?.drawText(TextUtils.ellipsize(labels.tags, metaLabel, CONTENT - 20f, TextUtils.TruncateAt.END).toString(), x, top + 10f, metaLabel)
+                var lineTop = top + 15f
+                for (line in pills) {
+                    var left = x
+                    for ((tag, word, width) in line) {
+                        val swatch = TagColors.of(tag)
+                        val box = RectF(left, lineTop, left + width, lineTop + PILL_H)
+                        fill.color = swatch.fill
+                        c?.drawRoundRect(box, PILL_H / 2, PILL_H / 2, fill)
+                        pillLine.color = swatch.ink
+                        pillLine.alpha = 0x70
+                        c?.drawRoundRect(box, PILL_H / 2, PILL_H / 2, pillLine)
+                        tagPaint.color = swatch.ink
+                        c?.drawText(word, left + PILL_PAD, lineTop + PILL_H / 2 - (tagPaint.ascent() + tagPaint.descent()) / 2, tagPaint)
+                        left += width + PILL_GAP
+                    }
+                    lineTop += PILL_H + PILL_GAP
+                }
+            }
             y += height
         }
         y += 18f
+    }
+
+    /** the tags as pills, line after line within [width]: the tag, the word drawn (cut if too long), the pill's width */
+    private fun pills(tags: List<String>, width: Float): List<List<Triple<String, String, Float>>> {
+        val lines = mutableListOf<MutableList<Triple<String, String, Float>>>()
+        var used = 0f
+        for (tag in tags) {
+            val word = TextUtils.ellipsize(tag, tagPaint, width - 2 * PILL_PAD, TextUtils.TruncateAt.END).toString()
+            val w = tagPaint.measureText(word) + 2 * PILL_PAD
+            if (lines.isEmpty() || used + PILL_GAP + w > width) {
+                lines += mutableListOf<Triple<String, String, Float>>()
+                used = w
+            } else {
+                used += PILL_GAP + w
+            }
+            lines.last() += Triple(tag, word, w)
+        }
+        return lines
     }
 
     /** a document's name over its content, kept with what follows it */
