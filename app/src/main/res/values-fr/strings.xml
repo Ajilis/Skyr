@@ -297,7 +297,7 @@
     <string name="library_hide">Masquer la bibliothèque (%1$d modèles)</string>
     <string name="library_every_kind">Voir les %1$d modèles de la bibliothèque</string>
     <string name="library_title">Bibliothèque de modèles</string>
-    <string name="library_help">Des modèles prêts pour les réunions, les projets, le commercial et le terrain, adaptés aux modèles du téléphone. Activez ceux que vous utilisez : ils sont proposés à chaque réunion et peuvent s\'écrire tout seuls. Les autres restent à un toucher, en bas de la liste des documents, et une réunion dont le titre en nomme un (« COPIL », « chantier ») le coche.</string>
+    <string name="library_help">Des modèles prêts pour les réunions, les projets, le commercial et le terrain, adaptés aux modèles du téléphone. Activez ceux que vous utilisez : ils sont proposés à chaque réunion et peuvent s\'écrire tout seuls. Les autres restent à un toucher, en bas de la liste des documents, et une réunion dont le titre en nomme un («\u00A0COPIL\u00A0», «\u00A0chantier\u00A0») le coche.</string>
     <string name="import_templates">Importer des modèles</string>
     <string name="import_templates_none">Aucun modèle trouvé dans ce fichier.</string>
     <plurals name="import_templates_done">
