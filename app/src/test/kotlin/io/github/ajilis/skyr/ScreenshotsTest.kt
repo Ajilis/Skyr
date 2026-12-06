@@ -173,7 +173,7 @@ class ScreenshotsTest {
     @Test fun settingsDetails() = shot("22-reglages-details") {
         compose.onAllNodesWithText("Réglages").onLast().performClick()
         compose.waitForIdle()
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Détails des réunions"))
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Rien de ce que vous avez saisi", substring = true))
     }
     @Test fun chooseLibraryOpen() = shot("17b-choisir-bibliotheque-ouverte", whole = false) {
         open(COPIL)
