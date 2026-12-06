@@ -93,6 +93,11 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   décodage par Android, conversion en mono et rééchantillonnage à 16 kHz sur le téléphone. La réunion prend la date
   de l'enregistrement, pas celle de l'import : date inscrite dans le fichier (la fin de l'enregistrement, moins sa
   durée), sinon date dans son nom, sinon date du fichier affichée par le sélecteur.
+- Plusieurs fichiers d'une même réunion (une seconde partie, un second téléphone) : « Ajouter un enregistrement », en bas
+  de la transcription, place un fichier à la suite de l'enregistrement de la réunion ou avant lui (sa date propose le
+  choix). Seul ce fichier est transcrit ; ses lignes rejoignent celles de la réunion, les voix sont reconnues à nouveau
+  sur l'ensemble (un nom donné à une voix la suit dans la nouvelle partie), puis les notes et les documents de la
+  réunion sont réécrits : un seul compte rendu. Les heures de la réunion s'allongent d'autant.
 - Tuile Réglages rapides : un geste ouvre une nouvelle note qui enregistre ; un second arrête l'enregistrement.
 - Après 5 minutes sans son, l'appli et la notification proposent d'arrêter (sans jamais arrêter seules).
 - Notes affichées en Markdown (titres, puces, gras).

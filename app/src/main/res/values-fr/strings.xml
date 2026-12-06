@@ -330,7 +330,6 @@
     <string name="settings_details_on">Trouver étiquettes, client, projet et lieu après les notes</string>
     <string name="settings_details_help">Une fois les notes écrites, le modèle de notes dit lesquelles de vos étiquettes conviennent et relève le client ou prospect, le projet et le lieu s\'ils sont nommés ; les mots du titre et les modèles de la bibliothèque ajoutent aussi des étiquettes. Rien de ce que vous avez saisi n\'est remplacé, et vous retirez ce que vous ne voulez pas.</string>
     <string name="add_recording">Ajouter un enregistrement</string>
-    <string name="add_recording_help_short">Un autre fichier de cette réunion (une seconde partie, un second téléphone) : une seule transcription et les mêmes documents pour l\'ensemble.</string>
     <string name="add_recording_after">À la suite de l\'enregistrement actuel</string>
     <string name="add_recording_before">Avant l\'enregistrement actuel</string>
     <string name="add_recording_dated_before">D\'après sa date, ce fichier a été enregistré avant.</string>

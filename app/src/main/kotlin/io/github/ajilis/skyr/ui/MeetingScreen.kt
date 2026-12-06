@@ -428,16 +428,6 @@ fun MeetingScreen(
                     }
                 }
                 TAB_TRANSCRIPT -> {
-                    // another file of the same meeting (a second part, a second phone), once this one is done
-                    val canAdd = ui.hasAudio && progress == null && adding == null && !recordingHere &&
-                        (meeting.state == MeetingState.READY || meeting.state == MeetingState.FAILED)
-                    if (canAdd) {
-                        OutlinedButton(onClick = { pickRecording.launch(arrayOf("audio/*")) }) {
-                            Icon(SkyrIcons.AddFile, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                            Text(stringResource(R.string.add_recording), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
-                        }
-                        Text(stringResource(R.string.add_recording_help_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
                     meeting.transcription?.takeIf { it.tookMs > 0 && it.audioMs > 0 }?.let { run ->
                         val speed = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(run.audioMs.toDouble() / run.tookMs)
                         val text = stringResource(R.string.transcribed_in, spoken(run.audioMs), spoken(run.tookMs), speed)
@@ -487,13 +477,20 @@ fun MeetingScreen(
                         }
                     }
                     val done = meeting.state == MeetingState.READY || meeting.state == MeetingState.FAILED
-                    if (done && ui.hasAudio) {
+                    if (done && ui.hasAudio && adding == null) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             // another language, another model
                             OutlinedButton(onClick = vm::retranscribe) { Text(stringResource(R.string.retranscribe)) }
                             if (canSeparateVoices) OutlinedButton(onClick = vm::separateVoices) { Text(stringResource(R.string.separate_voices)) }
                             if (meeting.source == Source.RECORDING && rec !is RecorderStatus.Recording) {
                                 OutlinedButton(onClick = { askForMic.launch(permissions()) }) { Text(stringResource(R.string.resume)) }
+                            }
+                            // another file of the same meeting (a second part, a second phone): one transcript, one report
+                            if (rec !is RecorderStatus.Recording) {
+                                OutlinedButton(onClick = { pickRecording.launch(arrayOf("audio/*")) }) {
+                                    Icon(SkyrIcons.AddFile, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                                    Text(stringResource(R.string.add_recording), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+                                }
                             }
                         }
                     }

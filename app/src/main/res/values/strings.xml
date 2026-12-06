@@ -328,7 +328,6 @@
     <string name="settings_details_on">Find the tags, client, project and place after the notes</string>
     <string name="settings_details_help">Once the notes are written, the notes model says which of your tags fit and picks out the client or prospect, the project and the place when they are named; a title\'s words and the library templates add tags too. Nothing you typed is replaced, and you can remove what you don\'t want.</string>
     <string name="add_recording">Add a recording</string>
-    <string name="add_recording_help_short">Another file of this meeting (a second part, a second phone): one transcript and one set of documents for all of it.</string>
     <string name="add_recording_after">After the current recording</string>
     <string name="add_recording_before">Before the current recording</string>
     <string name="add_recording_dated_before">Going by its date, this file was recorded before.</string>
