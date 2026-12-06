@@ -224,6 +224,9 @@ fun MeetingsScreen(
                             selected = on,
                             onClick = { tagFilter = if (on) tagFilter.filterNot { Tags.same(it, t) }.toSet() else tagFilter + t },
                             label = { Text(t) },
+                            leadingIcon = if (on) {
+                                { Icon(SkyrIcons.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                            } else null,
                         )
                     }
                 }

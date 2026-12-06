@@ -150,6 +150,9 @@ fun DetailsSheet(
                         selected = on,
                         onClick = { tags = if (on) tags.filterNot { Tags.same(it, t) } else tags + t },
                         label = { Text(t) },
+                        leadingIcon = if (on) {
+                            { Icon(SkyrIcons.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                        } else null,
                     )
                 }
             }

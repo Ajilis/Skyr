@@ -49,6 +49,7 @@ object SkyrIcons {
     )
     val ToDo = icon("to-do", circle(12f, 12f, 9f))
     val InProgress = icon("in-progress", circle(12f, 12f, 9f), "M12 7v5l3 2")
+    val Check = icon("check", "M5 12.5l4.5 4.5L19 7.5")
     val Done = icon("done", circle(12f, 12f, 9f), "M8.5 12l2.5 2.5 4.5-5")
     val Note = icon("note", "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6", "M16 13H8", "M16 17H8", "M10 9H8")
     val Stop = icon("stop", "M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z")

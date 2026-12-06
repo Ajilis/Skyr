@@ -51,13 +51,21 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   chaque réunion ; les autres sont à un toucher, triés selon le type de rencontre, et un titre qui en nomme un
   (« COPIL », « chantier ») le coche. « Importer des modèles » lit un JSON ou une archive ZIP au format
   « Professional Document Generator » ; la bibliothèque est dans `core/src/main/resources/library-templates.json`.
+- Détails de chaque réunion : étiquettes (Projet, Commercial, Terrain, Client, Prospect proposées, plus les vôtres),
+  client ou prospect, projet ou affaire, lieu et suivi (à traiter, en cours, terminé). Skyr les trouve seul, sans
+  jamais remplacer ce que vous avez saisi : les mots du titre (« prospect », « chantier », « devis »…), le groupe des
+  modèles de la bibliothèque écrits, le lieu de l'événement de l'agenda, et, juste après le titre, une question de plus
+  au modèle de notes qui choisit parmi vos étiquettes et relève client, projet et lieu s'ils sont nommés.
+  « Découvrir » fait de même pour une réunion déjà écrite ; un interrupteur dans Réglages coupe tout. Ils s'affichent
+  sous la date d'une réunion et dans la liste, qui se filtre par suivi et par étiquette ; la recherche et « Demander »
+  les trouvent, les documents les connaissent (un compte rendu de chantier connaît son lieu), le PDF les reprend.
 - Partage au choix : quels documents (et vos notes, la transcription en annexe), sous forme de PDF mis en page
   (compte rendu A4 dessiné sur le téléphone), de texte ou de fichier .md, toujours par le menu de partage d'Android.
   Le PDF porte le logo de C-Cure Systems en haut à droite (une autre image ou aucune, au choix dans les Réglages).
 - Notes et titre écrits sur le téléphone avec llama.cpp, par le modèle que permet sa mémoire, comme Yogurt : Gemma 4
   E4B dès 12 Go, Gemma 4 E2B dès 6 Go, Qwen3 1.7B en dessous (modifiable dans Réglages). Les notes s'affichent pendant
   qu'elles s'écrivent ; le titre suivant réutilise ce que le modèle a déjà lu de la transcription.
-- Recherche dans les réunions depuis la liste : titres, documents, notes et ce qui a été dit, sans tenir compte des
+- Recherche dans les réunions depuis la liste : titres, détails, documents, notes et ce qui a été dit, sans tenir compte des
   accents ni des pluriels ; un résultat ouvre la réunion à l'endroit trouvé (la ligne de transcription marquée).
 - « Demander à Skyr » : une question sur toutes ses réunions (« Qu'a-t-on décidé la semaine dernière ? », « Qu'a dit
   Claire sur le devis ? »). Les dates et les noms cités restreignent les réunions lues ; les passages sont trouvés par

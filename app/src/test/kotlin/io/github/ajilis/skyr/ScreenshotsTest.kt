@@ -170,6 +170,11 @@ class ScreenshotsTest {
         // down to the library: its first group and templates
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Réunion d'équipe"))
     }
+    @Test fun settingsDetails() = shot("22-reglages-details") {
+        compose.onAllNodesWithText("Réglages").onLast().performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Détails des réunions"))
+    }
     @Test fun chooseLibraryOpen() = shot("17b-choisir-bibliotheque-ouverte", whole = false) {
         open(COPIL)
         compose.onAllNodesWithText("Que faire de cette transcription ?").onFirst().performClick()

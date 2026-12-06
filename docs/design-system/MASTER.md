@@ -113,7 +113,10 @@ réglage « Supprimer les animations » du téléphone.
 
 - **Barre du bas** : trois destinations (Réunions, Demander, Réglages). Le retour système revient toujours à
   Réunions, puis quitte.
-- **Liste de réunions** : titre, puis date, durée et état. Toucher ouvre ; **glisser vers la gauche** découvre la
+- **Liste de réunions** : titre, puis date, durée et état, puis, s'il y en a, les détails sur une ligne (suivi · client
+  · projet · étiquettes, tronquée). Au-dessus, une rangée défilante de `FilterChip` : les suivis utilisés (avec leur
+  icône), puis les étiquettes de la plus fréquente à la plus rare ; une étiquette choisie porte une coche. Les filtres
+  s'ajoutent (toutes les étiquettes choisies) ; rien ne correspond : une phrase et « Effacer les filtres ». Toucher ouvre ; **glisser vers la gauche** découvre la
   corbeille (88 dp, sur `error`) ; une seule ligne ouverte à la fois, et toucher n'importe quelle ligne la referme.
 - **Supprimer** : toujours deux chemins, le glissement et la corbeille de la barre du haut d'une réunion ; avec TalkBack,
   l'action « Supprimer la note ». Jamais de « Êtes-vous sûr ? » : une barre « Annuler » de 10 s, puis l'effacement.
@@ -122,6 +125,10 @@ réglage « Supprimer les animations » du téléphone.
   (date et heures, nom d'une voix).
 - **Cartes** : un message qui appelle une action (télécharger les modèles, utiliser l'événement de l'agenda).
 - **Onglets** d'une réunion : défilants, chacun aussi large que son mot.
+- **Détails d'une réunion** : des `AssistChip` sous la ligne de date (nature, suivi, client, projet, lieu,
+  étiquettes), puis « Modifier les détails », qui ouvre une feuille du bas (`ModalBottomSheet`) : champs, étiquettes en
+  `FilterChip`, nouvelle étiquette, suivi, « Découvrir » et « Enregistrer ». Icônes : `building-2` (client), `folder`
+  (projet), `map-pin` (lieu), `tag` (étiquette), `sparkles` (découvrir), cercle, horloge, cercle coché (suivi).
 - **Champs** : toujours une étiquette visible (`label`), l'exemple en `placeholder`, l'erreur sous le champ.
 - **Attente** : une barre de progression avec un pourcentage dès qu'on le connaît ; jamais d'écran figé.
 
