@@ -156,7 +156,16 @@ class ScreenshotsTest {
     @Test fun settingsLibrary() = shot("18-reglages-bibliotheque") {
         compose.onAllNodesWithText("Réglages").onLast().performClick()
         compose.waitForIdle()
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Bibliothèque de modèles"))
+        // down to the library: its first group and templates
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Réunion d'équipe"))
+    }
+    @Test fun chooseLibraryOpen() = shot("17b-choisir-bibliotheque-ouverte", whole = false) {
+        open(COPIL)
+        compose.onAllNodesWithText("Que faire de cette transcription ?").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Bibliothèque : 20 autres modèles").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText("Réunion de lancement"))
     }
 
     @Test fun ask() = shot("14-demander") { compose.onAllNodesWithText("Demander").onLast().performClick() }

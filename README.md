@@ -6,7 +6,7 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : version 1.1.0** (jalons M0 à M6 et passe d'ergonomie). L'enregistrement, l'import de
+> **État : version 1.3.0** (jalons M0 à M6, passes d'ergonomie, bibliothèque de modèles). L'enregistrement, l'import de
 > fichiers, la transcription (whisper.cpp : Parakeet et Whisper), la séparation des voix (sherpa-onnx : TitaNet), les
 > notes et documents (llama.cpp : Gemma 4 ou Qwen3, selon la mémoire du téléphone), la recherche et les réponses aux
 > questions se font sur le téléphone.
@@ -44,6 +44,13 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   décisions, actions et responsables, mail de suivi, ou un modèle à vous (nom, consigne, sections). La
   transcription n'est lue qu'une fois pour tous. Les modèles réglés sur « Auto » s'écrivent seuls ; chaque document
   peut être modifié ou réécrit avec une consigne.
+- Bibliothèque de 21 modèles de documents, en français, adaptés aux modèles du téléphone (deux tableaux au plus) :
+  réunions (COPIL, CODIR, procès-verbal, réunion d'équipe), projet (lancement, suivi, réunion technique, bilan,
+  risques), commercial (rendez-vous client, découverte des besoins, négociation, visite, suivi, cahier des charges) et
+  terrain (intervention, chantier, audit, diagnostic, incident, procédure). Activés dans Réglages, ils sont proposés à
+  chaque réunion ; les autres sont à un toucher, triés selon le type de rencontre, et un titre qui en nomme un
+  (« COPIL », « chantier ») le coche. « Importer des modèles » lit un JSON ou une archive ZIP au format
+  « Professional Document Generator » ; la bibliothèque est dans `core/src/main/resources/library-templates.json`.
 - Partage au choix : quels documents (et vos notes, la transcription en annexe), sous forme de PDF mis en page
   (compte rendu A4 dessiné sur le téléphone), de texte ou de fichier .md, toujours par le menu de partage d'Android.
   Le PDF porte le logo de C-Cure Systems en haut à droite (une autre image ou aucune, au choix dans les Réglages).

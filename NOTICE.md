@@ -110,6 +110,14 @@ each under its own license; the About screen lists them, with the attribution th
 - TitaNet Large by NVIDIA, CC BY 4.0 — https://huggingface.co/nvidia/speakerverification_en_titanet_large, as the ONNX
   file converted by the sherpa-onnx project
 
+## Document templates
+
+`core/src/main/resources/library-templates.json`, the template library (meetings, projects, sales, work on site), is
+adapted from "Professional Document Generator" v1.0, a package of French document templates provided by C-Cure: an
+original work, in the spirit of PLAUD's template library, that contains none of PLAUD's templates. Skyr keeps 21 of its
+36 templates, those it didn't already have, simplified for the phone's models (two tables at most, fewer columns), with
+its writing rules on decisions, dates and opinions.
+
 ## C-Cure Systems logo
 
 `app/src/main/res/drawable-nodpi/pdf_logo_default.png`, the default logo on shared PDFs, belongs to C-Cure Systems and
