@@ -114,7 +114,8 @@ réglage « Supprimer les animations » du téléphone.
 - **Barre du bas** : trois destinations (Réunions, Demander, Réglages). Le retour système revient toujours à
   Réunions, puis quitte.
 - **Liste de réunions** : titre, puis date, durée et état, puis, s'il y en a, les détails sur une ligne (suivi · client
-  · projet · étiquettes, tronquée). Au-dessus, une rangée défilante de `FilterChip` : les suivis utilisés (avec leur
+  · projet, tronquée), et une ligne de pastilles d'étiquettes dans leurs couleurs (celles qui ne tiennent pas attendent la
+  réunion). Au-dessus, une rangée défilante de `FilterChip` : les suivis utilisés (avec leur
   icône), puis les étiquettes de la plus fréquente à la plus rare ; une étiquette choisie porte une coche. Les filtres
   s'ajoutent (toutes les étiquettes choisies) ; rien ne correspond : une phrase et « Effacer les filtres ». Toucher ouvre ; **glisser vers la gauche** découvre la
   corbeille (88 dp, sur `error`) ; une seule ligne ouverte à la fois, et toucher n'importe quelle ligne la referme.
@@ -129,6 +130,12 @@ réglage « Supprimer les animations » du téléphone.
   étiquettes), puis « Modifier les détails », qui ouvre une feuille du bas (`ModalBottomSheet`) : champs, étiquettes en
   `FilterChip`, nouvelle étiquette, suivi, « Découvrir » et « Enregistrer ». Icônes : `building-2` (client), `folder`
   (projet), `map-pin` (lieu), `tag` (étiquette), `sparkles` (découvrir), cercle, horloge, cercle coché (suivi).
+- **Couleurs des étiquettes** (`TagColors`, dans `:core`, et `TagLook`) : les mêmes que dans le PDF. Projet bleu,
+  Commercial orange, Terrain vert, Client sarcelle, Prospect violet, Personnel rose ; les étiquettes de la personne
+  prennent l'une de six autres teintes, toujours la même pour le même nom. Thème clair : fond pâle, texte foncé de la
+  même teinte ; thème sombre : les deux inversés. Contraste d'au moins 6:1 entre fond et texte (vérifié par un test),
+  et un contour de la teinte pour détacher la puce de la surface. Une étiquette de filtre non choisie n'a pas de fond :
+  son mot et son contour sont dans sa teinte.
 - **Champs** : toujours une étiquette visible (`label`), l'exemple en `placeholder`, l'erreur sous le champ.
 - **Attente** : une barre de progression avec un pourcentage dès qu'on le connaît ; jamais d'écran figé.
 

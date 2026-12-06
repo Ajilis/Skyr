@@ -189,6 +189,7 @@ class ScreenshotsTest {
     }
 
     @Test fun meetingDetails() = shot("19-reunion-details") { open(PROSPECT) }
+    @Test fun meetingDetailsDark() = shot("19b-reunion-details-sombre", PHONE_NIGHT) { open(PROSPECT) }
     @Test fun detailsSheet() = shot("20-feuille-details", whole = false) {
         open(PROSPECT)
         compose.onAllNodesWithText("Modifier les détails").onFirst().performClick()

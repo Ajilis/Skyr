@@ -13,6 +13,8 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
@@ -220,10 +222,13 @@ fun MeetingsScreen(
                     }
                     items(tagsInUse, key = { "t-$it" }) { t ->
                         val on = tagFilter.any { Tags.same(it, t) }
+                        val look = tagLook(t)
                         FilterChip(
                             selected = on,
                             onClick = { tagFilter = if (on) tagFilter.filterNot { Tags.same(it, t) }.toSet() else tagFilter + t },
                             label = { Text(t) },
+                            colors = tagFilterColors(look),
+                            border = tagFilterBorder(look, on),
                             leadingIcon = if (on) {
                                 { Icon(SkyrIcons.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
                             } else null,
@@ -346,6 +351,7 @@ private fun SwipeToDelete(swipe: RowSwipe, content: @Composable () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MeetingRow(meeting: Meeting, onClick: () -> Unit) {
     val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(meeting.startedAt ?: meeting.createdAt))
@@ -355,10 +361,16 @@ private fun MeetingRow(meeting: Meeting, onClick: () -> Unit) {
         supportingContent = {
             Column {
                 Text("$date · ${stringResource(stateLabel(meeting.state))}")
-                // its details, when it has some: "À traiter · Dupont SA · Atlas · Commercial, Prospect"
-                val details = (listOfNotNull(meeting.followUp?.let { stringResource(followUpName(it)) }, meeting.client, meeting.project) +
-                    meeting.tags.joinToString(", ").ifEmpty { null }).filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
+                // its details, when it has some: "À traiter · Dupont SA · Atlas", then its tags in their colours
+                val details = listOfNotNull(meeting.followUp?.let { stringResource(followUpName(it)) }, meeting.client, meeting.project)
+                    .filter { it.isNotBlank() }.joinToString(" · ")
                 if (details.isNotEmpty()) Text(details, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (meeting.tags.isNotEmpty()) {
+                    // one line of them: those that don't fit wait for the meeting itself
+                    FlowRow(maxLines = 1, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        meeting.tags.forEach { TagPill(it) }
+                    }
+                }
             }
         },
         modifier = Modifier.clickable(onClick = onClick),

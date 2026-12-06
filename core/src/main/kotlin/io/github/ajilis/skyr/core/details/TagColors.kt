@@ -3,7 +3,7 @@ package io.github.ajilis.skyr.core.details
 import io.github.ajilis.skyr.core.ask.fold
 
 /**
- * One colour per tag, the same in every PDF: the suggested tags each have their own, the person's own get one of the
+ * One colour per tag, the same in every PDF and in the app (swapped there in a dark theme): the suggested tags each have their own, the person's own get one of the
  * others, always the same for the same name (whatever its case and accents). Made for paper: a pale fill and a dark
  * ink of the same hue, at least 6:1 between them, still readable printed in black and white.
  */

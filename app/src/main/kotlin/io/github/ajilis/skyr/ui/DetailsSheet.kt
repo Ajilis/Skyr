@@ -69,10 +69,12 @@ fun followUpIcon(f: FollowUp): ImageVector = when (f) {
 fun DetailsRow(meeting: Meeting, natures: List<String>, onEdit: () -> Unit) {
     val edit = stringResource(R.string.details_edit)
     @Composable
-    fun Chip(text: String, icon: ImageVector?) = AssistChip(
+    fun Chip(text: String, icon: ImageVector?, look: TagLook? = null) = AssistChip(
         onClick = onEdit,
         label = { Text(text, maxLines = 1) },
         leadingIcon = icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) } },
+        colors = look?.let { tagChipColors(it) } ?: AssistChipDefaults.assistChipColors(),
+        border = look?.let { tagChipBorder(it) } ?: AssistChipDefaults.assistChipBorder(enabled = true),
     )
     val empty = meeting.followUp == null && meeting.client.isNullOrBlank() && meeting.project.isNullOrBlank() &&
         meeting.place.isNullOrBlank() && meeting.tags.isEmpty() && natures.isEmpty()
@@ -85,7 +87,8 @@ fun DetailsRow(meeting: Meeting, natures: List<String>, onEdit: () -> Unit) {
             meeting.project?.takeIf { it.isNotBlank() }?.let { Chip(it, SkyrIcons.Project) }
             meeting.place?.takeIf { it.isNotBlank() }?.let { Chip(it, SkyrIcons.Place) }
             natures.forEach { Chip(it, null) }
-            meeting.tags.forEach { Chip(it, SkyrIcons.Tag) }
+            // each tag in its colour, as in the PDF
+            meeting.tags.forEach { Chip(it, SkyrIcons.Tag, tagLook(it)) }
             // the way to edit, said for TalkBack and shown as a pencil
             Chip(edit, SkyrIcons.Edit)
         }
@@ -146,10 +149,13 @@ fun DetailsSheet(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tags.merge(vocabulary, tags).forEach { t ->
                     val on = tags.any { Tags.same(it, t) }
+                    val look = tagLook(t)
                     FilterChip(
                         selected = on,
                         onClick = { tags = if (on) tags.filterNot { Tags.same(it, t) } else tags + t },
                         label = { Text(t) },
+                        colors = tagFilterColors(look),
+                        border = tagFilterBorder(look, on),
                         leadingIcon = if (on) {
                             { Icon(SkyrIcons.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
                         } else null,
