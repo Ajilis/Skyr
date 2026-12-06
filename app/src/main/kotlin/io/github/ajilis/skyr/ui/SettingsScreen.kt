@@ -96,6 +96,7 @@ fun SettingsScreen(
     val autoTemplates by vm.autoTemplates.collectAsStateWithLifecycle()
     val indexing by vm.indexing.collectAsStateWithLifecycle()
     val voicesOn by vm.voicesOn.collectAsStateWithLifecycle()
+    val detailsOn by vm.detailsOn.collectAsStateWithLifecycle()
     val backup by vm.backupStatus.collectAsStateWithLifecycle()
     val calendarOn by vm.calendarOn.collectAsStateWithLifecycle()
     val brandColors by vm.brandColors.collectAsStateWithLifecycle()
@@ -262,6 +263,17 @@ fun SettingsScreen(
                     Switch(checked = voicesOn, onCheckedChange = vm::setVoicesOn)
                 }
             }
+
+            // a meeting's tags, client, project and place, found after its notes (MeetingDetails)
+            Text(stringResource(R.string.settings_details_title), style = MaterialTheme.typography.titleMedium)
+            Row(
+                Modifier.fillMaxWidth().toggleable(value = detailsOn, role = Role.Switch, onValueChange = vm::setDetailsOn).heightIn(min = Dimens.TouchTarget),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.settings_details_on), modifier = Modifier.weight(1f))
+                Switch(checked = detailsOn, onCheckedChange = null)
+            }
+            Text(stringResource(R.string.settings_details_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Text(stringResource(R.string.templates_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.templates_help), style = MaterialTheme.typography.bodyMedium)

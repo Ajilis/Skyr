@@ -70,6 +70,7 @@ import io.github.ajilis.skyr.graph
 import io.github.ajilis.skyr.R
 import io.github.ajilis.skyr.ui.theme.readingWidth
 import io.github.ajilis.skyr.ui.theme.Dimens
+import io.github.ajilis.skyr.core.details.DetailsLabels
 import io.github.ajilis.skyr.core.documents.Templates
 import io.github.ajilis.skyr.core.engine.MissingModelException
 import io.github.ajilis.skyr.core.export.ExportLabels
@@ -142,6 +143,8 @@ fun MeetingScreen(
     var deleting by remember { mutableStateOf<String?>(null) }
     /** the day and hours of the meeting being set by hand */
     var editingTimes by remember { mutableStateOf(false) }
+    /** the details sheet open */
+    var editingDetails by remember { mutableStateOf(false) }
     /** the voice being given a name ("Speaker 1"), and the name typed */
     var renaming by remember { mutableStateOf<String?>(null) }
     var newName by remember { mutableStateOf("") }
@@ -189,12 +192,21 @@ fun MeetingScreen(
     // a document starting to be written is the one shown
     LaunchedEffect(live?.template) { live?.template?.let { selectedDoc = it; if (tab != TAB_MINE) tab = TAB_DOCUMENTS } }
 
+    // the details' words, in the PDF's facts and under the date of a Markdown export
+    val detailLabels = DetailsLabels(
+        client = stringResource(R.string.detail_client),
+        project = stringResource(R.string.detail_project),
+        place = stringResource(R.string.detail_place),
+        tags = stringResource(R.string.detail_tags),
+        colon = stringResource(R.string.details_colon),
+    )
     val labels = ExportLabels(
         untitled = stringResource(R.string.untitled),
         myNotes = stringResource(R.string.my_notes),
         notes = stringResource(R.string.template_notes),
         transcript = stringResource(R.string.transcript),
         voice = stringResource(R.string.voice_label),
+        details = detailLabels,
     )
     val pdfLabels = PdfLabels(kicker = stringResource(R.string.pdf_kicker), page = stringResource(R.string.pdf_page), footer = stringResource(R.string.pdf_footer))
     val factLabels = listOf(stringResource(R.string.pdf_date), stringResource(R.string.pdf_length), stringResource(R.string.pdf_kind), stringResource(R.string.pdf_written_by))
@@ -263,6 +275,23 @@ fun MeetingScreen(
                     endMs = meeting.endedAt ?: (start + (meeting.transcription?.audioMs ?: DEFAULT_LENGTH_MS)),
                     onDismiss = { editingTimes = false },
                     onSave = { from, to -> vm.setTimes(from, to); editingTimes = false },
+                )
+            }
+
+            // its details: follow-up, client, project, place, the nature its library documents give, tags
+            val natures = meeting.documents.filter { d -> vm.templateLibrary.any { it.id == d.template } }.map { it.name }
+            DetailsRow(meeting, natures, onEdit = { editingDetails = true })
+            if (editingDetails) {
+                val vocabulary by vm.vocabulary.collectAsStateWithLifecycle()
+                val discovering by vm.discovering.collectAsStateWithLifecycle()
+                DetailsSheet(
+                    meeting = meeting,
+                    vocabulary = vocabulary,
+                    discovering = discovering,
+                    canDiscover = progress == null && (ui.notes.enhanced?.isNotBlank() == true || meeting.documents.isNotEmpty() || ui.notes.mine.isNotBlank()),
+                    onDismiss = { editingDetails = false },
+                    onSave = { vm.setDetails(it); editingDetails = false },
+                    onDiscover = vm::discover,
                 )
             }
 
@@ -548,6 +577,9 @@ fun MeetingScreen(
                                 endText?.let { endLabel to it },
                                 length?.let { factLabels[1] to it },
                                 kindLabel?.let { factLabels[2] to it },
+                                meeting.client?.takeIf { it.isNotBlank() }?.let { detailLabels.client to it },
+                                meeting.project?.takeIf { it.isNotBlank() }?.let { detailLabels.project to it },
+                                meeting.place?.takeIf { it.isNotBlank() }?.let { detailLabels.place to it },
                                 factLabels[3] to writtenBy,
                             )
                             // one document alone gives the PDF its name ("DÉCISIONS"); several make meeting minutes

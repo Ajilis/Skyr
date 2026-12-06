@@ -96,7 +96,8 @@ private const val CONTENT = RIGHT - LEFT
 private const val LOGO_W = 130f
 private const val LOGO_H = 44f
 /** the facts band on the first page holds this many at most */
-private const val MAX_FACTS = 6
+/** three rows of three: date and hours, length and kind, client, project and place, who wrote it */
+private const val MAX_FACTS = 9
 
 private val INK = Color.rgb(0x1A, 0x1A, 0x1E)
 private val MUTED = Color.rgb(0x55, 0x55, 0x5E)

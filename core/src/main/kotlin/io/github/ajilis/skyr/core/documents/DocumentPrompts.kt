@@ -28,6 +28,8 @@ data class DocumentPromptInput(
     val instruction: String? = null,
     /** the smallest notes model: no room for doubt about the language (NotesPrompts: PromptInput.small) */
     val small: Boolean = false,
+    /** the meeting's client, project, place and tags in one line (Meeting.detailsLine), when it has some */
+    val details: String = "",
 )
 
 /** the room left for a document itself */
@@ -111,6 +113,7 @@ object DocumentPrompts {
             add("Meeting: ${i.title.ifEmpty { "Untitled" }}")
             kindLine(i.kind)?.let { add(it) }
             add("People who took part: ${if (people.isNotEmpty()) people.joinToString(", ") else "not known"}.")
+            if (i.details.isNotBlank()) add("Known about it: ${i.details.trim()}.")
             if (mins != null) add("Length: about $mins minute${if (mins == 1L) "" else "s"}.")
             add("")
             if (mine.isNotEmpty()) {

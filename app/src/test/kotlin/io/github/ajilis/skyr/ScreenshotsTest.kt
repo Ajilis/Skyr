@@ -25,6 +25,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ajilis.skyr.core.model.FollowUp
 import io.github.ajilis.skyr.core.model.MeetingKind
 import io.github.ajilis.skyr.core.model.MeetingState
 import io.github.ajilis.skyr.core.model.Person
@@ -74,7 +75,7 @@ class ScreenshotsTest {
             store.update(m.id) {
                 it.copy(
                     titleSource = TitleSource.USER, state = MeetingState.READY, kind = MeetingKind.MEETING,
-                    startedAt = at(3, 9, 30), endedAt = at(3, 10, 24),
+                    startedAt = at(3, 9, 30), endedAt = at(3, 10, 24), project = "Budget 2027", tags = listOf("Projet"), followUp = FollowUp.IN_PROGRESS,
                     attendees = listOf(Person("Claire Martin"), Person("Marc Dubois"), Person("Sophie Laurent")),
                 )
             }
@@ -103,7 +104,12 @@ class ScreenshotsTest {
         }
         // every kind of conversation shows in the list, each with its pictogram
         store.create(title = "Appel prospect Dupont SA").also { m ->
-            store.update(m.id) { it.copy(titleSource = TitleSource.USER, state = MeetingState.READY, kind = MeetingKind.CALL, startedAt = at(4, 11, 0), endedAt = at(4, 11, 18)) }
+            store.update(m.id) {
+                it.copy(
+                    titleSource = TitleSource.USER, state = MeetingState.READY, kind = MeetingKind.CALL, startedAt = at(4, 11, 0), endedAt = at(4, 11, 18),
+                    client = "Dupont SA", place = "Lyon", tags = listOf("Commercial", "Prospect"), followUp = FollowUp.TO_DO,
+                )
+            }
             store.setTranscript(m.id, listOf(Segment(0, 5_000, "Bonjour, je vous appelle au sujet de votre demande de devis.", "Speaker 1")))
         }
         store.create(title = "Entretien candidat développeur", source = Source.AUDIO_FILE).also { m ->
@@ -171,6 +177,15 @@ class ScreenshotsTest {
         compose.onAllNodesWithText("Bibliothèque : 20 autres modèles").onFirst().performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText("Réunion de lancement"))
+    }
+
+    @Test fun meetingDetails() = shot("19-reunion-details") { open(PROSPECT) }
+    @Test fun detailsSheet() = shot("20-feuille-details", whole = false) {
+        open(PROSPECT)
+        compose.onAllNodesWithText("Modifier les détails").onFirst().performClick()
+    }
+    @Test fun listFiltered() = shot("21-liste-filtre-commercial") {
+        compose.onAllNodesWithText("Commercial").onFirst().performClick()
     }
 
     @Test fun ask() = shot("14-demander") { compose.onAllNodesWithText("Demander").onLast().performClick() }
@@ -252,6 +267,7 @@ class ScreenshotsTest {
         const val BUDGET = "Point budget T1"
         const val UNTITLED = "Sans titre"
         const val COPIL = "COPIL projet Atlas"
+        const val PROSPECT = "Appel prospect Dupont SA"
         const val DELETE = "Supprimer la note"
         const val WAIT_MS = 10_000L
         const val PHONE = "fr-rFR-w411dp-h914dp-port-notnight-xhdpi"

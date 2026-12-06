@@ -13,6 +13,8 @@ import io.github.ajilis.skyr.core.model.Person
 import io.github.ajilis.skyr.core.model.Segment
 import io.github.ajilis.skyr.core.transcript.noYouIn
 import io.github.ajilis.skyr.core.transcript.transcriptText
+import io.github.ajilis.skyr.core.details.DetailsPrompt
+import io.github.ajilis.skyr.core.details.Found
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -42,6 +44,8 @@ data class NotesResult(
     val markdown: String,
     /** a title from the notes, or null when the model gave nothing usable */
     val title: String?,
+    /** the tags, client, project and place the model found, when asked (null when not asked or it failed) */
+    val found: Found? = null,
 )
 
 /** a "- **Name:** task" bullet */
@@ -59,6 +63,8 @@ class NotesWriter(private val llm: Llm) {
         onToken: (String) -> Unit = {},
         onPart: (part: Int, of: Int) -> Unit = { _, _ -> },
         earlier: List<PartSummary> = emptyList(),
+        /** the tags the model may choose from, to find the meeting's details after the title; null: don't ask */
+        vocabulary: List<String>? = null,
     ): NotesResult {
         currentCoroutineContext().ensureActive()
         val language = languageName(input.language)
@@ -148,7 +154,15 @@ class NotesWriter(private val llm: Llm) {
             cleanTitle(llm.chat(ask, {}, ChatOptions(maxTokens = 40, before = listOf(prompt, written), temperature = 0.3f)), input.me.orEmpty())
         }.getOrElse { e -> if (e is CancellationException) throw e else "" }
 
-        return NotesResult(markdown = md, title = title.ifEmpty { null })
+        // its details, following on from the notes like the title (the model has the transcript in mind): nice to have too
+        val found = if (written.isEmpty() || vocabulary == null) null else runCatching {
+            DetailsPrompt.parse(
+                llm.chat(DetailsPrompt.question(vocabulary), {}, ChatOptions(maxTokens = DetailsPrompt.MAX_TOKENS, before = listOf(prompt, written), temperature = 0.2f)),
+                vocabulary,
+            )
+        }.getOrElse { e -> if (e is CancellationException) throw e else null }
+
+        return NotesResult(markdown = md, title = title.ifEmpty { null }, found = found)
     }
 
     /** the biggest part of a long meeting, in tokens */

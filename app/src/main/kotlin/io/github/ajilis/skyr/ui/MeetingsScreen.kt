@@ -20,14 +20,18 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.HorizontalDivider
@@ -79,6 +83,8 @@ import io.github.ajilis.skyr.core.ask.fold
 import io.github.ajilis.skyr.core.ask.stem
 import io.github.ajilis.skyr.core.documents.Templates
 import io.github.ajilis.skyr.core.model.Meeting
+import io.github.ajilis.skyr.core.model.FollowUp
+import io.github.ajilis.skyr.core.details.Tags
 import io.github.ajilis.skyr.core.transcript.clock
 import io.github.ajilis.skyr.core.model.MeetingState
 import java.text.DateFormat
@@ -103,6 +109,14 @@ fun MeetingsScreen(
     val working by vm.working.collectAsStateWithLifecycle()
     // the row slid open on its bin, if any: one at a time, and touching any row slides it back
     var openRow by remember { mutableStateOf<String?>(null) }
+
+    // filters over the list: tags (all of those picked) and where the follow-up stands
+    var tagFilter by remember { mutableStateOf(emptySet<String>()) }
+    var followFilter by remember { mutableStateOf<FollowUp?>(null) }
+    val tagsInUse = remember(meetings) { meetings.flatMap { it.tags }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } }
+    val followUpsInUse = remember(meetings) { FollowUp.entries.filter { f -> meetings.any { it.followUp == f } } }
+    fun kept(m: Meeting) = tagFilter.all { t -> m.tags.any { Tags.same(it, t) } } && (followFilter == null || m.followUp == followFilter)
+    val filtering = tagFilter.isNotEmpty() || followFilter != null
     val swipe = { meeting: Meeting -> RowSwipe(
         enabled = canDelete(meeting, working),
         open = openRow == meeting.id,
@@ -194,8 +208,35 @@ fun MeetingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            val found = results
+            if (meetings.isNotEmpty() && (tagsInUse.isNotEmpty() || followUpsInUse.isNotEmpty())) item(key = "filters") {
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(followUpsInUse, key = { "f-$it" }) { f ->
+                        FilterChip(
+                            selected = followFilter == f,
+                            onClick = { followFilter = if (followFilter == f) null else f },
+                            label = { Text(stringResource(followUpName(f))) },
+                            leadingIcon = { Icon(followUpIcon(f), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                        )
+                    }
+                    items(tagsInUse, key = { "t-$it" }) { t ->
+                        val on = tagFilter.any { Tags.same(it, t) }
+                        FilterChip(
+                            selected = on,
+                            onClick = { tagFilter = if (on) tagFilter.filterNot { Tags.same(it, t) }.toSet() else tagFilter + t },
+                            label = { Text(t) },
+                        )
+                    }
+                }
+            }
+            val found = results?.filter { kept(it.meeting) }
+            val shown = meetings.filter(::kept)
             when {
+                filtering && (found ?: shown).isEmpty() -> item(key = "filtered") {
+                    Column {
+                        Text(stringResource(R.string.filters_none), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                        TextButton(onClick = { tagFilter = emptySet(); followFilter = null }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.filters_clear)) }
+                    }
+                }
                 found != null && found.isEmpty() -> item(key = "nothing") {
                     Column {
                         Text(
@@ -211,7 +252,7 @@ fun MeetingsScreen(
                         Where.TRANSCRIPT -> OpenAt(MeetingTab.TRANSCRIPT, hit.atMs)
                         Where.DOCUMENT -> OpenAt(MeetingTab.DOCUMENTS, template = hit.template)
                         Where.NOTES -> OpenAt(MeetingTab.MINE)
-                        Where.TITLE -> null
+                        Where.TITLE, Where.DETAILS -> null
                     }
                     Column(Modifier.animateItem()) {
                         SwipeToDelete(swipe(hit.meeting)) {
@@ -230,7 +271,7 @@ fun MeetingsScreen(
                         Text(stringResource(R.string.empty_body), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                else -> items(meetings, key = { it.id }) { meeting ->
+                else -> items(shown, key = { it.id }) { meeting ->
                     Column(Modifier.animateItem()) {
                         SwipeToDelete(swipe(meeting)) {
                             MeetingRow(meeting, onClick = { touch { onOpen(meeting.id, null) } })
@@ -308,7 +349,15 @@ private fun MeetingRow(meeting: Meeting, onClick: () -> Unit) {
     ListItem(
         leadingContent = { KindBadge(meeting.kind) },
         headlineContent = { Text(meeting.title.ifBlank { stringResource(R.string.untitled) }) },
-        supportingContent = { Text("$date · ${stringResource(stateLabel(meeting.state))}") },
+        supportingContent = {
+            Column {
+                Text("$date · ${stringResource(stateLabel(meeting.state))}")
+                // its details, when it has some: "À traiter · Dupont SA · Atlas · Commercial, Prospect"
+                val details = (listOfNotNull(meeting.followUp?.let { stringResource(followUpName(it)) }, meeting.client, meeting.project) +
+                    meeting.tags.joinToString(", ").ifEmpty { null }).filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
+                if (details.isNotEmpty()) Text(details, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
         modifier = Modifier.clickable(onClick = onClick),
     )
 }
@@ -320,6 +369,7 @@ private fun SearchRow(hit: SearchHit, onClick: () -> Unit) {
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(meeting.startedAt ?: meeting.createdAt))
     val where = when (hit.where) {
         Where.TITLE -> stringResource(R.string.search_in_title)
+        Where.DETAILS -> stringResource(R.string.details_title)
         Where.DOCUMENT -> meeting.documents.firstOrNull { it.template == hit.template }?.name
             ?: if (hit.template == Templates.NOTES) stringResource(R.string.template_notes) else stringResource(R.string.tab_documents)
         Where.NOTES -> stringResource(R.string.my_notes)

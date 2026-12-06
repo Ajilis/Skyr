@@ -1,10 +1,16 @@
 package io.github.ajilis.skyr.core.processing
 
 import io.github.ajilis.skyr.core.audio.WavWriter
+import io.github.ajilis.skyr.core.details.DetailsPrompt
+import io.github.ajilis.skyr.core.details.DetailsRules
+import io.github.ajilis.skyr.core.details.Found
+import io.github.ajilis.skyr.core.details.detailsLine
+import io.github.ajilis.skyr.core.details.withFound
 import io.github.ajilis.skyr.core.documents.DocumentInput
 import io.github.ajilis.skyr.core.documents.DocumentWriter
 import io.github.ajilis.skyr.core.documents.Template
 import io.github.ajilis.skyr.core.documents.Templates
+import io.github.ajilis.skyr.core.engine.ChatOptions
 import io.github.ajilis.skyr.core.engine.Llm
 import io.github.ajilis.skyr.core.engine.Transcriber
 import io.github.ajilis.skyr.core.model.DocumentInfo
@@ -41,6 +47,11 @@ class MeetingProcessor(
     private val now: () -> Long = System::currentTimeMillis,
     /** tells the voices apart after the transcription, when its model is on the phone and the person wants it */
     private val voices: () -> VoiceSeparator? = { null },
+    /**
+     * the tags Skyr may add to a meeting it writes for (the suggested ones and the person's), to find its details by
+     * rules and from the notes (MeetingDetails); null when the person turned that off
+     */
+    private val details: () -> List<String>? = { null },
 ) {
     /** a long meeting's part summaries, kept between its documents */
     private val parts = mutableMapOf<String, List<String>>()
@@ -147,6 +158,7 @@ class MeetingProcessor(
             return
         }
         store.setState(id, MeetingState.WRITING_NOTES)
+        val vocabulary = details()
         // the title comes with the notes; without them, with the first other document, unless the person typed one
         val titled = templates.firstOrNull { it.id != Templates.NOTES }?.id?.takeIf { templates.none { t -> t.id == Templates.NOTES } }
         for (t in templates) {
@@ -159,6 +171,8 @@ class MeetingProcessor(
                 val result = NotesWriter(llm).write(
                     EnhanceInput(title = meeting.title, attendees = meeting.attendees, mine = mine, segments = segments, language = language, note = instruction),
                     onToken = onToken,
+                    // its details are asked after the title, while the model has the transcript in mind
+                    vocabulary = vocabulary,
                 )
                 val run = NotesRun(clock() - started, llm.modelName())
                 store.setEnhancedNotes(id, result.markdown)
@@ -169,14 +183,14 @@ class MeetingProcessor(
                         notesRun = run,
                         title = if (retitle) result.title!! else current.title,
                         titleSource = if (retitle) TitleSource.AUTO else current.titleSource,
-                    )
+                    ).withFound(result.found ?: Found())
                 }
             } else {
                 val result = DocumentWriter(llm, parts).write(
                     t,
                     DocumentInput(
                         title = meeting.title, kind = meeting.kind, attendees = meeting.attendees, mine = mine,
-                        segments = segments, language = language, instruction = instruction,
+                        segments = segments, language = language, instruction = instruction, details = meeting.detailsLine(),
                     ),
                     onToken = onToken,
                     wantTitle = t.id == titled && meeting.titleSource == TitleSource.GENERIC,
@@ -187,7 +201,33 @@ class MeetingProcessor(
                 }
             }
         }
-        store.update(id) { it.copy(state = MeetingState.READY, error = null) }
+        // the tags a title's words and the library templates written give, found without the model
+        val rules = DetailsRules.fromTemplates(templates)
+        store.update(id) { m -> (if (vocabulary == null) m else m.withFound(DetailsRules.fromTitle(m.title) + rules)).copy(state = MeetingState.READY, error = null) }
+    }
+
+    /**
+     * Finds the details of a meeting written before (the "Discover" button): by the rules (its title, the library
+     * templates of its documents, [written]), then by asking the model about its notes, or its first document, or the
+     * person's own notes. Adds them as [withFound] does and returns what was found.
+     */
+    suspend fun discover(id: String, vocabulary: List<String>, written: List<Template> = emptyList()): Found {
+        val meeting = store.get(id) ?: return Found()
+        val notes = store.notes(id)
+        val text = notes.enhanced?.takeIf { it.isNotBlank() }
+            ?: meeting.documents.firstNotNullOfOrNull { store.document(id, it.template)?.takeIf { d -> d.isNotBlank() } }
+            ?: notes.mine.takeIf { it.isNotBlank() }
+        val asked = text?.let {
+            runCatching {
+                DetailsPrompt.parse(
+                    llm.chat(DetailsPrompt.standalone(meeting.title, it, vocabulary), {}, ChatOptions(maxTokens = DetailsPrompt.MAX_TOKENS, temperature = 0.2f)),
+                    vocabulary,
+                )
+            }.getOrElse { e -> if (e is CancellationException) throw e else null }
+        } ?: Found()
+        val found = asked + DetailsRules.fromTitle(meeting.title) + DetailsRules.fromTemplates(written)
+        store.update(id) { it.withFound(found) }
+        return found
     }
 
     /**

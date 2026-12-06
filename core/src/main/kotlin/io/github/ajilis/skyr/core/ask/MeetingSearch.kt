@@ -4,7 +4,8 @@ import io.github.ajilis.skyr.core.model.Meeting
 import io.github.ajilis.skyr.core.store.MeetingStore
 
 /** where in a meeting a search found its words */
-enum class Where { TITLE, DOCUMENT, NOTES, TRANSCRIPT }
+/** where a search found its words: [DETAILS] is the client, project, place and tags */
+enum class Where { TITLE, DETAILS, DOCUMENT, NOTES, TRANSCRIPT }
 
 /**
  * A meeting a search found: [snippet] is the line it was found on (shortened around the words), [atMs] where in the
@@ -62,6 +63,8 @@ class MeetingSearch(private val store: MeetingStore, private val library: Librar
                 }
             }
             consider(Where.TITLE, m.title, 0)
+            // "Dupont" finds the meetings with the client Dupont SA, "terrain" those tagged Terrain
+            consider(Where.DETAILS, (listOfNotNull(m.client, m.project, m.place) + m.tags).filter { it.isNotBlank() }.joinToString(" · "), 0)
             for (d in m.documents) store.document(m.id, d.template)?.lines()?.forEach { consider(Where.DOCUMENT, it, 1, template = d.template) }
             store.notes(m.id).enhanced?.lines()?.forEach { consider(Where.DOCUMENT, it, 1, template = NOTES_TEMPLATE) }
             store.notes(m.id).mine.lines().forEach { consider(Where.NOTES, it, 2) }

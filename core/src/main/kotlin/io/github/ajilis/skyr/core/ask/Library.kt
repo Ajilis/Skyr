@@ -89,7 +89,9 @@ class Library(private val root: File) {
             val segments = store.transcript(m.id)
             if (segments.isEmpty()) { forget(m.id); continue }
             val pieces = chunkTranscript(segments)
-            val people = (m.attendees.map { it.name.trim() } + pieces.flatMap { it.speakers }.filter(::isName)).filter { it.isNotEmpty() }.distinct()
+            // the client and the project count as names: "what did Dupont ask for?" narrows to the client Dupont SA's meetings
+            val people = (m.attendees.map { it.name.trim() } + listOfNotNull(m.client, m.project).map { it.trim() } + pieces.flatMap { it.speakers }.filter(::isName))
+                .filter { it.isNotEmpty() }.distinct()
             val info = IndexedMeeting(m.id, signature, m.title, m.startedAt ?: m.createdAt, people, pieces)
             write(File(root, "${m.id}.json"), json.encodeToString(IndexedMeeting.serializer(), info).toByteArray())
             File(root, "${m.id}.vec").delete()
@@ -263,7 +265,7 @@ class Library(private val root: File) {
         fun isName(label: String) = label != Speakers.AUDIO && label != "You" && label != "Them" && !label.matches(Regex("Speaker \\d+"))
 
         fun signatureOf(m: Meeting, transcriptStamp: String): String {
-            val text = "$transcriptStamp:${m.title}:${m.startedAt ?: m.createdAt}:${m.attendees.joinToString("|") { it.name }}"
+            val text = "$transcriptStamp:${m.title}:${m.startedAt ?: m.createdAt}:${m.attendees.joinToString("|") { it.name }}:${m.client.orEmpty()}|${m.project.orEmpty()}"
             return MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
         }
     }

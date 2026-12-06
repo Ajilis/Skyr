@@ -305,4 +305,28 @@
         <item quantity="many">%1$d modèles importés : ils sont parmi les vôtres, ci-dessus.</item>
         <item quantity="other">%1$d modèles importés : ils sont parmi les vôtres, ci-dessus.</item>
     </plurals>
+    <string name="details_title">Détails de la réunion</string>
+    <string name="details_add">Client, projet, étiquettes…</string>
+    <string name="details_edit">Modifier les détails</string>
+    <string name="detail_client">Client</string>
+    <string name="detail_client_field">Client ou prospect</string>
+    <string name="detail_project">Projet</string>
+    <string name="detail_project_field">Projet ou affaire</string>
+    <string name="detail_place">Lieu</string>
+    <string name="detail_tags">Étiquettes</string>
+    <string name="details_colon">"\u00A0: "</string>
+    <string name="details_new_tag">Nouvelle étiquette</string>
+    <string name="details_add_tag">Ajouter l\'étiquette</string>
+    <string name="details_follow_up">Suivi</string>
+    <string name="follow_up_to_do">À traiter</string>
+    <string name="follow_up_in_progress">En cours</string>
+    <string name="follow_up_done">Terminé</string>
+    <string name="details_discover">Découvrir</string>
+    <string name="details_discover_help">Découvrir : Skyr relit les notes de la réunion pour proposer des étiquettes, le client, le projet et le lieu. Rien de ce que vous avez saisi n\'est remplacé.</string>
+    <string name="details_nature">Nature</string>
+    <string name="filters_none">Aucune réunion avec ces filtres.</string>
+    <string name="filters_clear">Effacer les filtres</string>
+    <string name="settings_details_title">Détails des réunions</string>
+    <string name="settings_details_on">Trouver étiquettes, client, projet et lieu après les notes</string>
+    <string name="settings_details_help">Une fois les notes écrites, le modèle de notes dit lesquelles de vos étiquettes conviennent et relève le client ou prospect, le projet et le lieu s\'ils sont nommés ; les mots du titre et les modèles de la bibliothèque ajoutent aussi des étiquettes. Rien de ce que vous avez saisi n\'est remplacé, et vous retirez ce que vous ne voulez pas.</string>
 </resources>

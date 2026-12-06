@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.ajilis.skyr.AppGraph
+import io.github.ajilis.skyr.core.details.Tags
+import io.github.ajilis.skyr.DetailsEdit
 import io.github.ajilis.skyr.LiveDocument
 import io.github.ajilis.skyr.core.documents.Template
 import io.github.ajilis.skyr.core.documents.Templates
@@ -175,6 +177,17 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     val templates = graph.templates
     /** the whole library: a meeting's title can suggest one the person hasn't turned on */
     val templateLibrary = graph.templateLibrary
+
+    /** the tags to offer in the details: the suggested ones, then those on the meetings */
+    val vocabulary: StateFlow<List<String>> = graph.store.version.map { graph.detailsVocabulary() }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Tags.SUGGESTED)
+    fun setDetails(details: DetailsEdit) = graph.setDetails(id, details)
+
+    /** whether its details are being looked for, and looking for them (what the person typed is saved first) */
+    val discovering: StateFlow<Boolean> = graph.discovering.map { id in it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    fun discover(typed: DetailsEdit) = graph.discoverDetails(id, typed)
     /** the line at the top of a shared PDF, kept from one share to the next */
     val pdfHeader = graph.settings.pdfHeader
     fun setPdfHeader(text: String) = graph.settings.setPdfHeader(text)
@@ -249,6 +262,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     val templates = graph.templates
     val autoTemplates = graph.settings.autoTemplates
     fun setAuto(template: String, auto: Boolean) = graph.settings.setAuto(template, auto)
+
+    /** whether Skyr looks for a meeting's tags, client, project and place after its notes */
+    val detailsOn = graph.settings.detailsOn
+    fun setDetailsOn(on: Boolean) = graph.settings.setDetailsOn(on)
 
     /** the library, and the templates of it the person always wants offered */
     val templateLibrary = graph.templateLibrary

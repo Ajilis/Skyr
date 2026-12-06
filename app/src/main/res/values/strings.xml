@@ -303,4 +303,28 @@
         <item quantity="one">%1$d template imported: it is among your own above.</item>
         <item quantity="other">%1$d templates imported: they are among your own above.</item>
     </plurals>
+    <string name="details_title">Meeting details</string>
+    <string name="details_add">Client, project, tags…</string>
+    <string name="details_edit">Edit the details</string>
+    <string name="detail_client">Client</string>
+    <string name="detail_client_field">Client or prospect</string>
+    <string name="detail_project">Project</string>
+    <string name="detail_project_field">Project or deal</string>
+    <string name="detail_place">Place</string>
+    <string name="detail_tags">Tags</string>
+    <string name="details_colon">": "</string>
+    <string name="details_new_tag">New tag</string>
+    <string name="details_add_tag">Add the tag</string>
+    <string name="details_follow_up">Follow-up</string>
+    <string name="follow_up_to_do">To do</string>
+    <string name="follow_up_in_progress">In progress</string>
+    <string name="follow_up_done">Done</string>
+    <string name="details_discover">Discover</string>
+    <string name="details_discover_help">Discover: Skyr reads the meeting\'s notes again to suggest tags, the client, the project and the place. Nothing you typed is replaced.</string>
+    <string name="details_nature">Nature</string>
+    <string name="filters_none">No meeting with these filters.</string>
+    <string name="filters_clear">Clear the filters</string>
+    <string name="settings_details_title">Meeting details</string>
+    <string name="settings_details_on">Find the tags, client, project and place after the notes</string>
+    <string name="settings_details_help">Once the notes are written, the notes model says which of your tags fit and picks out the client or prospect, the project and the place when they are named; a title\'s words and the library templates add tags too. Nothing you typed is replaced, and you can remove what you don\'t want.</string>
 </resources>

@@ -9,7 +9,15 @@ import android.util.Log
 import io.github.ajilis.skyr.core.model.Person
 
 /** an event of the phone's calendar: its title, when, and who was invited */
-data class CalendarEvent(val id: Long, val title: String, val begin: Long, val end: Long, val people: List<Person>)
+data class CalendarEvent(
+    val id: Long,
+    val title: String,
+    val begin: Long,
+    val end: Long,
+    val people: List<Person>,
+    /** where it takes place, as the calendar says (a room, an address, a video link): the meeting's place */
+    val location: String? = null,
+)
 
 /**
  * The phone's own calendar, read on the phone (READ_CALENDAR, asked when the person turns it on in Settings): the event
@@ -35,8 +43,9 @@ class CalendarLookup(private val context: Context) {
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END,
             CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.EVENT_LOCATION,
         )
-        class Found(val id: Long, val title: String, val begin: Long, val end: Long, val score: Long)
+        class Found(val id: Long, val title: String, val begin: Long, val end: Long, val score: Long, val location: String?)
         val found = mutableListOf<Found>()
         try {
             context.contentResolver.query(uri, projection, null, null, null)?.use { c ->
@@ -50,7 +59,8 @@ class CalendarLookup(private val context: Context) {
                     val near = kotlin.math.abs(begin - start) <= MARGIN_MS
                     if (overlap <= 0 && !near) continue
                     // overlapping time first; a near start counts a little
-                    found += Found(c.getLong(0), title, begin, finish, maxOf(overlap, 0) + if (near) MARGIN_MS - kotlin.math.abs(begin - start) else 0)
+                    val location = c.getString(5)?.trim()?.takeIf { it.isNotEmpty() }
+                    found += Found(c.getLong(0), title, begin, finish, maxOf(overlap, 0) + if (near) MARGIN_MS - kotlin.math.abs(begin - start) else 0, location)
                 }
             }
         } catch (e: SecurityException) {
@@ -60,7 +70,7 @@ class CalendarLookup(private val context: Context) {
             return null
         }
         val best = found.maxByOrNull { it.score } ?: return null
-        return CalendarEvent(best.id, best.title, best.begin, best.end, attendees(best.id))
+        return CalendarEvent(best.id, best.title, best.begin, best.end, attendees(best.id), best.location)
     }
 
     /** the people invited, by name (or the start of their email address) */

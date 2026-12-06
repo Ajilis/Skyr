@@ -1,5 +1,7 @@
 package io.github.ajilis.skyr.core.export
 
+import io.github.ajilis.skyr.core.details.DetailsLabels
+import io.github.ajilis.skyr.core.details.detailsLine
 import io.github.ajilis.skyr.core.model.Meeting
 import io.github.ajilis.skyr.core.model.Notes
 import io.github.ajilis.skyr.core.model.Segment
@@ -16,6 +18,8 @@ data class ExportLabels(
     val unnamedSpeaker: String = "Audio",
     /** how a voice told apart is shown ("Speaker 2" in the transcript): "Personne %1${'$'}d" */
     val voice: String = "Speaker %1${'$'}d",
+    /** the meeting's details under its date (MeetingDetails): "Client : Dupont SA. Lieu : Lyon" */
+    val details: DetailsLabels = DetailsLabels.ENGLISH,
 ) {
     /** the name shown for a line's speaker */
     fun speaker(s: Segment): String {
@@ -35,6 +39,7 @@ object MarkdownExport {
             appendLine("# ${meeting.title.ifBlank { labels.untitled }}")
             appendLine()
             appendLine(date)
+            meeting.detailsLine(labels.details).takeIf { it.isNotEmpty() }?.let { appendLine(); appendLine(it) }
             notes.enhanced?.takeIf { it.isNotBlank() }?.let {
                 appendLine(); appendLine("## ${labels.notes}"); appendLine(); appendLine(demoteHeadings(it.trim()))
             }

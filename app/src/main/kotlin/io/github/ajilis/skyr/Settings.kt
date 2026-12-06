@@ -56,6 +56,15 @@ class Settings(context: Context, catalog: Catalog) {
         _autoTemplates.value = now
     }
 
+    /** whether Skyr looks for a meeting's tags, client, project and place after its notes (MeetingDetails) */
+    private val _detailsOn = MutableStateFlow(prefs.getBoolean(DETAILS_ON, true))
+    val detailsOn: StateFlow<Boolean> = _detailsOn.asStateFlow()
+
+    fun setDetailsOn(on: Boolean) {
+        prefs.edit().putBoolean(DETAILS_ON, on).apply()
+        _detailsOn.value = on
+    }
+
     /** the library templates the person always wants offered (TemplateFormat.library); none until they choose */
     private val _libraryOn = MutableStateFlow(prefs.getStringSet(LIBRARY_ON, null)?.toSet() ?: emptySet())
     val libraryOn: StateFlow<Set<String>> = _libraryOn.asStateFlow()
@@ -110,6 +119,7 @@ class Settings(context: Context, catalog: Catalog) {
     private companion object {
         const val AUTO_TEMPLATES = "autoTemplates"
         const val LIBRARY_ON = "libraryOn"
+        const val DETAILS_ON = "detailsOn"
         const val PDF_LOGO_HIDDEN = "pdfLogoHidden"
         const val VOICES_ON = "voicesOn"
         const val CALENDAR_ON = "calendarOn"

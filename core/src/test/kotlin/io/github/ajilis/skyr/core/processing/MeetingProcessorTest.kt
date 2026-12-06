@@ -1,6 +1,7 @@
 package io.github.ajilis.skyr.core.processing
 
 import io.github.ajilis.skyr.core.audio.WavWriter
+import io.github.ajilis.skyr.core.details.Tags
 import io.github.ajilis.skyr.core.documents.Template
 import io.github.ajilis.skyr.core.documents.TemplateStore
 import io.github.ajilis.skyr.core.documents.Templates
@@ -31,6 +32,16 @@ class MeetingProcessorTest {
             if (prompt.startsWith("Now give this meeting a title")) "Budget 2027" else fake.chat(prompt, onToken, options)
     }
 
+    /** a model that also finds the details: two of the tags (and one that isn't the person's), a client, a place */
+    private class DetailingLlm(private val fake: FakeLlm = FakeLlm()) : Llm by fake {
+        override suspend fun chat(prompt: String, onToken: (String) -> Unit, options: ChatOptions): String = when {
+            prompt.startsWith("Now give this meeting a title") -> "Appel prospect Dupont"
+            prompt.startsWith("Now say what this meeting is about") || prompt.startsWith("Here are the notes of a meeting") ->
+                "Tags: Commercial, Prospect, Inventé\nClient: Dupont SA\nProject: NONE\nPlace: Lyon"
+            else -> fake.chat(prompt, onToken, options)
+        }
+    }
+
     private fun stoppedMeeting(title: String = "", source: TitleSource = TitleSource.GENERIC): String {
         val m = store.create(title = title)
         store.update(m.id) { it.copy(titleSource = source) }
@@ -54,6 +65,41 @@ class MeetingProcessorTest {
         // 2 s of audio, timed by the clock above; the stand-ins name no model
         assertEquals(TranscriptionRun(audioMs = 2_000, tookMs = 750, model = null), after.transcription)
         assertEquals(NotesRun(tookMs = 750, model = null), after.notesRun)
+    }
+
+    @Test fun `after the notes, the model's details are added, never over what the person typed`() = runTest {
+        val id = stoppedMeeting()
+        store.update(id) { it.copy(place = "Agence Part-Dieu") }
+
+        MeetingProcessor(store, FakeTranscriber(), DetailingLlm(), details = { Tags.vocabulary(emptyList()) }).process(id)
+
+        val after = store.get(id)!!
+        assertEquals("Appel prospect Dupont", after.title)
+        assertEquals(listOf("Commercial", "Prospect"), after.tags)
+        assertEquals("Dupont SA", after.client)
+        assertEquals("Agence Part-Dieu", after.place)
+        assertNull(after.project)
+    }
+
+    @Test fun `with the discovery turned off, nothing is added`() = runTest {
+        val id = stoppedMeeting()
+
+        MeetingProcessor(store, FakeTranscriber(), DetailingLlm()).process(id)
+
+        val after = store.get(id)!!
+        assertEquals(emptyList<String>(), after.tags)
+        assertNull(after.client)
+    }
+
+    @Test fun `a meeting written before finds its details in its notes, and in its title`() = runTest {
+        val id = stoppedMeeting(title = "Visite chantier Atlas", source = TitleSource.USER)
+        MeetingProcessor(store, FakeTranscriber(), FakeLlm()).process(id)
+
+        val found = MeetingProcessor(store, FakeTranscriber(), DetailingLlm()).discover(id, Tags.vocabulary(emptyList()))
+
+        assertEquals("Dupont SA", found.client)
+        assertEquals(listOf("Commercial", "Prospect", "Terrain"), store.get(id)!!.tags)
+        assertEquals("Lyon", store.get(id)!!.place)
     }
 
     @Test fun `a title the person typed is kept`() = runTest {

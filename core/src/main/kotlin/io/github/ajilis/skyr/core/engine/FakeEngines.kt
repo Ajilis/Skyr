@@ -37,6 +37,9 @@ object FakeEngines {
                 // no title: the stand-in knows nothing of the meeting, so a file's name (or "Untitled") stays as it is
                 prompt.startsWith("Now give this meeting a title") -> "NONE"
                 prompt.startsWith("Now write only the \"## Next steps\"") -> "NONE"
+                // nothing found: the stand-in knows nothing of the meeting
+                prompt.startsWith("Now say what this meeting is about") || prompt.startsWith("Here are the notes of a meeting") ->
+                    "Tags: NONE\nClient: NONE\nProject: NONE\nPlace: NONE"
                 options.summary -> "### Partie résumée\n- Résumé factice d'une partie de la réunion."
                 else -> listOf(
                     "## Notes factices",

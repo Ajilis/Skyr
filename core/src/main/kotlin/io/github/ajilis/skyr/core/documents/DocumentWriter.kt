@@ -37,6 +37,8 @@ data class DocumentInput(
     val instruction: String? = null,
     /** the person who recorded it, never named in a title */
     val me: String? = null,
+    /** "Client: Dupont SA. Place: Lyon…" (Meeting.detailsLine): a site report knows its site */
+    val details: String = "",
 )
 
 data class DocumentResult(
@@ -60,7 +62,7 @@ class DocumentWriter(private val llm: Llm, private val parts: MutableMap<String,
         val base = DocumentPromptInput(
             title = input.title, kind = input.kind, attendees = input.attendees, mine = input.mine, transcript = "",
             language = language, languageCode = input.language, minutes = minutes, instruction = input.instruction,
-            small = llm.isSmall(),
+            small = llm.isSmall(), details = input.details,
         )
         var transcript = transcriptText(input.segments)
         var inParts = false

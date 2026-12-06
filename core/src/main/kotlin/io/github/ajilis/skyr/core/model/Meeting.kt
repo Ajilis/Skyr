@@ -39,6 +39,16 @@ data class Meeting(
     val kind: MeetingKind? = null,
     /** the documents written from the transcript besides the notes (notes.md), in the order they were first written */
     val documents: List<DocumentInfo> = emptyList(),
+    /** the person's labels ("Commercial", "Prospect"…), some found by Skyr (MeetingDetails), in the order added */
+    val tags: List<String> = emptyList(),
+    /** the client's or prospect's organisation (or name), typed or found in the meeting */
+    val client: String? = null,
+    /** the project or deal it belongs to */
+    val project: String? = null,
+    /** where it took place: a site, a town, a room (the calendar event's location, or found in the meeting) */
+    val place: String? = null,
+    /** where the follow-up stands, set by the person */
+    val followUp: FollowUp? = null,
 ) {
     val durationMs: Long? get() = if (startedAt != null && endedAt != null) endedAt - startedAt else null
 
@@ -62,6 +72,14 @@ data class NotesRun(val tookMs: Long, val model: String? = null)
 /** how many voices were told apart in the transcript, and how long it took */
 @Serializable
 data class VoicesRun(val voices: Int, val tookMs: Long, val model: String? = null)
+
+/** Where the follow-up of a meeting stands. */
+@Serializable
+enum class FollowUp {
+    @SerialName("to-do") TO_DO,
+    @SerialName("in-progress") IN_PROGRESS,
+    @SerialName("done") DONE,
+}
 
 /** What kind of conversation was recorded. */
 @Serializable

@@ -25,6 +25,7 @@ import io.github.ajilis.skyr.core.catalog.ModelPicker
 import io.github.ajilis.skyr.core.engine.MissingModelException
 import io.github.ajilis.skyr.core.engine.Transcriber
 import io.github.ajilis.skyr.core.documents.Template
+import io.github.ajilis.skyr.core.details.Tags
 import io.github.ajilis.skyr.core.documents.TemplateFormat
 import io.github.ajilis.skyr.core.documents.TemplateStore
 import io.github.ajilis.skyr.core.documents.Templates
@@ -44,6 +45,7 @@ import io.github.ajilis.skyr.speech.NativeSpeech
 import io.github.ajilis.skyr.voices.LocalVoices
 import io.github.ajilis.skyr.calendar.CalendarEvent
 import io.github.ajilis.skyr.calendar.CalendarLookup
+import io.github.ajilis.skyr.core.model.FollowUp
 import io.github.ajilis.skyr.core.model.Meeting
 import io.github.ajilis.skyr.core.model.TitleSource
 import io.github.ajilis.skyr.core.voices.VoiceSeparator
@@ -214,8 +216,49 @@ class AppGraph(context: Context) {
         defaultLanguage = { settings.language.value },
         autoTemplates = { templates.value.filter { it.id in settings.autoTemplates.value } },
         voices = { voiceSeparator?.takeIf { settings.voicesOn.value } },
+        details = { detailsVocabulary().takeIf { settings.detailsOn.value } },
     )
     val recorder = RecorderState()
+
+    /** the tags to offer and to let the model choose from: the suggested ones, then those on the meetings */
+    fun detailsVocabulary(): List<String> = Tags.vocabulary(store.list().flatMap { it.tags })
+
+    /** The details the person set for a meeting: what they typed replaces what was there; search reads them again. */
+    fun setDetails(id: String, details: DetailsEdit) {
+        scope.launch(Dispatchers.IO) {
+            store.update(id, details::applyTo)
+            reindex()
+        }
+    }
+
+    private val _discovering = MutableStateFlow<Set<String>>(emptySet())
+    /** the meetings whose details are being looked for ("Discover") */
+    val discovering: StateFlow<Set<String>> = _discovering.asStateFlow()
+
+    /**
+     * Looks for a meeting's details as after its notes ("Discover", for a meeting written before): rules, then the
+     * notes model on its notes. Not while it is processed: the model writes one thing at a time.
+     */
+    fun discoverDetails(id: String, typed: DetailsEdit? = null) {
+        if (id in _discovering.value || work.value.containsKey(id)) return
+        _discovering.update { it + id }
+        scope.launch(Dispatchers.Default) {
+            try {
+                // what the person typed in the sheet first: it is theirs, and what is found only fills the rest
+                typed?.let { store.update(id, it::applyTo) }
+                val meeting = store.get(id) ?: return@launch
+                val written = (templates.value + templateLibrary).filter { t -> meeting.documents.any { it.template == t.id } }
+                processor.discover(id, detailsVocabulary(), written)
+                reindex()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "looking for the details failed", e)
+            } finally {
+                _discovering.update { it - id }
+            }
+        }
+    }
     private val importer = AudioImporter(app, store)
 
     // Search and Ask (milestone M5)
@@ -505,6 +548,8 @@ class AppGraph(context: Context) {
                     title = if (named) m.title else event.title,
                     titleSource = if (named) m.titleSource else TitleSource.USER,
                     attendees = people,
+                    // the event's location is the meeting's place, unless the person typed one; a video link isn't a place
+                    place = m.place?.takeIf { it.isNotBlank() } ?: event.location?.takeIf { !it.startsWith("http", ignoreCase = true) },
                 )
             }
         }
@@ -799,3 +844,14 @@ private val DELETABLE = setOf(MeetingState.DRAFT, MeetingState.READY, MeetingSta
 
 /** whether the person can delete [meeting] now; [working] are the meetings being processed ([AppGraph.work]) */
 fun canDelete(meeting: Meeting, working: Set<String>) = meeting.id !in working && meeting.state in DELETABLE
+
+/** the details as the person set them in the sheet (DetailsSheet): they replace the meeting's */
+data class DetailsEdit(val client: String, val project: String, val place: String, val tags: List<String>, val followUp: FollowUp?) {
+    fun applyTo(m: Meeting): Meeting = m.copy(
+        client = client.trim().ifEmpty { null },
+        project = project.trim().ifEmpty { null },
+        place = place.trim().ifEmpty { null },
+        tags = Tags.merge(emptyList(), tags),
+        followUp = followUp,
+    )
+}
