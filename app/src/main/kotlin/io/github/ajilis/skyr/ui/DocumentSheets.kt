@@ -21,6 +21,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,8 +59,22 @@ fun templateAbout(t: Template): String = when (t.id) {
     Templates.DECISIONS -> stringResource(R.string.template_decisions_about)
     Templates.ACTIONS -> stringResource(R.string.template_actions_about)
     Templates.FOLLOW_UP -> stringResource(R.string.template_follow_up_about)
-    else -> t.instruction.ifBlank { stringResource(R.string.template_custom_about) }
+    // a library or imported template says when to choose it; one of the person's, what they asked for
+    else -> t.useWhen.ifBlank { t.instruction.ifBlank { stringResource(R.string.template_custom_about) } }
 }
+
+/** the library's groups, in the person's language; a file's own group as it is written */
+@Composable
+fun categoryName(category: String): String = when (category) {
+    "reunions" -> stringResource(R.string.library_reunions)
+    "projet" -> stringResource(R.string.library_projet)
+    "commercial" -> stringResource(R.string.library_commercial)
+    "terrain" -> stringResource(R.string.library_terrain)
+    else -> category.replaceFirstChar { it.uppercase() }.ifBlank { stringResource(R.string.library_other) }
+}
+
+/** the library's groups in the order they are shown */
+val LIBRARY_ORDER = listOf("reunions", "projet", "commercial", "terrain")
 
 /**
  * "What to do with this transcript?": the kind of conversation, which ticks the templates that fit it, the templates
@@ -71,6 +86,10 @@ fun ChooseSheet(
     templates: List<Template>,
     /** the templates this meeting already has */
     written: Set<String>,
+    /** the whole library: one the title names is offered even when not turned on, the others a tap away */
+    library: List<Template> = emptyList(),
+    /** the meeting's title, often its calendar event's: its words tick the library templates they name */
+    title: String = "",
     kind: MeetingKind?,
     attendees: String,
     onKind: (MeetingKind?) -> Unit,
@@ -78,7 +97,14 @@ fun ChooseSheet(
     onWrite: (templateIds: List<String>, attendees: String, instruction: String) -> Unit,
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    fun suggested(k: MeetingKind?) = Templates.suggested(k).filter { it !in written }.toSet()
+    // "COPIL Atlas" names the COPIL: it is ticked with the notes, in place of the general minutes
+    val named = remember(title, templates, library) { Templates.matching(title, (templates + library).distinctBy { it.id }) }
+    fun suggested(k: MeetingKind?) = (if (named.isNotEmpty()) listOf(Templates.NOTES) + named.map { it.id } else Templates.suggested(k))
+        .filter { it !in written }.toSet()
+    val shown = templates + named.filter { n -> templates.none { it.id == n.id } }
+    val rest = library.filter { t -> shown.none { it.id == t.id } }
+    var libraryOpen by remember { mutableStateOf(false) }
+    var everyKind by remember { mutableStateOf(false) }
     var chosenKind by remember { mutableStateOf(kind) }
     var selected by remember { mutableStateOf(suggested(kind)) }
     var people by remember { mutableStateOf(attendees) }
@@ -108,26 +134,45 @@ fun ChooseSheet(
                 }
             }
 
-            Column {
-                templates.forEach { t ->
-                    val on = t.id in selected
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .toggleable(value = on, role = Role.Checkbox, onValueChange = { selected = if (it) selected + t.id else selected - t.id })
-                            .heightIn(min = Dimens.TouchTarget)
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Checkbox(checked = on, onCheckedChange = null)
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                if (t.id in written) stringResource(R.string.template_written, t.name) else t.name,
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(templateAbout(t), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                        }
+            @Composable
+            fun TemplateRow(t: Template) {
+                val on = t.id in selected
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = on, role = Role.Checkbox, onValueChange = { selected = if (it) selected + t.id else selected - t.id })
+                        .heightIn(min = Dimens.TouchTarget)
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Checkbox(checked = on, onCheckedChange = null)
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (t.id in written) stringResource(R.string.template_written, t.name) else t.name,
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(templateAbout(t), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                    }
+                }
+            }
+
+            Column { shown.forEach { TemplateRow(it) } }
+
+            // the rest of the library, by group: those that fit the kind of conversation, or all of them
+            if (rest.isNotEmpty()) {
+                TextButton(onClick = { libraryOpen = !libraryOpen }) {
+                    Text(stringResource(if (libraryOpen) R.string.library_hide else R.string.library_show, rest.size))
+                }
+                if (libraryOpen) {
+                    val fitting = chosenKind?.takeIf { !everyKind }?.let { k -> rest.filter { k in it.kinds } } ?: rest
+                    val groups = fitting.groupBy { it.category }.toList().sortedBy { (c, _) -> LIBRARY_ORDER.indexOf(c).let { if (it == -1) LIBRARY_ORDER.size else it } }
+                    groups.forEach { (category, list) ->
+                        Text(categoryName(category), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+                        Column { list.forEach { TemplateRow(it) } }
+                    }
+                    if (fitting.size < rest.size) {
+                        TextButton(onClick = { everyKind = true }) { Text(stringResource(R.string.library_every_kind, rest.size)) }
                     }
                 }
             }
@@ -149,7 +194,7 @@ fun ChooseSheet(
             )
             Button(
                 enabled = selected.isNotEmpty(),
-                onClick = { onWrite(templates.map { it.id }.filter { it in selected }, people, instruction) },
+                onClick = { onWrite((shown + rest).map { it.id }.filter { it in selected }, people, instruction) },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(pluralStringResource(R.plurals.write_documents, selected.size, selected.size)) }
             Text(stringResource(R.string.choose_once), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

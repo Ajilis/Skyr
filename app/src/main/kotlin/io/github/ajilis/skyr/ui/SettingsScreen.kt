@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -56,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -66,6 +69,7 @@ import io.github.ajilis.skyr.core.backup.Backup
 import io.github.ajilis.skyr.DownloadStatus
 import io.github.ajilis.skyr.LogoChoice
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.ui.theme.Dimens
 import io.github.ajilis.skyr.ui.theme.readingWidth
 import io.github.ajilis.skyr.core.catalog.ModelEntry
 import io.github.ajilis.skyr.core.documents.Template
@@ -75,7 +79,7 @@ import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     vm: SettingsViewModel,
@@ -116,6 +120,12 @@ fun SettingsScreen(
     val logoFailed = stringResource(R.string.pdf_logo_failed)
     val pickLogo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch { if (!vm.setLogo(uri)) Toast.makeText(context, logoFailed, Toast.LENGTH_LONG).show() }
+    }
+    // templates from a file: a JSON, or a ZIP such as the Professional Document Generator package
+    val libraryOn by vm.libraryOn.collectAsStateWithLifecycle()
+    var imported by remember { mutableStateOf<Int?>(null) }
+    val pickTemplates = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch { imported = vm.importTemplates(uri) }
     }
     var pickingLanguage by rememberSaveable { mutableStateOf(false) }
     var about by rememberSaveable { mutableStateOf(false) }
@@ -271,14 +281,63 @@ fun SettingsScreen(
                                 Text(t.name, style = MaterialTheme.typography.titleSmall)
                                 Text(templateAbout(t), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                             }
-                            if (!t.builtIn) TextButton(onClick = { editingTemplate = t }) { Text(stringResource(R.string.edit)) }
+                            // the library's are turned on and off below, not edited
+                            if (!t.builtIn && vm.library.none { it.id == t.id }) TextButton(onClick = { editingTemplate = t }) { Text(stringResource(R.string.edit)) }
                             Text(stringResource(R.string.auto), style = MaterialTheme.typography.labelSmall)
                             Switch(checked = auto, onCheckedChange = null)
                         }
                     }
                 }
             }
-            OutlinedButton(onClick = { editingTemplate = Template(Templates.newCustomId(), "") }) { Text(stringResource(R.string.new_template)) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { editingTemplate = Template(Templates.newCustomId(), "") }) { Text(stringResource(R.string.new_template)) }
+                OutlinedButton(onClick = { imported = null; pickTemplates.launch(arrayOf("application/json", "application/zip", "application/x-zip-compressed", "application/octet-stream", "text/plain")) }) {
+                    Text(stringResource(R.string.import_templates))
+                }
+            }
+            imported?.let { n ->
+                Text(
+                    if (n == 0) stringResource(R.string.import_templates_none) else pluralStringResource(R.plurals.import_templates_done, n, n),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (n == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            // the library: templates ready for meetings, projects, sales and work on site; turned on, always offered
+            Text(stringResource(R.string.library_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.library_help), style = MaterialTheme.typography.bodyMedium)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(vertical = 8.dp)) {
+                    vm.library.groupBy { it.category }.toList()
+                        .sortedBy { (c, _) -> LIBRARY_ORDER.indexOf(c).let { if (it == -1) LIBRARY_ORDER.size else it } }
+                        .forEach { (category, list) ->
+                            Text(
+                                categoryName(category),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                            list.forEach { t ->
+                                val on = t.id in libraryOn
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .toggleable(value = on, role = Role.Switch, onValueChange = { vm.setLibraryOn(t.id, it) })
+                                        .heightIn(min = Dimens.TouchTarget)
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(t.name, style = MaterialTheme.typography.titleSmall)
+                                        Text(t.useWhen, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Switch(checked = on, onCheckedChange = null)
+                                }
+                            }
+                        }
+                }
+            }
 
             Text(stringResource(R.string.calendar_title), style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -435,7 +494,9 @@ fun SettingsScreen(
 private fun TemplateEditor(template: Template, isNew: Boolean, onDismiss: () -> Unit, onSave: (Template) -> Unit, onDelete: () -> Unit) {
     var name by remember(template.id) { mutableStateOf(template.name) }
     var instruction by remember(template.id) { mutableStateOf(template.instruction) }
-    var sections by remember(template.id) { mutableStateOf(template.sections.joinToString("\n")) }
+    // an imported template's sections are detailed (TemplateFormat): its headings show here, and stay detailed unless changed
+    val detailed = template.parts.map { it.title }
+    var sections by remember(template.id) { mutableStateOf((detailed.ifEmpty { template.sections }).joinToString("\n")) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (isNew) R.string.new_template else R.string.edit_template)) },
@@ -465,7 +526,9 @@ private fun TemplateEditor(template: Template, isNew: Boolean, onDismiss: () -> 
             TextButton(
                 enabled = name.isNotBlank(),
                 onClick = {
-                    onSave(template.copy(name = name.trim(), instruction = instruction.trim(), sections = sections.lines().map { it.trim() }.filter { it.isNotEmpty() }))
+                    val headings = sections.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                    val keep = detailed.isNotEmpty() && headings == detailed
+                    onSave(template.copy(name = name.trim(), instruction = instruction.trim(), sections = if (keep) emptyList() else headings, parts = if (keep) template.parts else emptyList()))
                 },
             ) { Text(stringResource(R.string.save)) }
         },

@@ -56,6 +56,16 @@ class Settings(context: Context, catalog: Catalog) {
         _autoTemplates.value = now
     }
 
+    /** the library templates the person always wants offered (TemplateFormat.library); none until they choose */
+    private val _libraryOn = MutableStateFlow(prefs.getStringSet(LIBRARY_ON, null)?.toSet() ?: emptySet())
+    val libraryOn: StateFlow<Set<String>> = _libraryOn.asStateFlow()
+
+    fun setLibraryOn(template: String, on: Boolean) {
+        val now = if (on) _libraryOn.value + template else _libraryOn.value - template
+        prefs.edit().putStringSet(LIBRARY_ON, now).apply()
+        _libraryOn.value = now
+    }
+
     /** the line at the top of a shared PDF (a company, a team), kept from one share to the next */
     private val _pdfHeader = MutableStateFlow(prefs.getString(PDF_HEADER, "").orEmpty())
     val pdfHeader: StateFlow<String> = _pdfHeader.asStateFlow()
@@ -99,6 +109,7 @@ class Settings(context: Context, catalog: Catalog) {
 
     private companion object {
         const val AUTO_TEMPLATES = "autoTemplates"
+        const val LIBRARY_ON = "libraryOn"
         const val PDF_LOGO_HIDDEN = "pdfLogoHidden"
         const val VOICES_ON = "voicesOn"
         const val CALENDAR_ON = "calendarOn"

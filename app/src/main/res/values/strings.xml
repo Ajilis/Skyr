@@ -287,4 +287,20 @@
     <string name="times_edit">Edit date and time</string>
     <string name="times_next_day">The meeting ends the next day.</string>
     <string name="ok">OK</string>
+    <string name="library_reunions">Meetings</string>
+    <string name="library_projet">Projects</string>
+    <string name="library_commercial">Sales</string>
+    <string name="library_terrain">On site</string>
+    <string name="library_other">Other</string>
+    <string name="library_show">Library: %1$d more templates</string>
+    <string name="library_hide">Hide the library (%1$d templates)</string>
+    <string name="library_every_kind">See all %1$d library templates</string>
+    <string name="library_title">Template library</string>
+    <string name="library_help">Ready-made templates for meetings, projects, sales and work on site, sized for the phone\'s models (in French). Turn on the ones you use: they are offered at every meeting, and can write themselves. The others stay a tap away at the bottom of the list of documents, and a meeting whose title names one (\"COPIL\", \"chantier\") ticks it.</string>
+    <string name="import_templates">Import templates</string>
+    <string name="import_templates_none">No template found in this file.</string>
+    <plurals name="import_templates_done">
+        <item quantity="one">%1$d template imported: it is among your own above.</item>
+        <item quantity="other">%1$d templates imported: they are among your own above.</item>
+    </plurals>
 </resources>

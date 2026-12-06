@@ -40,7 +40,7 @@ const val DOCUMENT_TOKENS = 1500
  */
 object DocumentPrompts {
     /** headings and table words in the document's language: French and English as written, others translated by the model */
-    private class Words(val sections: Map<String, List<String>>, val who: String, val what: String, val byWhen: String, val notSaid: String)
+    private class Words(val sections: Map<String, List<String>>, val who: String, val what: String, val byWhen: String, val notSaid: String, val draft: String)
 
     private val FRENCH = Words(
         mapOf(
@@ -49,7 +49,7 @@ object DocumentPrompts {
             Templates.DECISIONS to listOf("Décisions", "Pas encore décidé"),
             Templates.ACTIONS to listOf("Actions"),
         ),
-        who = "Qui", what = "Quoi", byWhen = "Pour quand", notSaid = "non précisé",
+        who = "Qui", what = "Quoi", byWhen = "Pour quand", notSaid = "non précisé", draft = "Projet à valider",
     )
     private val ENGLISH = Words(
         mapOf(
@@ -58,10 +58,16 @@ object DocumentPrompts {
             Templates.DECISIONS to listOf("Decisions", "Not decided yet"),
             Templates.ACTIONS to listOf("Actions"),
         ),
-        who = "Who", what = "What", byWhen = "By when", notSaid = "not said",
+        who = "Who", what = "What", byWhen = "By when", notSaid = "not said", draft = "Draft, to be checked",
     )
 
     private fun quoted(items: List<String>) = items.joinToString(", ") { "\"$it\"" }
+
+    /**
+     * The line a draft to check opens with (Template.toValidate), in the meeting's language: added by the writer, not
+     * asked of the model, whose lead-ins are cut and which may forget it.
+     */
+    fun draftLine(languageCode: String?): String = "*${(if (languageCode == "fr") FRENCH else ENGLISH).draft}*"
 
     fun prompt(t: Template, i: DocumentPromptInput): String {
         val lang = i.language.ifEmpty { "the language most of the transcript is in" }
@@ -74,6 +80,9 @@ object DocumentPrompts {
         val mine = i.mine.trim()
         val audioOnly = !i.parts && i.transcript.isNotEmpty() &&
             !hasYouLines(i.transcript) && !hasThemLines(i.transcript) && !hasSpeakerLines(i.transcript)
+        // a library template's headings are in its own language: another meeting language has them translated
+        val code = i.languageCode.orEmpty()
+        val own = if (t.language.isNotEmpty() && code.isNotEmpty() && code != t.language) " (written in $lang)" else ""
         val table = "a Markdown table with the columns \"${words.who}\", \"${words.what}\", \"${words.byWhen}\"$inLang, one row per thing someone will do after the meeting; \"${words.notSaid}\"$inLang when no deadline was given, and plain words for someone without a name"
 
         val lines = buildList {
@@ -92,7 +101,10 @@ object DocumentPrompts {
                     Templates.ACTIONS -> "List what each person will do after this meeting."
                     Templates.FOLLOW_UP -> "Write a short follow-up email about this meeting, from the person who recorded it to the people who took part."
                     else -> "Write the document \"${t.name.trim()}\" from this meeting." +
-                        (if (t.instruction.isNotBlank()) " What the person who recorded it wants in it: ${JsonPrimitive(t.instruction.trim())}" else "")
+                        (if (t.useWhen.isNotBlank()) " It is for: ${t.useWhen.trim()}." else "") +
+                        (if (t.instruction.isBlank()) ""
+                        else if (t.parts.isNotEmpty()) " Its own rule: ${JsonPrimitive(t.instruction.trim())}"
+                        else " What the person who recorded it wants in it: ${JsonPrimitive(t.instruction.trim())}")
                 },
             )
             add("")
@@ -141,7 +153,18 @@ object DocumentPrompts {
                         add("- One \"## ${words.sections.getValue(Templates.ACTIONS)[0]}\" heading$inLang, then $table.")
                         add("- None: one line saying no action was decided, instead of the table.")
                     }
-                    else -> {
+                    else -> if (t.parts.isNotEmpty()) {
+                        add("- Exactly these \"## \" headings, in this order$own: ${quoted(t.parts.map { it.title })}.")
+                        t.parts.forEach { part ->
+                            val how = when (part.kind) {
+                                SectionKind.TEXT -> "In a few sentences."
+                                SectionKind.LIST -> "As \"- \" bullets."
+                                SectionKind.TABLE -> "A Markdown table with the columns ${quoted(part.columns)}$own, one row per item."
+                            }
+                            add("- ${part.title}: ${part.instruction.ifBlank { "what was said about it." }} $how")
+                        }
+                        add("- A section nothing was said about: one line saying so (\"${words.notSaid}\"$inLang), never made-up content; a table with no row known: that line instead of the table.")
+                    } else {
                         val sections = t.sections.map { it.trim() }.filter { it.isNotEmpty() }
                         if (sections.isNotEmpty()) add("- Exactly these \"## \" headings, in this order: ${quoted(sections)}.")
                         else add("- \"## \" sections, each named after what it holds, then \"- \" bullets.")
@@ -151,6 +174,10 @@ object DocumentPrompts {
             }
             add(peopleRuleFor(unnamed = i.parts || hasThemLines(i.transcript), voices = i.parts || hasSpeakerLines(i.transcript)))
             if (i.small && audioOnly) add("- Every line says \"Audio\": who said what is not known. Never write \"You:\" or \"Them:\".")
+            // from the Professional Document Generator's writing rules
+            add("- A decision is only what people explicitly agreed on: an idea, a wish or a proposal is not a decision.")
+            add("- Dates as they were said: \"next Tuesday\" stays \"next Tuesday\", never turned into a date.")
+            add("- Opinions and disagreements stay with who said them, when it is known.")
             add("- Use only what was said or typed. Never make anything up: a name, a date or a figure that was not said stays out, or is written as not said.")
             i.instruction?.trim()?.takeIf { it.isNotEmpty() }?.let { note ->
                 add("")

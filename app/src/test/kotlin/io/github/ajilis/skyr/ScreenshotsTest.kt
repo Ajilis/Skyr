@@ -8,6 +8,7 @@ import android.view.PixelCopy
 import android.view.ViewParent
 import android.view.Window
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -93,6 +94,13 @@ class ScreenshotsTest {
                 - **Sophie** : prévenir l'organisateur du salon.
             """.trimIndent())
         }
+        // a meeting whose title names a library template: the chooser ticks the COPIL
+        store.create(title = COPIL).also { m ->
+            store.update(m.id) {
+                it.copy(titleSource = TitleSource.USER, state = MeetingState.READY, kind = MeetingKind.MEETING, startedAt = at(4, 14, 0), endedAt = at(4, 15, 10))
+            }
+            store.setTranscript(m.id, listOf(Segment(0, 8_000, "Le jalon 2 glisse de deux semaines, il faut arbitrer.", "Claire Martin")))
+        }
         store.create(title = "Entretien candidat développeur", source = Source.AUDIO_FILE).also { m ->
             store.update(m.id) {
                 it.copy(titleSource = TitleSource.USER, state = MeetingState.READY, kind = MeetingKind.INTERVIEW, startedAt = at(2, 14, 0), endedAt = at(2, 14, 46))
@@ -139,6 +147,16 @@ class ScreenshotsTest {
     @Test fun times() = shot("13-dialogue-date-heure", whole = false) {
         open(BUDGET)
         compose.onAllNodesWithText("3 déc.", substring = true).onFirst().performClick()
+    }
+
+    @Test fun chooseForCopil() = shot("17-choisir-documents-copil", whole = false) {
+        open(COPIL)
+        compose.onAllNodesWithText("Que faire de cette transcription ?").onFirst().performClick()
+    }
+    @Test fun settingsLibrary() = shot("18-reglages-bibliotheque") {
+        compose.onAllNodesWithText("Réglages").onLast().performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Bibliothèque de modèles"))
     }
 
     @Test fun ask() = shot("14-demander") { compose.onAllNodesWithText("Demander").onLast().performClick() }
@@ -219,6 +237,7 @@ class ScreenshotsTest {
         const val PARIS = "Europe/Paris"
         const val BUDGET = "Point budget T1"
         const val UNTITLED = "Sans titre"
+        const val COPIL = "COPIL projet Atlas"
         const val DELETE = "Supprimer la note"
         const val WAIT_MS = 10_000L
         const val PHONE = "fr-rFR-w411dp-h914dp-port-notnight-xhdpi"

@@ -94,6 +94,13 @@ class DocumentsTest {
         assertEquals(1, quiet.prompts.size)
     }
 
+    @Test fun `a draft to check opens with a line saying so, whatever the model wrote first`() = runTest {
+        val pv = Template("proces-verbal", "Procès-verbal", toValidate = true, parts = listOf(TemplateSection("Décisions", SectionKind.LIST)))
+        val result = DocumentWriter(ScriptedLlm()).write(pv, input)
+        assertTrue(result.markdown.startsWith("*Projet à valider*\n\n## Décisions"))
+        assertTrue(DocumentWriter(ScriptedLlm()).write(Template(Templates.ACTIONS, "Actions"), input).markdown.startsWith("## Décisions"))
+    }
+
     @Test fun `a meeting too long for the context is summarised once for all its documents`() = runTest {
         val long = (0 until 400).map { Segment(it * 10_000L, it * 10_000L + 9_000, "Phrase numéro $it sur le calendrier, le budget et les devis à venir.", "Speaker ${it % 2 + 1}") }
         val llm = ScriptedLlm(contextSize = 3000)

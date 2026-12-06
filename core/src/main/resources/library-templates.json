@@ -1,0 +1,1170 @@
+[
+  {
+    "id": "copil",
+    "category": "reunions",
+    "title": "Comité de pilotage (COPIL)",
+    "use_when": "Gouvernance de projet : jalons, arbitrages et risques",
+    "specific_rule": "Mettre les écarts et les décisions attendues en tête ; ne pas déduire une couleur de statut sans critère donné.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video"
+    ],
+    "keywords": [
+      "copil",
+      "comité de pilotage"
+    ],
+    "sections": [
+      {
+        "title": "Vue exécutive",
+        "kind": "text",
+        "instruction": "L'état global du projet et les enjeux pour la gouvernance, écarts et décisions attendues d'abord."
+      },
+      {
+        "title": "Avancement et jalons",
+        "kind": "table",
+        "instruction": "Seulement les jalons cités ; le prévu et le réel s'ils ont été dits.",
+        "columns": [
+          "Jalon",
+          "Prévu",
+          "Réel",
+          "Statut"
+        ]
+      },
+      {
+        "title": "Risques et alertes",
+        "kind": "list",
+        "instruction": "Chaque risque avec son impact, la mesure prévue et son responsable, s'ils ont été dits."
+      },
+      {
+        "title": "Arbitrages",
+        "kind": "list",
+        "instruction": "Les décisions actées, puis celles attendues, chacune avec son statut."
+      },
+      {
+        "title": "Actions de pilotage",
+        "kind": "table",
+        "instruction": "Les suites décidées.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "codir",
+    "category": "reunions",
+    "title": "Comité de direction (CODIR)",
+    "use_when": "Direction : enjeux stratégiques, performance et arbitrages",
+    "specific_rule": "Distinguer informations, orientations envisagées et décisions ; signaler les sujets confidentiels sans les détailler.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video"
+    ],
+    "keywords": [
+      "codir",
+      "comité de direction",
+      "comex"
+    ],
+    "sections": [
+      {
+        "title": "Synthèse stratégique",
+        "kind": "text",
+        "instruction": "Les enjeux majeurs pour la direction."
+      },
+      {
+        "title": "Performance et faits marquants",
+        "kind": "table",
+        "instruction": "Les indicateurs cités, avec leur unité et leur période si elles ont été dites.",
+        "columns": [
+          "Indicateur",
+          "Valeur",
+          "Période"
+        ]
+      },
+      {
+        "title": "Orientations et arbitrages",
+        "kind": "list",
+        "instruction": "Les décisions prises et les sujets en attente, chacun avec son statut."
+      },
+      {
+        "title": "Risques et dépendances",
+        "kind": "list",
+        "instruction": "Les risques importants et ce dont ils dépendent."
+      },
+      {
+        "title": "Suites et communication",
+        "kind": "table",
+        "instruction": "Les actions et les communications convenues.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proces-verbal",
+    "category": "reunions",
+    "title": "Procès-verbal",
+    "use_when": "Séance officielle : assemblée, conseil, votes et délibérations",
+    "specific_rule": "Garder la formulation des résolutions et les votes exacts ; ne pas certifier quorum, validité ou signature.",
+    "language": "fr",
+    "to_validate": true,
+    "kinds": [
+      "meeting",
+      "video"
+    ],
+    "keywords": [
+      "procès-verbal",
+      "pv",
+      "assemblée générale",
+      "ag",
+      "conseil d'administration"
+    ],
+    "sections": [
+      {
+        "title": "Ouverture et ordre du jour",
+        "kind": "text",
+        "instruction": "L'ouverture, les présents et les sujets à l'ordre du jour, tels qu'ils ont été dits."
+      },
+      {
+        "title": "Délibérations",
+        "kind": "text",
+        "instruction": "Les échanges sur chaque sujet et les réserves exprimées, attribués à leurs auteurs."
+      },
+      {
+        "title": "Résolutions et votes",
+        "kind": "table",
+        "instruction": "Chaque résolution, le vote (pour, contre, abstention) et son résultat, s'ils ont été dits.",
+        "columns": [
+          "Résolution",
+          "Vote",
+          "Résultat"
+        ]
+      },
+      {
+        "title": "Clôture",
+        "kind": "text",
+        "instruction": "L'heure de clôture et la façon d'approuver ce procès-verbal, si elles ont été dites."
+      }
+    ]
+  },
+  {
+    "id": "reunion-equipe",
+    "category": "reunions",
+    "title": "Réunion d'équipe",
+    "use_when": "Point d'équipe, hebdo, stand-up : coordination au quotidien",
+    "specific_rule": "Privilégier la coordination ; ne pas confondre une tâche faite et une tâche annoncée.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video"
+    ],
+    "keywords": [
+      "réunion d'équipe",
+      "point d'équipe",
+      "hebdo",
+      "point hebdo",
+      "stand-up",
+      "standup",
+      "daily",
+      "weekly"
+    ],
+    "sections": [
+      {
+        "title": "Faits marquants",
+        "kind": "list",
+        "instruction": "Les nouvelles utiles à l'équipe."
+      },
+      {
+        "title": "Avancement par sujet",
+        "kind": "table",
+        "instruction": "Ce qui est fini, en cours ou prévu, sujet par sujet.",
+        "columns": [
+          "Sujet",
+          "Avancement",
+          "Suite"
+        ]
+      },
+      {
+        "title": "Blocages et besoins",
+        "kind": "list",
+        "instruction": "Chaque blocage avec l'aide demandée et qui peut aider, s'ils ont été dits."
+      },
+      {
+        "title": "Prochaines actions",
+        "kind": "table",
+        "instruction": "Les engagements pris.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lancement-projet",
+    "category": "projet",
+    "title": "Réunion de lancement",
+    "use_when": "Lancement de projet : cadrage, objectifs, organisation",
+    "specific_rule": "Ne présenter comme périmètre que ce qui a été convenu ; une intention n'est pas un engagement.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video"
+    ],
+    "keywords": [
+      "lancement",
+      "kick-off",
+      "kickoff",
+      "cadrage"
+    ],
+    "sections": [
+      {
+        "title": "Contexte et objectifs",
+        "kind": "text",
+        "instruction": "La finalité du projet et les critères de réussite cités."
+      },
+      {
+        "title": "Périmètre et livrables",
+        "kind": "list",
+        "instruction": "Ce qui est inclus, exclu ou à confirmer, et les livrables attendus."
+      },
+      {
+        "title": "Organisation",
+        "kind": "table",
+        "instruction": "Les rôles et les personnes désignées.",
+        "columns": [
+          "Rôle",
+          "Personne",
+          "Responsabilité"
+        ]
+      },
+      {
+        "title": "Jalons et contraintes",
+        "kind": "list",
+        "instruction": "Les étapes, les dates, les dépendances et les contraintes citées."
+      },
+      {
+        "title": "Actions de lancement",
+        "kind": "table",
+        "instruction": "Les prochaines étapes.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "suivi-projet",
+    "category": "projet",
+    "title": "Suivi de projet",
+    "use_when": "Point d'avancement : tâches, planning, budget",
+    "specific_rule": "Comparer prévu et réel seulement quand les deux ont été dits ; ne pas calculer de pourcentage.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video",
+      "call"
+    ],
+    "keywords": [
+      "suivi de projet",
+      "point projet",
+      "point d'avancement",
+      "comité de suivi",
+      "revue de projet"
+    ],
+    "sections": [
+      {
+        "title": "État d'avancement",
+        "kind": "text",
+        "instruction": "Les progrès et les écarts."
+      },
+      {
+        "title": "Livrables et jalons",
+        "kind": "table",
+        "instruction": "Les livrables ou tâches suivis.",
+        "columns": [
+          "Livrable",
+          "Prévu",
+          "Réel",
+          "Statut"
+        ]
+      },
+      {
+        "title": "Budget et ressources",
+        "kind": "text",
+        "instruction": "Les montants, unités et disponibilités cités, tels qu'ils ont été dits."
+      },
+      {
+        "title": "Risques et blocages",
+        "kind": "list",
+        "instruction": "Chaque obstacle avec son impact et la mesure prévue, s'ils ont été dits."
+      },
+      {
+        "title": "Plan d'action",
+        "kind": "table",
+        "instruction": "Les engagements pris.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reunion-technique",
+    "category": "projet",
+    "title": "Réunion technique",
+    "use_when": "Architecture, conception, intégration, choix techniques",
+    "specific_rule": "Garder versions, interfaces et contraintes exactes ; séparer hypothèses, choix et validations.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video"
+    ],
+    "keywords": [
+      "réunion technique",
+      "atelier technique",
+      "architecture",
+      "conception",
+      "point technique"
+    ],
+    "sections": [
+      {
+        "title": "Contexte technique",
+        "kind": "text",
+        "instruction": "Le système, le périmètre et le problème."
+      },
+      {
+        "title": "Options étudiées",
+        "kind": "list",
+        "instruction": "Chaque option avec ses avantages, ses limites et son statut, sans inventer de mesure."
+      },
+      {
+        "title": "Décisions techniques",
+        "kind": "table",
+        "instruction": "Les choix faits et leur justification si elle a été dite.",
+        "columns": [
+          "Décision",
+          "Justification",
+          "Statut"
+        ]
+      },
+      {
+        "title": "Vérifications et essais",
+        "kind": "list",
+        "instruction": "Les tests et critères évoqués, avec leurs résultats s'ils sont connus."
+      },
+      {
+        "title": "Actions techniques",
+        "kind": "table",
+        "instruction": "Les suites.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bilan-projet",
+    "category": "projet",
+    "title": "Bilan de projet",
+    "use_when": "Clôture, rétrospective, retour d'expérience",
+    "specific_rule": "Ne pas attribuer de cause ou de succès sans preuve ; distinguer faits et enseignements proposés.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video"
+    ],
+    "keywords": [
+      "bilan",
+      "rétrospective",
+      "retro",
+      "rétro",
+      "retex",
+      "retour d'expérience",
+      "clôture"
+    ],
+    "sections": [
+      {
+        "title": "Objectifs et résultats",
+        "kind": "table",
+        "instruction": "Chaque objectif cité, le résultat atteint et l'écart.",
+        "columns": [
+          "Objectif",
+          "Résultat",
+          "Écart"
+        ]
+      },
+      {
+        "title": "Points forts",
+        "kind": "list",
+        "instruction": "Ce qui a été jugé utile."
+      },
+      {
+        "title": "Difficultés et causes",
+        "kind": "list",
+        "instruction": "Chaque difficulté avec sa cause, confirmée ou supposée."
+      },
+      {
+        "title": "Enseignements",
+        "kind": "list",
+        "instruction": "Ce qui a été appris, tel qu'il a été dit."
+      },
+      {
+        "title": "Améliorations",
+        "kind": "table",
+        "instruction": "Les améliorations proposées ou décidées.",
+        "columns": [
+          "Amélioration",
+          "Statut",
+          "Responsable"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "suivi-risques",
+    "category": "projet",
+    "title": "Registre de risques",
+    "use_when": "Revue des risques : alertes, dépendances, mesures",
+    "specific_rule": "Ne pas chiffrer une probabilité ou un impact qui n'a pas été évalué ; séparer risque futur et incident survenu.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video"
+    ],
+    "keywords": [
+      "risques",
+      "registre des risques",
+      "revue des risques",
+      "analyse de risques"
+    ],
+    "sections": [
+      {
+        "title": "Contexte et exposition",
+        "kind": "text",
+        "instruction": "Le périmètre concerné."
+      },
+      {
+        "title": "Registre",
+        "kind": "table",
+        "instruction": "Chaque risque cité ; probabilité et impact seulement s'ils ont été évalués.",
+        "columns": [
+          "Risque",
+          "Impact",
+          "Mesure",
+          "Responsable"
+        ]
+      },
+      {
+        "title": "Incidents et alertes",
+        "kind": "list",
+        "instruction": "Les problèmes déjà survenus, à part."
+      },
+      {
+        "title": "Surveillance et escalade",
+        "kind": "list",
+        "instruction": "Les signaux suivis, leurs seuils et qui agit, s'ils ont été dits."
+      }
+    ]
+  },
+  {
+    "id": "rendez-vous-client",
+    "category": "commercial",
+    "title": "Rendez-vous client",
+    "use_when": "Échange avec un client : besoins, offres, prochaines étapes",
+    "specific_rule": "Respecter les engagements de chaque partie ; ne pas inventer de prix, de condition ou d'intention d'achat.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video",
+      "call",
+      "interview"
+    ],
+    "keywords": [
+      "client",
+      "rdv client",
+      "rendez-vous client",
+      "compte client"
+    ],
+    "sections": [
+      {
+        "title": "Contexte et objectif",
+        "kind": "text",
+        "instruction": "Le client et l'objet du rendez-vous."
+      },
+      {
+        "title": "Besoins et attentes",
+        "kind": "list",
+        "instruction": "Ce que le client a exprimé."
+      },
+      {
+        "title": "Offres et points discutés",
+        "kind": "list",
+        "instruction": "Les offres, questions et objections, chacune pour ce qu'elle est."
+      },
+      {
+        "title": "Engagements",
+        "kind": "table",
+        "instruction": "Ce que chaque partie s'est engagée à faire.",
+        "columns": [
+          "Engagement",
+          "Partie",
+          "Échéance"
+        ]
+      },
+      {
+        "title": "Suites commerciales",
+        "kind": "table",
+        "instruction": "Les prochaines étapes.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "decouverte-besoins",
+    "category": "commercial",
+    "title": "Découverte des besoins",
+    "use_when": "Prospect : premier contact, qualification, besoins et critères",
+    "specific_rule": "Distinguer les besoins déclarés des hypothèses commerciales ; ne pas attribuer de budget ou de décideur inconnu.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video",
+      "call",
+      "interview"
+    ],
+    "keywords": [
+      "prospect",
+      "découverte",
+      "qualification",
+      "premier contact",
+      "premier rendez-vous",
+      "discovery"
+    ],
+    "sections": [
+      {
+        "title": "Situation actuelle",
+        "kind": "text",
+        "instruction": "Le contexte du prospect et son fonctionnement actuel."
+      },
+      {
+        "title": "Besoins et irritants",
+        "kind": "table",
+        "instruction": "Chaque besoin ou problème exprimé, ses conséquences et sa priorité si elle a été dite.",
+        "columns": [
+          "Besoin",
+          "Impact",
+          "Priorité"
+        ]
+      },
+      {
+        "title": "Critères de décision",
+        "kind": "list",
+        "instruction": "Les critères, contraintes et exigences cités."
+      },
+      {
+        "title": "Processus d'achat",
+        "kind": "text",
+        "instruction": "Les décideurs, le budget et le calendrier, seulement s'ils ont été cités."
+      },
+      {
+        "title": "Questions et prochaines étapes",
+        "kind": "table",
+        "instruction": "Ce qui reste à clarifier et les suites.",
+        "columns": [
+          "Question ou action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "negociation",
+    "category": "commercial",
+    "title": "Négociation",
+    "use_when": "Prix, conditions, concessions, clauses",
+    "specific_rule": "Garder chiffres, devises et conditions exacts ; chaque point est proposé, accepté ou en suspens.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video",
+      "call",
+      "interview"
+    ],
+    "keywords": [
+      "négociation",
+      "négo",
+      "nego",
+      "tarif",
+      "tarifs",
+      "devis",
+      "contrat"
+    ],
+    "sections": [
+      {
+        "title": "Contexte et positions",
+        "kind": "text",
+        "instruction": "Les parties et les enjeux."
+      },
+      {
+        "title": "Propositions",
+        "kind": "table",
+        "instruction": "Les offres et contre-offres, chacune avec son statut : proposé, accepté ou en suspens.",
+        "columns": [
+          "Sujet",
+          "Proposition",
+          "Statut"
+        ]
+      },
+      {
+        "title": "Accords et concessions",
+        "kind": "list",
+        "instruction": "Seulement les points acceptés explicitement, avec leur condition et la partie qui concède."
+      },
+      {
+        "title": "Désaccords et réserves",
+        "kind": "list",
+        "instruction": "Les points ouverts et les limites posées."
+      },
+      {
+        "title": "Suites",
+        "kind": "table",
+        "instruction": "Ce qui a été convenu de faire.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "visite-client",
+    "category": "commercial",
+    "title": "Visite client",
+    "use_when": "Visite sur site chez un client : observation, démonstration, relation",
+    "specific_rule": "Séparer ce qui a été vu, ce qui a été dit et ce qui est recommandé.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting"
+    ],
+    "keywords": [
+      "visite client",
+      "démo",
+      "démonstration"
+    ],
+    "sections": [
+      {
+        "title": "Objet de la visite",
+        "kind": "text",
+        "instruction": "Le site, le motif et les participants connus."
+      },
+      {
+        "title": "Constats sur site",
+        "kind": "table",
+        "instruction": "Ce qui a été observé ou rapporté, avec sa source.",
+        "columns": [
+          "Constat",
+          "Source",
+          "Impact"
+        ]
+      },
+      {
+        "title": "Attentes et échanges",
+        "kind": "text",
+        "instruction": "Les besoins, retours et questions du client."
+      },
+      {
+        "title": "Opportunités et réserves",
+        "kind": "list",
+        "instruction": "Les pistes, présentées comme telles, sans inventer de potentiel."
+      },
+      {
+        "title": "Suites de la visite",
+        "kind": "table",
+        "instruction": "Les actions et engagements.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "suivi-commercial",
+    "category": "commercial",
+    "title": "Suivi commercial",
+    "use_when": "Revue du portefeuille : opportunités, relances",
+    "specific_rule": "Ne pas inventer de probabilité de signature ni de chiffre d'affaires prévisionnel.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video",
+      "call",
+      "interview"
+    ],
+    "keywords": [
+      "suivi commercial",
+      "pipe",
+      "pipeline",
+      "revue commerciale",
+      "forecast",
+      "portefeuille"
+    ],
+    "sections": [
+      {
+        "title": "Situation commerciale",
+        "kind": "text",
+        "instruction": "L'état des dossiers."
+      },
+      {
+        "title": "Opportunités",
+        "kind": "table",
+        "instruction": "Les dossiers cités et ce qu'on en sait.",
+        "columns": [
+          "Client",
+          "Opportunité",
+          "Étape",
+          "Montant"
+        ]
+      },
+      {
+        "title": "Freins et objections",
+        "kind": "list",
+        "instruction": "Les obstacles et les questions ouvertes."
+      },
+      {
+        "title": "Relances et actions",
+        "kind": "table",
+        "instruction": "Les suites prévues.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cahier-charges",
+    "category": "commercial",
+    "title": "Cahier des charges préliminaire",
+    "use_when": "Recueil des exigences d'un client : besoins, contraintes, critères",
+    "specific_rule": "Distinguer exigence, souhait et hypothèse ; ne pas déclarer le cahier des charges validé sans accord.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "video",
+      "call",
+      "interview"
+    ],
+    "keywords": [
+      "cahier des charges",
+      "expression de besoin",
+      "exigences",
+      "spécifications",
+      "specs"
+    ],
+    "sections": [
+      {
+        "title": "Contexte et objectifs",
+        "kind": "text",
+        "instruction": "Le besoin et les résultats attendus."
+      },
+      {
+        "title": "Exigences",
+        "kind": "table",
+        "instruction": "Les exigences citées : fonctionnelles ou non, leur priorité et leur statut.",
+        "columns": [
+          "Exigence",
+          "Type",
+          "Priorité",
+          "Statut"
+        ]
+      },
+      {
+        "title": "Contraintes et exclusions",
+        "kind": "list",
+        "instruction": "Les contraintes et ce qui est hors périmètre."
+      },
+      {
+        "title": "Critères d'acceptation",
+        "kind": "list",
+        "instruction": "Comment chaque exigence sera vérifiée, si cela a été dit."
+      },
+      {
+        "title": "Points à valider",
+        "kind": "list",
+        "instruction": "Les ambiguïtés et les hypothèses ouvertes."
+      }
+    ]
+  },
+  {
+    "id": "rapport-intervention",
+    "category": "terrain",
+    "title": "Rapport d'intervention",
+    "use_when": "Maintenance, dépannage, opération sur un équipement",
+    "specific_rule": "Garder références, mesures et unités exactes ; ne pas affirmer une remise en service ou une conformité non constatée.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "call"
+    ],
+    "keywords": [
+      "intervention",
+      "maintenance",
+      "dépannage",
+      "sav",
+      "réparation",
+      "mise en service"
+    ],
+    "sections": [
+      {
+        "title": "Identification et motif",
+        "kind": "text",
+        "instruction": "Le site, l'équipement, la demande et le contexte."
+      },
+      {
+        "title": "Constats initiaux",
+        "kind": "list",
+        "instruction": "Les symptômes et les mesures relevées, avec leur unité."
+      },
+      {
+        "title": "Travaux réalisés",
+        "kind": "table",
+        "instruction": "Les opérations effectivement faites.",
+        "columns": [
+          "Opération",
+          "Résultat",
+          "Observation"
+        ]
+      },
+      {
+        "title": "Essais et état final",
+        "kind": "list",
+        "instruction": "Les essais faits et leurs résultats, puis l'état de l'équipement en partant."
+      },
+      {
+        "title": "Réserves et suites",
+        "kind": "table",
+        "instruction": "Les travaux restants et les recommandations.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "visite-chantier",
+    "category": "terrain",
+    "title": "Compte rendu de chantier",
+    "use_when": "Réunion ou visite de chantier : avancement, réserves, coordination",
+    "specific_rule": "Distinguer observation, déclaration, demande et validation ; ne certifier ni la conformité ni la sécurité du site.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting"
+    ],
+    "keywords": [
+      "chantier",
+      "réunion de chantier",
+      "visite de chantier",
+      "travaux",
+      "réception"
+    ],
+    "sections": [
+      {
+        "title": "Contexte du chantier",
+        "kind": "text",
+        "instruction": "L'opération, la zone et les participants connus."
+      },
+      {
+        "title": "Avancement des lots",
+        "kind": "table",
+        "instruction": "L'état des travaux, lot par lot.",
+        "columns": [
+          "Lot",
+          "Avancement",
+          "Statut"
+        ]
+      },
+      {
+        "title": "Constats et réserves",
+        "kind": "list",
+        "instruction": "Chaque observation ou réserve avec l'endroit où elle a été faite."
+      },
+      {
+        "title": "Coordination et contraintes",
+        "kind": "list",
+        "instruction": "Les interfaces entre lots, les accès et les contraintes."
+      },
+      {
+        "title": "Actions et échéances",
+        "kind": "table",
+        "instruction": "Les demandes et les engagements.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "audit",
+    "category": "terrain",
+    "title": "Rapport d'audit préliminaire",
+    "use_when": "Audit, contrôle : constats, écarts, recommandations",
+    "specific_rule": "N'appeler un écart non-conformité que si le critère est cité ; ne délivrer aucune certification.",
+    "language": "fr",
+    "to_validate": true,
+    "kinds": [
+      "meeting",
+      "video"
+    ],
+    "keywords": [
+      "audit",
+      "inspection"
+    ],
+    "sections": [
+      {
+        "title": "Objectif et périmètre",
+        "kind": "text",
+        "instruction": "Le référentiel, les limites et la méthode cités."
+      },
+      {
+        "title": "Constats",
+        "kind": "table",
+        "instruction": "Chaque constat avec sa preuve et le critère concerné.",
+        "columns": [
+          "Constat",
+          "Preuve",
+          "Critère"
+        ]
+      },
+      {
+        "title": "Écarts et risques",
+        "kind": "list",
+        "instruction": "Les écarts relevés et leur impact."
+      },
+      {
+        "title": "Recommandations",
+        "kind": "table",
+        "instruction": "Les recommandations, et celles déjà décidées.",
+        "columns": [
+          "Recommandation",
+          "Statut",
+          "Responsable"
+        ]
+      },
+      {
+        "title": "Limites et suites",
+        "kind": "list",
+        "instruction": "Ce qui n'a pas été examiné et les actions de suivi."
+      }
+    ]
+  },
+  {
+    "id": "diagnostic",
+    "category": "terrain",
+    "title": "Diagnostic technique",
+    "use_when": "Recherche de panne, analyse des causes",
+    "specific_rule": "Distinguer symptôme, hypothèse, test et cause confirmée ; ne pas inventer de mesure ni de cause.",
+    "language": "fr",
+    "to_validate": false,
+    "kinds": [
+      "meeting",
+      "call",
+      "video"
+    ],
+    "keywords": [
+      "diagnostic",
+      "panne",
+      "recherche de panne",
+      "investigation"
+    ],
+    "sections": [
+      {
+        "title": "Problème et contexte",
+        "kind": "text",
+        "instruction": "Les symptômes, l'équipement et les circonstances."
+      },
+      {
+        "title": "Observations et mesures",
+        "kind": "table",
+        "instruction": "Les valeurs relevées et leur unité.",
+        "columns": [
+          "Observation",
+          "Valeur",
+          "Unité"
+        ]
+      },
+      {
+        "title": "Hypothèses",
+        "kind": "list",
+        "instruction": "Chaque hypothèse, ce qui l'appuie et si elle est confirmée."
+      },
+      {
+        "title": "Tests et résultats",
+        "kind": "table",
+        "instruction": "Les essais faits et ce qu'ils ont montré.",
+        "columns": [
+          "Test",
+          "Résultat",
+          "Conclusion"
+        ]
+      },
+      {
+        "title": "Conclusion et suites",
+        "kind": "text",
+        "instruction": "Le diagnostic confirmé, s'il y en a un, et ce qui reste à vérifier."
+      }
+    ]
+  },
+  {
+    "id": "incident",
+    "category": "terrain",
+    "title": "Rapport d'incident",
+    "use_when": "Incident, accident, panne grave : faits, causes, mesures",
+    "specific_rule": "Garder la chronologie ; n'attribuer ni responsabilité ni cause définitive non établie ; signaler les risques qui restent.",
+    "language": "fr",
+    "to_validate": true,
+    "kinds": [
+      "meeting",
+      "call",
+      "video"
+    ],
+    "keywords": [
+      "incident",
+      "accident",
+      "presque accident",
+      "dysfonctionnement"
+    ],
+    "sections": [
+      {
+        "title": "Résumé et impact",
+        "kind": "text",
+        "instruction": "L'incident, son périmètre et son impact connus."
+      },
+      {
+        "title": "Chronologie",
+        "kind": "table",
+        "instruction": "Les faits dans l'ordre, l'heure seulement si elle a été dite.",
+        "columns": [
+          "Heure",
+          "Événement",
+          "Source"
+        ]
+      },
+      {
+        "title": "Causes et facteurs",
+        "kind": "list",
+        "instruction": "Chaque facteur, confirmé ou supposé."
+      },
+      {
+        "title": "Mesures immédiates",
+        "kind": "list",
+        "instruction": "Ce qui a réellement été fait sur le moment."
+      },
+      {
+        "title": "Actions correctives",
+        "kind": "table",
+        "instruction": "Les actions proposées ou décidées, avec leur statut.",
+        "columns": [
+          "Action",
+          "Responsable",
+          "Échéance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "procedure",
+    "category": "terrain",
+    "title": "Procédure opérationnelle",
+    "use_when": "Mode opératoire, consignes, étapes à suivre",
+    "specific_rule": "Ne jamais compléter une étape critique ou dangereuse qui manque : la signaler comme manquante.",
+    "language": "fr",
+    "to_validate": true,
+    "kinds": [
+      "meeting",
+      "video"
+    ],
+    "keywords": [
+      "procédure",
+      "mode opératoire",
+      "sop",
+      "consigne",
+      "consignes"
+    ],
+    "sections": [
+      {
+        "title": "Objectif et périmètre",
+        "kind": "text",
+        "instruction": "À quoi sert la procédure et quand elle s'applique."
+      },
+      {
+        "title": "Prérequis et responsabilités",
+        "kind": "list",
+        "instruction": "Le matériel, les habilitations et les rôles cités."
+      },
+      {
+        "title": "Étapes",
+        "kind": "table",
+        "instruction": "Les étapes dans l'ordre, avec le contrôle de chacune s'il a été dit.",
+        "columns": [
+          "Étape",
+          "Instruction",
+          "Contrôle"
+        ]
+      },
+      {
+        "title": "Exceptions et alertes",
+        "kind": "list",
+        "instruction": "Quand s'arrêter ou prévenir quelqu'un."
+      },
+      {
+        "title": "Limites",
+        "kind": "text",
+        "instruction": "Ce qui manque à cette procédure avant de pouvoir l'appliquer."
+      }
+    ]
+  }
+]

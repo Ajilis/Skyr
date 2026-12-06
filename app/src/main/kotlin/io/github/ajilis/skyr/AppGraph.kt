@@ -25,6 +25,7 @@ import io.github.ajilis.skyr.core.catalog.ModelPicker
 import io.github.ajilis.skyr.core.engine.MissingModelException
 import io.github.ajilis.skyr.core.engine.Transcriber
 import io.github.ajilis.skyr.core.documents.Template
+import io.github.ajilis.skyr.core.documents.TemplateFormat
 import io.github.ajilis.skyr.core.documents.TemplateStore
 import io.github.ajilis.skyr.core.documents.Templates
 import io.github.ajilis.skyr.core.model.MeetingKind
@@ -156,10 +157,35 @@ class AppGraph(context: Context) {
     /** the person's own templates; the built-in ones take their names from the app's strings ([templates]) */
     val templateStore = TemplateStore(File(app.filesDir, "templates.json"))
 
-    /** every template, the built-in ones first, in the person's language */
-    val templates: StateFlow<List<Template>> = templateStore.custom
-        .map { custom -> builtInTemplates() + custom }
-        .stateIn(scope, SharingStarted.Eagerly, builtInTemplates() + templateStore.custom.value)
+    /** Skyr's library: templates for meetings, projects, sales and work on site, in French (TemplateFormat) */
+    val library: List<Template> = TemplateFormat.library
+
+    /**
+     * the templates offered when choosing what to write: the built-in ones first, in the person's language, then the
+     * library's that the person turned on, then their own
+     */
+    val templates: StateFlow<List<Template>> = combine(templateStore.custom, settings.libraryOn) { custom, on -> offered(custom, on) }
+        .stateIn(scope, SharingStarted.Eagerly, offered(templateStore.custom.value, settings.libraryOn.value))
+
+    private fun offered(custom: List<Template>, on: Set<String>) = builtInTemplates() + library.filter { it.id in on } + custom
+
+    /**
+     * Adds the templates in the file at [uri] to the person's own: a JSON file (one template or a list) or a ZIP such
+     * as the Professional Document Generator package. An id already taken gets a number. Returns how many were added.
+     */
+    suspend fun importTemplates(uri: Uri): Int = withContext(Dispatchers.IO) {
+        val bytes = app.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@withContext 0
+        // a ZIP starts with "PK"
+        val found = if (bytes.size > 1 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) TemplateFormat.parseZip(bytes.inputStream())
+        else runCatching { TemplateFormat.parse(bytes.decodeToString()) }.getOrDefault(emptyList())
+        val taken = (Templates.BUILT_IN + library.map { it.id } + templateStore.custom.value.map { it.id }).toMutableSet()
+        found.forEach { t ->
+            val id = generateSequence(1) { it + 1 }.map { n -> if (n == 1) t.id else "${t.id.take(44)}-$n" }.first { it !in taken }
+            taken += id
+            templateStore.save(t.copy(id = id))
+        }
+        found.size
+    }
 
     private fun builtInTemplates(): List<Template> = Templates.BUILT_IN.map { id ->
         Template(
@@ -338,7 +364,8 @@ class AppGraph(context: Context) {
      * for each of them, if any.
      */
     fun writeDocuments(id: String, templateIds: List<String>, instruction: String? = null) {
-        val chosen = templateIds.mapNotNull { t -> templates.value.firstOrNull { it.id == t } }
+        // the library's too: a title can tick one the person hasn't turned on
+        val chosen = templateIds.mapNotNull { t -> (templates.value + library).firstOrNull { it.id == t } }
         if (chosen.isEmpty()) return
         synchronized(processing) {
             val before = processing[id]

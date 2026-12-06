@@ -101,7 +101,9 @@ class DocumentWriter(private val llm: Llm, private val parts: MutableMap<String,
             )
         }.getOrElse { e -> if (e is CancellationException) throw e else "" }
 
-        return DocumentResult(md, title.ifEmpty { null })
+        // a draft to check says so first (minutes of record, audit, procedure)
+        val doc = if (t.toValidate && md.isNotEmpty()) DocumentPrompts.draftLine(input.language) + "\n\n" + md else md
+        return DocumentResult(doc, title.ifEmpty { null })
     }
 
     /**

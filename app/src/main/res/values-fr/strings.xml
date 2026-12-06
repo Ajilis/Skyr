@@ -288,4 +288,21 @@
     <string name="times_edit">Modifier la date et l\'heure</string>
     <string name="times_next_day">La réunion finit le lendemain.</string>
     <string name="ok">OK</string>
+    <string name="library_reunions">Réunions</string>
+    <string name="library_projet">Projet</string>
+    <string name="library_commercial">Commercial</string>
+    <string name="library_terrain">Terrain</string>
+    <string name="library_other">Autres</string>
+    <string name="library_show">Bibliothèque : %1$d autres modèles</string>
+    <string name="library_hide">Masquer la bibliothèque (%1$d modèles)</string>
+    <string name="library_every_kind">Voir les %1$d modèles de la bibliothèque</string>
+    <string name="library_title">Bibliothèque de modèles</string>
+    <string name="library_help">Des modèles prêts pour les réunions, les projets, le commercial et le terrain, adaptés aux modèles du téléphone. Activez ceux que vous utilisez : ils sont proposés à chaque réunion et peuvent s\'écrire tout seuls. Les autres restent à un toucher, en bas de la liste des documents, et une réunion dont le titre en nomme un (« COPIL », « chantier ») le coche.</string>
+    <string name="import_templates">Importer des modèles</string>
+    <string name="import_templates_none">Aucun modèle trouvé dans ce fichier.</string>
+    <plurals name="import_templates_done">
+        <item quantity="one">%1$d modèle importé : il est parmi les vôtres, ci-dessus.</item>
+        <item quantity="many">%1$d modèles importés : ils sont parmi les vôtres, ci-dessus.</item>
+        <item quantity="other">%1$d modèles importés : ils sont parmi les vôtres, ci-dessus.</item>
+    </plurals>
 </resources>
