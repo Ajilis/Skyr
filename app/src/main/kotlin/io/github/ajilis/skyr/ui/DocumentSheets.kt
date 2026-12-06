@@ -1,6 +1,10 @@
 package io.github.ajilis.skyr.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -16,6 +20,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -31,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +55,37 @@ fun kindName(kind: MeetingKind): Int = when (kind) {
     MeetingKind.VIDEO -> R.string.kind_video
     MeetingKind.INTERVIEW -> R.string.kind_interview
     MeetingKind.CALL -> R.string.kind_call
+}
+
+/** the pictogram of a kind of conversation; a note whose kind isn't chosen yet gets a sheet of paper */
+fun kindIcon(kind: MeetingKind?): ImageVector = when (kind) {
+    MeetingKind.MEETING -> SkyrIcons.KindMeeting
+    MeetingKind.VIDEO -> SkyrIcons.KindVideo
+    MeetingKind.INTERVIEW -> SkyrIcons.KindInterview
+    MeetingKind.CALL -> SkyrIcons.KindCall
+    null -> SkyrIcons.Note
+}
+
+/**
+ * A meeting's kind at the head of its row in the list: its pictogram in a tonal disc. The kind is written nowhere else
+ * on the row, so TalkBack reads it ("Visio"); a note not yet sorted is quieter, and says nothing.
+ */
+@Composable
+fun KindBadge(kind: MeetingKind?) {
+    val sorted = kind != null
+    Box(
+        Modifier
+            .size(40.dp)
+            .background(if (sorted) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            kindIcon(kind),
+            contentDescription = kind?.let { stringResource(kindName(it)) },
+            tint = if (sorted) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(Dimens.Icon),
+        )
+    }
 }
 
 /** one line on what a template writes; a template of the person's own shows its instruction */
@@ -130,6 +168,7 @@ fun ChooseSheet(
                             selected = suggested(next)
                         },
                         label = { Text(stringResource(kindName(k))) },
+                        leadingIcon = { Icon(kindIcon(k), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
                     )
                 }
             }

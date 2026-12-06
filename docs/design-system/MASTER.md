@@ -97,6 +97,11 @@ petit texte (le crayon de la ligne de date).
 - Une icône à côté d'un texte qui dit la même chose est décorative : `contentDescription = null`.
 - Un bouton qui n'est qu'une icône a toujours un libellé (`contentDescription`), lu par TalkBack.
 - Nouvelle icône : un chemin de Lucide ajouté à `SkyrIcons`, rien d'autre.
+- Type de rencontre : un pictogramme par type, en tête de chaque ligne de la liste (disque de 40 dp sur
+  `secondaryContainer`), sur les puces du choix et devant la ligne de date d'une réunion. Réunion : deux personnes
+  (`users`) ; visio : caméra (`video`) ; entretien : deux bulles (`messages-square`) ; appel : combiné (`phone`) ; note
+  sans type : feuille (`file-text`), sur un disque plus discret. Dans la liste, où le type n'est écrit nulle part
+  ailleurs, TalkBack lit son nom.
 
 ## Mouvement
 

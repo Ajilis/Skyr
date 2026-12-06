@@ -306,6 +306,7 @@ private fun SwipeToDelete(swipe: RowSwipe, content: @Composable () -> Unit) {
 private fun MeetingRow(meeting: Meeting, onClick: () -> Unit) {
     val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(meeting.startedAt ?: meeting.createdAt))
     ListItem(
+        leadingContent = { KindBadge(meeting.kind) },
         headlineContent = { Text(meeting.title.ifBlank { stringResource(R.string.untitled) }) },
         supportingContent = { Text("$date · ${stringResource(stateLabel(meeting.state))}") },
         modifier = Modifier.clickable(onClick = onClick),
@@ -325,6 +326,7 @@ private fun SearchRow(hit: SearchHit, onClick: () -> Unit) {
         Where.TRANSCRIPT -> hit.atMs?.let { stringResource(R.string.search_in_transcript_at, clock(it)) } ?: stringResource(R.string.transcript)
     }
     ListItem(
+        leadingContent = { KindBadge(meeting.kind) },
         headlineContent = { Text(meeting.title.ifBlank { stringResource(R.string.untitled) }, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             Column {

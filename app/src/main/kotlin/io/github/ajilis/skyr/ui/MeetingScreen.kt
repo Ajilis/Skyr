@@ -247,6 +247,7 @@ fun MeetingScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (meeting.kind != null) Icon(kindIcon(meeting.kind), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(Dimens.IconSmall))
                 Text(
                     metaLine(meeting, kindLabel, if (meeting.source == Source.AUDIO_FILE) stringResource(R.string.meta_imported) else null),
                     style = MaterialTheme.typography.bodySmall,

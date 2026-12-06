@@ -101,6 +101,11 @@ class ScreenshotsTest {
             }
             store.setTranscript(m.id, listOf(Segment(0, 8_000, "Le jalon 2 glisse de deux semaines, il faut arbitrer.", "Claire Martin")))
         }
+        // every kind of conversation shows in the list, each with its pictogram
+        store.create(title = "Appel prospect Dupont SA").also { m ->
+            store.update(m.id) { it.copy(titleSource = TitleSource.USER, state = MeetingState.READY, kind = MeetingKind.CALL, startedAt = at(4, 11, 0), endedAt = at(4, 11, 18)) }
+            store.setTranscript(m.id, listOf(Segment(0, 5_000, "Bonjour, je vous appelle au sujet de votre demande de devis.", "Speaker 1")))
+        }
         store.create(title = "Entretien candidat développeur", source = Source.AUDIO_FILE).also { m ->
             store.update(m.id) {
                 it.copy(titleSource = TitleSource.USER, state = MeetingState.READY, kind = MeetingKind.INTERVIEW, startedAt = at(2, 14, 0), endedAt = at(2, 14, 46))
@@ -108,7 +113,7 @@ class ScreenshotsTest {
             store.setTranscript(m.id, listOf(Segment(0, 6_000, "Pouvez-vous nous parler de votre dernier projet ?", "Speaker 1")))
         }
         store.create(title = "Réunion d'équipe du lundi").also { m ->
-            store.update(m.id) { it.copy(titleSource = TitleSource.USER, state = MeetingState.FAILED, error = "audio file unreadable", startedAt = at(1, 9, 0), endedAt = at(1, 9, 32)) }
+            store.update(m.id) { it.copy(titleSource = TitleSource.USER, state = MeetingState.FAILED, kind = MeetingKind.VIDEO, error = "audio file unreadable", startedAt = at(1, 9, 0), endedAt = at(1, 9, 32)) }
         }
         store.create().also { m -> store.update(m.id) { it.copy(startedAt = at(4, 16, 15)) } }
     }
