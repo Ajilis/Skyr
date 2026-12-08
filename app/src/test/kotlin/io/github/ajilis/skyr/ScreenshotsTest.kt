@@ -8,7 +8,6 @@ import android.view.PixelCopy
 import android.view.ViewParent
 import android.view.Window
 import androidx.compose.ui.platform.ViewRootForTest
-import androidx.compose.ui.test.and
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
