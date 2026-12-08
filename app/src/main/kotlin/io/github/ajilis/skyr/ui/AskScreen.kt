@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ajilis.skyr.LiveAsk
 import io.github.ajilis.skyr.R
+import io.github.ajilis.skyr.graph
+import androidx.compose.ui.platform.LocalContext
 import io.github.ajilis.skyr.ui.theme.readingWidth
 import io.github.ajilis.skyr.core.ask.AskStep
 import io.github.ajilis.skyr.core.ask.AskTurn
@@ -258,7 +260,7 @@ private fun TurnView(
         saved?.let { t ->
             val parts = listOfNotNull(
                 stringResource(R.string.ask_stopped).takeIf { t.stopped },
-                t.model,
+                modelWord(LocalContext.current.graph.catalog, t.model),
                 t.tookMs?.takeIf { it > 0 && !t.stopped }?.let { spoken(it) },
             )
             if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -54,6 +54,18 @@ object SkyrIcons {
     val Done = icon("done", circle(12f, 12f, 9f), "M8.5 12l2.5 2.5 4.5-5")
     val Note = icon("note", "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6", "M16 13H8", "M16 17H8", "M10 9H8")
     val Stop = icon("stop", "M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z")
+    // the settings' sections (Lucide's cpu, file-text, archive, palette, info, chevron-right, globe, calendar, audio-lines, download, triangle-alert)
+    val Models = icon("models", "M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M9 9h6v6H9z", "M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2")
+    val Templates = icon("templates", "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", "M14 2v4a2 2 0 0 0 2 2h4", "M10 9H8", "M16 13H8", "M16 17H8")
+    val Backup = icon("backup", "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z", "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8", "M10 12h4")
+    val Palette = icon("palette", "M12 22a10 10 0 1 1 10-10c0 2.5-2 3-3.5 3H16a2 2 0 0 0-1.5 3.3A2 2 0 0 1 13 22z", circle(7.5f, 10.5f, 1f), circle(12f, 7.5f, 1f), circle(16.5f, 10.5f, 1f))
+    val Info = icon("info", circle(12f, 12f, 10f), "M12 16v-4", "M12 8h.01")
+    val Next = icon("next", "M9 18l6-6-6-6")
+    val Language = icon("language", circle(12f, 12f, 10f), "M2 12h20", "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z")
+    val Calendar = icon("calendar", "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M16 2v4", "M8 2v4", "M3 10h18")
+    val Voices = icon("voices", "M2 10v3", "M6 6v11", "M10 3v18", "M14 8v7", "M18 5v13", "M22 10v3")
+    val Download = icon("download", "M12 15V3", "M7 10l5 5 5-5", "M5 21h14")
+    val Warning = icon("warning", "M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", "M12 9v4", "M12 17h.01")
 }
 
 /** a circle as path data: two half arcs */

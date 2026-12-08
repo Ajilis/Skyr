@@ -345,6 +345,7 @@ class AppGraph(context: Context) {
                 val counts = checkNotNull(app.contentResolver.openOutputStream(uri, "wt")) { "the file can't be written" }.use { out ->
                     backups.export(out, withAudio, app.getString(R.string.backup_readme)) { p -> _backup.value = BackupStatus.Running(false, p) }
                 }
+                settings.setLastBackup(System.currentTimeMillis())
                 BackupStatus.Done(restoring = false, counts = counts)
             } catch (e: CancellationException) {
                 throw e

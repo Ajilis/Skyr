@@ -93,6 +93,15 @@ class Settings(context: Context, catalog: Catalog) {
         _brandColors.value = on
     }
 
+    /** when the last backup was saved (epoch ms), shown under Backup in Settings; null: never */
+    private val _lastBackup = MutableStateFlow(prefs.getLong(LAST_BACKUP, 0L).takeIf { it > 0 })
+    val lastBackup: StateFlow<Long?> = _lastBackup.asStateFlow()
+
+    fun setLastBackup(at: Long) {
+        prefs.edit().putLong(LAST_BACKUP, at).apply()
+        _lastBackup.value = at
+    }
+
     /** tell the voices apart after each transcription, once the voice model is on the phone */
     private val _voicesOn = MutableStateFlow(prefs.getBoolean(VOICES_ON, true))
     val voicesOn: StateFlow<Boolean> = _voicesOn.asStateFlow()
@@ -124,6 +133,7 @@ class Settings(context: Context, catalog: Catalog) {
         const val VOICES_ON = "voicesOn"
         const val CALENDAR_ON = "calendarOn"
         const val BRAND_COLORS = "brandColors"
+        const val LAST_BACKUP = "lastBackup"
         const val PDF_HEADER = "pdfHeader"
         const val LANGUAGE = "language"
         const val WIFI_ONLY = "wifiOnly"

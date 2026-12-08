@@ -219,8 +219,6 @@ class MeetingViewModel(private val graph: AppGraph, val id: String) : ViewModel(
     val live: StateFlow<LiveDocument?> = graph.live.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** "Qwen3 1.7B" for "qwen3-1.7b", for the missing-model message */
-    fun modelName(modelId: String) = graph.catalog.byId(modelId)?.name ?: modelId
-
     /** how far this meeting's transcription is, 0..1, while it runs */
     val progress: StateFlow<Float?> = graph.work.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -316,6 +314,13 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     fun exportBackup(uri: Uri, withAudio: Boolean) = graph.exportBackup(uri, withAudio)
     fun restoreBackup(uri: Uri) = graph.restoreBackup(uri)
     fun dismissBackupStatus() = graph.dismissBackupStatus()
+
+    /** when the last backup was saved, for its line in Settings */
+    val lastBackup = graph.settings.lastBackup
+
+    /** the room the models on this phone take, in GB */
+    fun installedGB(installed: Set<String>): Double =
+        graph.catalog.models.filter { it.id in installed }.sumOf { m -> m.bytes?.let { it / 1e9 } ?: m.sizeGB }
 
     /** the phone's colours, or Skyr by C-Cure's */
     val brandColors = graph.settings.brandColors

@@ -8,6 +8,8 @@ import android.view.PixelCopy
 import android.view.ViewParent
 import android.view.Window
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.and
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -171,16 +173,21 @@ class ScreenshotsTest {
         compose.onAllNodesWithText("Que faire de cette transcription ?").onFirst().performClick()
     }
     @Test fun settingsLibrary() = shot("18-reglages-bibliotheque") {
-        compose.onAllNodesWithText("Réglages").onLast().performClick()
-        compose.waitForIdle()
+        openSettings("Modèles de documents")
         // down to the library: its first group and templates
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Réunion d'équipe"))
     }
-    @Test fun settingsDetails() = shot("22-reglages-details") {
-        compose.onAllNodesWithText("Réglages").onLast().performClick()
+    // what Skyr does by itself after each transcription, gathered under Meetings (the bottom bar has a "Réunions" too)
+    @Test fun settingsMeetings() = shot("22-reglages-reunions") { openSettings("Réunions", hint = "agenda") }
+    // the models by their level, power and size, never by their names
+    @Test fun settingsModels() = shot("24-reglages-modeles-ia") { openSettings("Modèles d'IA") }
+    @Test fun settingsNotesModels() = shot("25-reglages-modele-de-notes") {
+        openSettings("Modèles d'IA")
+        compose.onAllNodes(hasText("Notes et documents") and hasClickAction()).onFirst().performClick()
         compose.waitForIdle()
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Rien de ce que vous avez saisi", substring = true))
     }
+    // wide: the sections beside the page shown
+    @Test fun settingsTablet() = shot("26-reglages-tablette", TABLET) { compose.onAllNodesWithText("Réglages").onLast().performClick() }
     @Test fun chooseLibraryOpen() = shot("17b-choisir-bibliotheque-ouverte", whole = false) {
         open(COPIL)
         compose.onAllNodesWithText("Que faire de cette transcription ?").onFirst().performClick()
@@ -290,6 +297,15 @@ class ScreenshotsTest {
 
     /** the list of meetings, which scrolls (in landscape, the card and the search box take the first screen) */
     private fun meetingsList() = compose.onAllNodes(hasScrollToIndexAction()).onFirst()
+
+    /** Settings, then the section named [section] (the row that also says [hint], when the name isn't enough) */
+    private fun openSettings(section: String, hint: String? = null) {
+        compose.onAllNodesWithText("Réglages").onLast().performClick()
+        compose.waitForIdle()
+        val row = hasText(section) and hasClickAction()
+        compose.onAllNodes(if (hint != null) row and hasText(hint, substring = true) else row).onFirst().performClick()
+        compose.waitForIdle()
+    }
 
     private fun open(title: String) {
         meetingsList().performScrollToNode(hasText(title))

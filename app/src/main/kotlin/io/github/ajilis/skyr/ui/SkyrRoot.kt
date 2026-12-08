@@ -86,7 +86,8 @@ fun SkyrRoot(newRecording: Boolean = false, onNewRecordingHandled: () -> Unit = 
     when {
         settingsOver -> {
             BackHandler { settingsOver = false }
-            SettingsScreen(viewModel { SettingsViewModel(graph) }, onBack = { settingsOver = false })
+            // opened from a meeting that lacks a model: straight to the models
+            SettingsScreen(viewModel { SettingsViewModel(graph) }, onBack = { settingsOver = false }, start = SettingsPage.MODELS)
         }
         id != null -> {
             BackHandler { openId = null }

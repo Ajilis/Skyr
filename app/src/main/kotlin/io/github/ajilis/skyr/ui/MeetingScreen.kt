@@ -358,7 +358,7 @@ fun MeetingScreen(
                 }
             }
 
-            Progress(meeting.state, progress, meeting.error, onRetry = vm::process, onSettings = onSettings, modelName = vm::modelName, writing = writing)
+            Progress(meeting.state, progress, meeting.error, onRetry = vm::process, onSettings = onSettings, writing = writing)
             // a recording being added: read first, then transcribed (the progress above)
             adding?.let { p ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -432,7 +432,7 @@ fun MeetingScreen(
                     meeting.transcription?.takeIf { it.tookMs > 0 && it.audioMs > 0 }?.let { run ->
                         val speed = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(run.audioMs.toDouble() / run.tookMs)
                         val text = stringResource(R.string.transcribed_in, spoken(run.audioMs), spoken(run.tookMs), speed)
-                        Text(run.model?.let { "$text · $it" } ?: text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(modelWord(graph.catalog, run.model)?.let { "$text · $it" } ?: text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (ui.transcript.isEmpty()) Text(stringResource(R.string.no_transcript), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     // the voices told apart, with how many lines each said: a tap gives one a name
@@ -686,7 +686,6 @@ private fun Progress(
     error: String?,
     onRetry: () -> Unit,
     onSettings: () -> Unit,
-    modelName: (String) -> String,
     /** how far the documents are written, once they are being written */
     writing: Float? = null,
 ) {
@@ -723,7 +722,10 @@ private fun Progress(
             // a phone that can't run an engine: trying again won't help
             val cannot = error == LocalTranscriber.UNAVAILABLE || error == LocalLlm.UNAVAILABLE
             val text = when {
-                missingModel != null -> stringResource(R.string.error_model_missing, modelName(missingModel))
+                // the model by its level and what it is for, not by its name ("Precise", speech recognition)
+                missingModel != null -> LocalContext.current.graph.catalog.byId(missingModel).let { model ->
+                    stringResource(R.string.error_model_missing, model?.let { levelName(it) } ?: missingModel, model?.let { stringResource(roleName(it.role)) }.orEmpty())
+                }
                 error == LocalTranscriber.UNAVAILABLE -> stringResource(R.string.speech_unavailable)
                 error == LocalLlm.UNAVAILABLE -> stringResource(R.string.notes_unavailable)
                 else -> error ?: stringResource(R.string.state_failed)
