@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -323,11 +324,13 @@ enum class ChipTone { GOOD, INFO, ATTENTION, NEUTRAL }
 fun LabelChip(text: String, tone: ChipTone) {
     val (container, content) = when (tone) {
         ChipTone.GOOD -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        ChipTone.INFO -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        ChipTone.INFO -> MaterialTheme.colorScheme.surface to MaterialTheme.colorScheme.primary
         ChipTone.ATTENTION -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-        ChipTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        ChipTone.NEUTRAL -> MaterialTheme.colorScheme.surface to MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Surface(shape = RoundedCornerShape(8.dp), color = container, contentColor = content) {
+    // on a card's tint, the pale ones need an outline to show
+    val outline = if (tone == ChipTone.INFO || tone == ChipTone.NEUTRAL) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+    Surface(shape = RoundedCornerShape(8.dp), color = container, contentColor = content, border = outline) {
         Text(text, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
     }
 }

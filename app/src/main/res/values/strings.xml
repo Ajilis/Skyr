@@ -397,4 +397,5 @@
     <plurals name="templates_auto_count">
         <item quantity="one">%d written by itself</item>
         <item quantity="other">%d written by themselves</item>
-    </plurals></resources>
+    </plurals>    <string name="settings_models_used">%1$s GB used</string>
+</resources>

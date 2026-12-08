@@ -36,8 +36,14 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   passages muets sont sautés.
 - Un service de premier plan garde en vie transcriptions, imports et téléchargements appli fermée, écran verrouillé.
   Un téléchargement coupé par le réseau reprend seul là où il s'était arrêté.
-- Écran Réglages : langue des réunions, téléchargement des modèles de transcription (après accord, Wi-Fi seulement par
-  défaut, vérification d'espace libre et du SHA-256), suppression. Les réunions qui attendaient un modèle repartent
+- Réglages : un accueil de sept rubriques, chacune avec une ligne qui dit où elle en est (Modèles d'IA, Réunions,
+  Modèles de documents, Partage et PDF, Sauvegarde, Apparence, À propos), puis une page par rubrique ; sur tablette ou
+  en paysage, les rubriques restent à gauche. Un bandeau propose de télécharger un modèle qui manque à une réunion.
+  « Réunions » regroupe ce que Skyr fait seul après chaque transcription (séparer les voix, trouver étiquettes et
+  détails, documents écrits seuls). Les modèles se présentent par un niveau (reconnaissance vocale Précise ou
+  Multilingue ; notes Compact, Équilibré ou Avancé ; recherche et voix Léger), une jauge de puissance et leur poids ;
+  leurs noms techniques ne figurent que dans À propos › Licences. Téléchargement après accord, Wi-Fi seulement par
+  défaut, vérification d'espace libre et du SHA-256, suppression. Les réunions qui attendaient un modèle repartent
   seules une fois celui-ci téléchargé.
 - Après la transcription, « Que faire de cette transcription ? » : type de rencontre (réunion, visio, entretien,
   appel), puis un ou plusieurs documents à écrire : notes de réunion, compte rendu formel, compte rendu d'entretien,

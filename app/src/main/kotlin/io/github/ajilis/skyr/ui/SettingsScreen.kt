@@ -261,6 +261,9 @@ private fun SettingsHome(vm: SettingsViewModel, selected: SettingsPage?, onOpen:
 
     val missing = missingModels(vm)
     val downloading = downloads.values.any { it is DownloadStatus.Running }
+    val notesModel by vm.notesModel.collectAsStateWithLifecycle()
+    // ready: the speech model the meetings' language needs and the notes model in use are both on the phone
+    val ready = vm.neededModel(language).id in installed && notesModel.id in installed
     missing.firstOrNull { downloads[it.id] !is DownloadStatus.Running }?.let { model ->
         ModelBanner(model, isSpeech = model.role == io.github.ajilis.skyr.core.catalog.Role.ASR, onDownload = { onDownload(model) })
     }
@@ -271,7 +274,8 @@ private fun SettingsHome(vm: SettingsViewModel, selected: SettingsPage?, onOpen:
             summary = when {
                 missing.isNotEmpty() && !downloading -> pluralStringResource(R.plurals.settings_models_missing, missing.size, missing.size)
                 downloading -> stringResource(R.string.settings_models_downloading)
-                else -> stringResource(R.string.settings_models_ready, gigabytes(vm.installedGB(installed)))
+                ready -> stringResource(R.string.settings_models_ready, gigabytes(vm.installedGB(installed)))
+                else -> stringResource(R.string.settings_models_used, gigabytes(vm.installedGB(installed)))
             },
             attention = missing.isNotEmpty() && !downloading,
             selected = selected == SettingsPage.MODELS,
@@ -385,7 +389,7 @@ fun SettingsRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
             .clickable(onClick = onClick, role = Role.Button)
             .heightIn(min = 72.dp)
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),

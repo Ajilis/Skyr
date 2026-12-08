@@ -399,4 +399,5 @@
     <plurals name="templates_auto_count">
         <item quantity="one">%d écrit seul</item>
         <item quantity="other">%d écrits seuls</item>
-    </plurals></resources>
+    </plurals>    <string name="settings_models_used">%1$s Go utilisés</string>
+</resources>

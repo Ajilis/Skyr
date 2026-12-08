@@ -113,6 +113,14 @@ réglage « Supprimer les animations » du téléphone.
 
 - **Barre du bas** : trois destinations (Réunions, Demander, Réglages). Le retour système revient toujours à
   Réunions, puis quitte.
+- **Réglages** : un accueil de rubriques en deux cartes (l'usage courant, puis le reste), chaque ligne une icône dans un
+  rond teinté (plus discret pour la seconde carte), un nom, un résumé de l'état et un chevron ; une page par rubrique,
+  flèche retour en haut. Au-delà de 840 dp, les rubriques à gauche (360 dp, celle ouverte surlignée) et la page à droite.
+  Un bandeau `tertiaryContainer` en tête tant qu'un modèle indispensable manque. Interrupteurs sur toute la ligne
+  (`toggleable`), titres de groupe en `titleSmall` couleur primaire.
+- **Modèles d'IA** : jamais leur nom (sauf À propos › Licences) ; un niveau, une jauge de puissance (5 barres de
+  14 × 6 dp, lue « Puissance 4 sur 5 ») là où il y a un choix, le poids, et des pastilles d'état : Installé
+  (`primaryContainer`), À télécharger (`tertiaryContainer`), Recommandé et Facultatif (fond clair et contour).
 - **Liste de réunions** : titre, puis date, durée et état, puis, s'il y en a, les détails sur une ligne (suivi · client
   · projet, tronquée), et une ligne de pastilles d'étiquettes dans leurs couleurs (celles qui ne tiennent pas attendent la
   réunion). Au-dessus, une rangée défilante de `FilterChip` : les suivis utilisés (avec leur
