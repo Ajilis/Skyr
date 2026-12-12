@@ -5,6 +5,11 @@ name: Model check
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Prompt files to run, without .json (like 6-lfm2.5-8b-a1b), or none; empty runs them all"
+        required: false
+        default: ""
   push:
     paths:
       - "tools/model-check/**"
@@ -25,10 +30,12 @@ jobs:
       - name: Inspect the models
         run: python3 tools/model-check/describe.py
       - name: Build llama.cpp
-        if: hashFiles('tools/model-check/prompts/*.json') != ''
+        if: hashFiles('tools/model-check/prompts/*.json') != '' && github.event.inputs.only != 'none'
         run: |
           cmake -S third_party/llama.cpp -B /tmp/llama -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_TESTS=OFF
           cmake --build /tmp/llama --target llama-completion -j 4
       - name: Write the answers
-        if: hashFiles('tools/model-check/prompts/*.json') != ''
-        run: python3 tools/model-check/generate.py /tmp/llama/bin/llama-completion
+        if: hashFiles('tools/model-check/prompts/*.json') != '' && github.event.inputs.only != 'none'
+        env:
+          ONLY: ${{ github.event.inputs.only }}
+        run: python3 tools/model-check/generate.py /tmp/llama/bin/llama-completion $ONLY

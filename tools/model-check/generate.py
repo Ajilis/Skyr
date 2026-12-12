@@ -8,10 +8,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DIR = os.environ.get("MODELS_DIR", "/tmp/models")
 
 
-def main(binary):
+def main(binary, only):
     os.makedirs(DIR, exist_ok=True)
     for path in sorted(glob.glob(os.path.join(HERE, "prompts", "*.json"))):
         model_key = os.path.basename(path)[:-5]
+        if only and model_key not in only:
+            continue
         p = json.load(open(path))
         model = os.path.join(DIR, p["file"])
         if not os.path.exists(model):
@@ -47,4 +49,4 @@ def main(binary):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2:])  # then, optionally, the prompt files to run (without .json)
