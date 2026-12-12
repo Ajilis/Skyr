@@ -1,6 +1,6 @@
 """For each model in models.txt: the repository's commit, the file's exact size and SHA-256, and what the GGUF says
 about itself (architecture, context, start and end tokens, chat template). What catalog.json needs, read from the
-file rather than from a web page. Run by .github/workflows/model-check.yml, which has the network."""
+file rather than from a web page. Run by .github/workflows/model-check.yml, which has the network. (Not inspect.py: that would hide Python's own inspect.)"""
 import hashlib, json, os, sys, urllib.request
 from gguf import GGUFReader
 

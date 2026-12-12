@@ -1,5 +1,5 @@
 # Checks the notes models listed in tools/model-check/models.txt: exact size, SHA-256 and what each GGUF says about
-# itself (inspect.py), then, when tools/model-check/prompts/ holds prompts, has llama.cpp (the pinned submodule,
+# itself (describe.py), then, when tools/model-check/prompts/ holds prompts, has llama.cpp (the pinned submodule,
 # Skyr's own version) write each model's answer to them (generate.py). On demand, or when the tool changes.
 name: Model check
 
@@ -21,9 +21,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install gguf==0.17.1
+      - run: pip install ./third_party/llama.cpp/gguf-py
       - name: Inspect the models
-        run: python3 tools/model-check/inspect.py
+        run: python3 tools/model-check/describe.py
       - name: Build llama.cpp
         if: hashFiles('tools/model-check/prompts/*.json') != ''
         run: |
