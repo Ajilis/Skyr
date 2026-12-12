@@ -66,6 +66,27 @@ réunions, au même format que LFM3 (pensée donnée vide), puis avec son raison
 
 Il n'entre pas dans le catalogue. `ChatFormat` garde son format (`lfm2moe`) pour refaire la mesure.
 
+## Ministral 3 : le 3B moins compressé, et le 8B
+
+Même prompt, même format, même échantillonnage que le 3B (le modèle de conversation des quatre fichiers est le même).
+Gemma 4 E2B et le 3B en 4 bits ont tourné sur la même machine pour comparer les vitesses : leurs notes sont
+identiques à celles des passages précédents.
+
+| Modèle | Fichier | Erreurs (réunion + appel) | Temps, réunion (E2B : 86 s) | Écriture | Lecture |
+|---|---|---|---|---|---|
+| Ministral 3 3B, 4 bits (Q4_K_M, Mistral) | 2,15 Go | 7 (6 + 1) | 196 s | 0,48 × | 0,24 × |
+| Ministral 3 3B, 8 bits (Q8_0, Mistral) | 3,65 Go | 4 (2 + 2) | 314 s | 0,36 × | 0,15 × |
+| Ministral 3 8B, 4 bits (Q4_0, Bartowski) | 4,94 Go | 5 (4 + 1) | 470 s | 0,26 × | 0,09 × |
+| Ministral 3 8B, 3 bits (IQ3_M, Bartowski) | 3,99 Go | 3 (3 + 0) | 613 s | 0,14 × | 0,17 × |
+
+- **Le 3B en 8 bits** fait deux fois moins d'erreurs qu'en 4 bits : plus d'attribution inventée ni de prix au mauvais
+  poste. Il garde les années ajoutées (« 16 mars 2024 ») et compte 22 caméras sans détailler les 3 de la zone
+  pharmaceutique.
+- **Le 8B** écrit les notes les plus complètes (prochaine réunion, appel au client, délai des ventouses), mais il est
+  de 5 à 7 fois plus lent que Gemma 4 E2B. En 4 bits, il ajoute aussi les années et se trompe sur le devis initial.
+- Aucun ne fait mieux que Gemma 4 E4B (3 erreurs), qui est deux fois plus rapide que le meilleur d'entre eux.
+- Les trois remettent à « You » le planning de Claire, comme Gemma 4 E4B.
+
 ## Échelle retenue (Réglages › Modèles d'IA › Notes)
 
 | Niveau affiché | Modèle | Puissance | Mémoire conseillée |
