@@ -1,0 +1,35 @@
+00:00 You: Bonjour madame Benali, merci de me recevoir. Comme convenu, on fait le point sur la vidéosurveillance de votre nouvel entrepôt de Corbas.
+00:09 Nadia Benali: Bonjour. Oui, alors je vous ai fait venir parce que notre prestataire actuel ne nous suit plus. On a eu deux vols de palettes en octobre et les images étaient inexploitables, trop sombres.
+00:24 You: D'accord. Le site fait quelle surface ?
+00:28 Nadia Benali: Douze mille mètres carrés d'entrepôt, plus un parking poids lourds d'environ quatre mille mètres carrés. Et on a quatorze quais de chargement.
+00:40 You: Pour les quais, je partirais sur une caméra par quai, donc quatorze, plus le parking. Pour le parking, je dirais six caméras grand angle avec infrarouge.
+00:52 Nadia Benali: Six, ça me paraît beaucoup. On a déjà des lampadaires.
+00:57 You: Alors, les lampadaires aident, mais pour lire une plaque d'immatriculation la nuit il faut de l'infrarouge. Je peux descendre à quatre caméras sur le parking si on ajoute une caméra de lecture de plaques à l'entrée.
+01:12 Nadia Benali: Ça, ça m'intéresse, la lecture de plaques. Les transporteurs arrivent souvent en avance et on ne sait pas qui est sur le parking.
+01:20 You: Très bien. Donc quatorze caméras quais, quatre caméras parking, une caméra lecture de plaques. Et à l'intérieur de l'entrepôt ?
+01:30 Nadia Benali: À l'intérieur, on a le stock de produits pharmaceutiques, une zone de deux cents mètres carrés, c'est là qu'il faut le plus de sécurité. Le reste, c'est du carton.
+01:42 You: Pour la zone pharmaceutique, je propose trois caméras et un contrôle d'accès par badge sur les deux portes.
+01:50 Nadia Benali: Le contrôle d'accès, on en a déjà un, de chez Arcan. Il marche bien, je ne veux pas le changer.
+01:58 You: Pas de problème, on garde Arcan. Il faudra juste vérifier qu'on peut remonter les alarmes de porte dans notre logiciel vidéo. Je me renseigne.
+02:08 Nadia Benali: Oui. Ah, excusez-moi, je dois répondre, c'est l'école de ma fille. Deux minutes.
+02:15 You: Je vous en prie.
+02:58 Nadia Benali: Désolée. Où en étions-nous ? Le budget. Je vous le dis franchement, la direction m'a donné trente mille euros, pas plus, et il faut que ce soit installé avant l'inventaire du 15 février.
+03:12 You: Trente mille euros pour vingt-deux caméras plus l'enregistreur, ça va être serré. Je vous fais une proposition avec deux options. Une à vingt-huit mille euros avec un enregistreur local, et une à trente-trois mille avec le stockage dans le cloud et l'accès depuis le téléphone.
+03:30 Nadia Benali: Trente-trois, c'est au-dessus de mon budget. Mais l'accès depuis le téléphone, mon directeur le voudra, il est souvent en déplacement.
+03:39 You: Je peux regarder si on peut étaler le cloud en abonnement mensuel, ça sortirait de l'investissement. Je vous dis ça dans la proposition.
+03:48 Nadia Benali: D'accord. Et le délai, avant le 15 février, c'est possible ?
+03:53 You: Si la commande est signée avant le 10 janvier, oui. On a trois semaines de délai sur les caméras et une semaine d'installation.
+04:03 Nadia Benali: Le 10 janvier, ça va être juste. Le comité d'achat se réunit le 8 janvier.
+04:10 You: Alors il me faudrait vous envoyer la proposition avant Noël, pour que vous puissiez la présenter au comité. Je vous l'envoie le 19 décembre.
+04:20 Nadia Benali: Parfait. Mettez aussi mon collègue Julien Masson en copie, c'est lui le responsable logistique, il connaît les quais mieux que moi.
+04:28 You: C'est noté. Est-ce qu'on pourrait faire une visite du site avant que j'envoie la proposition ? Pour valider les emplacements.
+04:35 Nadia Benali: Oui. Julien est là jeudi matin. Disons jeudi 17 décembre à neuf heures.
+04:42 You: Très bien, jeudi 17 à neuf heures. Je viendrai avec notre technicien.
+04:48 Nadia Benali: Une dernière chose. Vous avez des références dans la logistique ?
+04:53 You: Oui, on équipe deux entrepôts de Géodis dans la région. Je peux vous mettre en contact avec leur responsable sécurité.
+05:01 Nadia Benali: Oui, je veux bien. Et votre concurrent, Sécurilux, est passé la semaine dernière. Ils ont proposé vingt-six mille euros.
+05:10 You: Pour combien de caméras ?
+05:13 Nadia Benali: Je ne sais plus exactement, une quinzaine je crois. Je n'ai pas encore le détail écrit.
+05:20 You: D'accord. Avec une quinzaine de caméras, vous n'aurez pas les quais couverts un par un. Je mettrai une comparaison dans la proposition.
+05:30 Nadia Benali: Très bien. Bon, je vous laisse, j'ai une réunion. Merci.
+05:35 You: Merci à vous, à jeudi.
