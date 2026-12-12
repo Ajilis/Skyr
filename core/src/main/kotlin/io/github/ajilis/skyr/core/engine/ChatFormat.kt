@@ -36,8 +36,8 @@ object ChatFormat {
                 }
                 special("<|turn>model\n")
             }
-            // LFM2.5's MoE has LFM3's ChatML; its template has no switch for reasoning, so its thought is given empty
-            // the same way (tools/model-check compares it with and without)
+            // LFM2.5's MoE (LFM2.5-8B-A1B) has LFM3's ChatML. Only for tools/model-check: it isn't in the catalog, since
+            // it reasons anyway, the empty thought notwithstanding (docs/notes-models.md)
             LFM3, LFM2MOE -> {
                 special("<|startoftext|>")
                 turns.forEachIndexed { i, text ->

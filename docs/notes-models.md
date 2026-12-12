@@ -48,6 +48,24 @@ E2B sans raisonnement, 7 pour Ministral 3 3B, 6 pour LFM3 1.7B en raisonnant), e
 meilleur suivi d'instructions que Gemma 4 E4B (IFEval 96,7 contre 90,0). Aucun ne mesure des notes de réunion en
 français ni la fidélité aux faits, ce qui compte ici.
 
+## Écarté : LFM2.5-8B-A1B (Liquid AI)
+
+Le plus gros modèle de Liquid AI qui tienne sur un téléphone (il n'existe pas de LFM3 plus gros que 1.7B) : 8,3
+milliards de paramètres dont 1,5 actif par mot, 4,84 Go en 4 bits, même licence que LFM3. Testé sur les deux mêmes
+réunions, au même format que LFM3 (pensée donnée vide), puis avec son raisonnement.
+
+- **Il raisonne toujours** : même avec la pensée donnée vide, il rouvre une réflexion de 1 300 à 1 800 jetons avant les
+  notes. Son modèle de conversation n'a pas d'interrupteur.
+- **Notes coupées** : avec la limite de Skyr (2 048 jetons écrits), les notes de l'appel commercial s'arrêtent avant
+  les prochaines étapes.
+- **Lent** : environ 2 minutes par réunion sur le serveur de test, où Gemma 4 E2B en met de 40 à 80 ; il lit la
+  transcription à 61 jetons par seconde, trois à sept fois moins vite que Gemma 4 E2B.
+- **Pas plus fidèle** : 24 portes au lieu de 34, une « option application mobile à 600 € » inventée, les travaux
+  « démarrés le 7 janvier » (c'est la visite), la correction 6 → 4 caméras ratée ; et une fois, des notes entièrement
+  en anglais.
+
+Il n'entre pas dans le catalogue. `ChatFormat` garde son format (`lfm2moe`) pour refaire la mesure.
+
 ## Échelle retenue (Réglages › Modèles d'IA › Notes)
 
 | Niveau affiché | Modèle | Puissance | Mémoire conseillée |
