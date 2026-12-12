@@ -74,7 +74,7 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   imprimé en noir et blanc).
 - Notes et titre écrits sur le téléphone avec llama.cpp, par le modèle que permet sa mémoire, comme Yogurt : Gemma 4
   E4B dès 12 Go, Gemma 4 E2B dès 6 Go, Qwen3 1.7B en dessous. Dans Réglages, on peut choisir aussi Ministral 3 3B
-  (des notes détaillées, mais lent, dès 8 Go) ou LFM3 1.7B (le plus rapide et le plus léger, mais moins fiable sur les
+  en 8 bits (des notes détaillées et fidèles, mais lent, dès 8 Go) ou LFM3 1.7B (le plus rapide et le plus léger, mais moins fiable sur les
   chiffres ; licence gratuite pour le travail sous 10 M$ de chiffre d'affaires). Leur puissance, de 2 à 5, vient d'une
   comparaison sur deux réunions en français ([docs/notes-models.md](docs/notes-models.md)). Les notes s'affichent pendant
   qu'elles s'écrivent, avec un pourcentage (la lecture de la transcription par le modèle, mesurée, puis l'écriture,

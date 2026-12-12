@@ -23,7 +23,7 @@ notes de réunion, ni sur le français, ni sur le prompt de Skyr.
 |---|---|---|---|---|---|---|
 | Gemma 4 E4B | 5,15 Go | 3 (2 + 1) | bonne, concise | 0,5 × | 0,3 × | 65 s |
 | Gemma 4 E2B | 3,35 Go | 4 (2 + 2) | très bonne | 1 × | 1 × | 39 s |
-| Ministral 3 3B | 2,15 Go | 7 (6 + 1) | très bonne | 0,5 × | 0,2 × | 85 s |
+| Ministral 3 3B (4 bits) | 2,15 Go | 7 (6 + 1) | très bonne | 0,5 × | 0,2 × | 85 s |
 | Qwen3 1.7B | 1,83 Go | 6 (3 + 3) | faible, notes courtes | 0,6 × | 0,3 × | 50 s |
 | LFM3 1.7B | 1,05 Go | 9 (4 + 5) | bonne | 1,45 × | 0,5 × | 33 s |
 
@@ -85,6 +85,11 @@ identiques à celles des passages précédents.
 - **Le 8B** écrit les notes les plus complètes (prochaine réunion, appel au client, délai des ventouses), mais il est
   de 5 à 7 fois plus lent que Gemma 4 E2B. En 4 bits, il ajoute aussi les années et se trompe sur le devis initial.
 - Aucun ne fait mieux que Gemma 4 E4B (3 erreurs), qui est deux fois plus rapide que le meilleur d'entre eux.
+- **Retenu : le 3B en 8 bits**, avec une phrase de plus dans le message système de Skyr pour Ministral (« n'ajoute
+  jamais une année qui n'a pas été dite »). Repassé sur les deux réunions : plus aucune année inventée (la seule,
+  2028, a été dite), le planning rendu à Claire, et 2 erreurs en tout (la formation à 600 € pour deux sessions au
+  lieu d'une, la proposition « envoyée au comité d'achat » au lieu de la cliente). Ses notes oublient un peu plus
+  (le comité du 8 janvier, la vérification des alarmes Arcan).
 - Les trois remettent à « You » le planning de Claire, comme Gemma 4 E4B.
 
 ## Échelle retenue (Réglages › Modèles d'IA › Notes)
@@ -93,14 +98,16 @@ identiques à celles des passages précédents.
 |---|---|---|---|
 | Avancé | Gemma 4 E4B | 5 | 12 Go |
 | Équilibré | Gemma 4 E2B | 4 | 6 Go |
-| Détaillé | Ministral 3 3B | 3 | 8 Go |
+| Détaillé | Ministral 3 3B, 8 bits | 4 | 8 Go |
 | Compact | Qwen3 1.7B | 2 | — |
 | Rapide | LFM3 1.7B | 2 | 4 Go |
 
 Le choix automatique ne change pas (Gemma 4 E4B, E2B ou Qwen3 selon la mémoire). LFM3 n'est pas proposé d'office :
 il invente plus que Qwen3, et sa licence (LFM Open License v1.0) ne couvre l'usage commercial que pour les
-organisations de moins de 10 millions de dollars de chiffre d'affaires annuel. Ministral 3 3B demande 8 Go : ses
-2,15 Go de poids sont tous en mémoire, plus environ 0,9 Go de cache à 8 000 jetons.
+organisations de moins de 10 millions de dollars de chiffre d'affaires annuel. Ministral 3 3B est livré en 8 bits,
+deux fois plus fidèle qu'en 4 bits pour 1,6 fois plus de temps : aussi fidèle qu'Équilibré, d'où la même puissance,
+mais près de quatre fois plus lent que lui. Il demande 8 Go : ses 3,65 Go de poids sont tous en mémoire, plus environ
+0,9 Go de cache à 8 000 jetons.
 
 ## Refaire la mesure
 
