@@ -35,7 +35,11 @@ fun levelOf(model: ModelEntry): ModelLevel = when {
     model.id.startsWith("parakeet") -> ModelLevel(R.string.level_precise, 5)
     model.id.startsWith("whisper-small") -> ModelLevel(R.string.level_multilingual, 3)
     model.id.startsWith("whisper") -> ModelLevel(R.string.level_light, 2)
+    // the notes models, on one scale: how faithful and complete their notes were in tools/model-check (two French
+    // meetings with known facts, Skyr's own prompts), not their makers' benchmarks
+    model.id == "lfm3-1.7b" -> ModelLevel(R.string.level_fast, 2)
     model.id == "qwen3-1.7b" -> ModelLevel(R.string.level_compact, 2)
+    model.id == "ministral-3-3b" -> ModelLevel(R.string.level_detailed, 3)
     model.id == "gemma-4-e2b" -> ModelLevel(R.string.level_balanced, 4)
     model.id == "gemma-4-e4b" -> ModelLevel(R.string.level_advanced, 5)
     else -> ModelLevel(R.string.level_light, null)

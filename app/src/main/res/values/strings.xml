@@ -397,5 +397,10 @@
     <plurals name="templates_auto_count">
         <item quantity="one">%d written by itself</item>
         <item quantity="other">%d written by themselves</item>
-    </plurals>    <string name="settings_models_used">%1$s GB used</string>
+    </plurals>
+    <string name="settings_models_used">%1$s GB used</string>
+    <string name="level_fast">Fast</string>
+    <string name="level_detailed">Detailed</string>
+    <string name="model_lfm3_about">The quickest and smallest, but less reliable with numbers and decisions: check its notes. Its license is free for work only in organizations with less than US$10 million in annual revenue.</string>
+    <string name="model_ministral_about">Detailed notes, but slow, and less faithful than Balanced: for 8 GB of memory or more.</string>
 </resources>

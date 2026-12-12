@@ -399,5 +399,10 @@
     <plurals name="templates_auto_count">
         <item quantity="one">%d écrit seul</item>
         <item quantity="other">%d écrits seuls</item>
-    </plurals>    <string name="settings_models_used">%1$s Go utilisés</string>
+    </plurals>
+    <string name="settings_models_used">%1$s Go utilisés</string>
+    <string name="level_fast">Rapide</string>
+    <string name="level_detailed">Détaillé</string>
+    <string name="model_lfm3_about">Le plus rapide et le plus léger, mais moins fiable sur les chiffres et les décisions : relisez ses notes. Sa licence n\'est gratuite pour le travail que dans les organisations de moins de 10 M$ US de chiffre d\'affaires annuel.</string>
+    <string name="model_ministral_about">Des notes détaillées, mais lent et moins fidèle qu\'Équilibré : pour 8 Go de mémoire ou plus.</string>
 </resources>

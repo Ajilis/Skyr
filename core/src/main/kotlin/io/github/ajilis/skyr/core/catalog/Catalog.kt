@@ -69,11 +69,24 @@ object ModelPicker {
         // Qwen3 1.7B took 5 min 52 s and wrote in English with made-up parts. Yogurt's desktop tier is 8 GB: Gemma 4's
         // "E" models are built for phones, and most of the file is never read into memory at once.
         6.0 to "gemma-4-e2b",
+        // and not LFM3 1.7B, though smaller and twice as quick: it changed numbers and made up decisions in the
+        // comparison of tools/model-check (December 2026), and its license is not free for every business
         0.0 to "qwen3-1.7b",
     )
 
+    /**
+     * The RAM each notes model needs, the ones the picker never chooses too: Settings warns below it. Ministral 3 3B
+     * is a plain 3.4B model, with no part left on storage like Gemma 4's "E" models: 2.15 GB of weights and about
+     * 0.9 GB of cache at 8k tokens. LFM3 1.7B is 1.05 GB and keeps little cache (most of its layers aren't attention).
+     */
+    val NOTES_MIN_RAM: Map<String, Double> = NOTES_TIERS.associate { (ram, id) -> id to ram } +
+        mapOf("ministral-3-3b" to 8.0, "lfm3-1.7b" to 4.0)
+
     fun notesModel(catalog: Catalog, totalRamGB: Double): ModelEntry =
         NOTES_TIERS.first { (minRam, _) -> totalRamGB >= minRam }.let { (_, id) -> catalog.byId(id)!! }
+
+    /** more than [totalRamGB] advises for this notes model */
+    fun tooBig(model: ModelEntry, totalRamGB: Double): Boolean = (NOTES_MIN_RAM[model.id] ?: 0.0) > totalRamGB
 
     /**
      * Parakeet for the 25 languages it covers (French and English among them) and for Auto, since it detects them

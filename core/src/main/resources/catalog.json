@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "Subset of Yogurt's catalog/catalog.json at commit d72d90fa4ba75573581201e95e543ed1907bcae4: the models that fit a phone. Same files, same pinned URLs, same SHA-256. sizeGB is for display; bytes, when given, is exact.",
+  "source": "Subset of Yogurt's catalog/catalog.json at commit d72d90fa4ba75573581201e95e543ed1907bcae4: the models that fit a phone. Same files, same pinned URLs, same SHA-256. sizeGB is for display; bytes, when given, is exact. Two notes models are Skyr's own, not Yogurt's: Ministral 3 3B and LFM3 1.7B, pinned the same way (tools/model-check).",
   "models": [
     {
       "id": "parakeet-tdt-0.6b-v3-q8_0",
@@ -85,6 +85,19 @@
       "sizeGB": 3.35
     },
     {
+      "id": "ministral-3-3b",
+      "role": "notes",
+      "name": "Ministral 3 3B",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-GGUF/resolve/eb599d408350ea2bb60452cb86be7c7b2fc28227/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf",
+      "sha256": "9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8",
+      "bytes": 2147023008,
+      "contextMax": 131072,
+      "agentScore": 4,
+      "chatScore": 4,
+      "sizeGB": 2.15
+    },
+    {
       "id": "qwen3-1.7b",
       "role": "notes",
       "name": "Qwen3 1.7B",
@@ -95,6 +108,20 @@
       "agentScore": 2,
       "chatScore": 3,
       "sizeGB": 1.83
+    },
+    {
+      "id": "lfm3-1.7b",
+      "role": "notes",
+      "name": "LFM3 1.7B",
+      "license": "LFM Open License v1.0",
+      "attribution": "LFM3-1.7B by Liquid AI (https://huggingface.co/LiquidAI/LFM3-1.7B), under the LFM Open License v1.0 (https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/blob/cd0c74c575b5c416f3011b5b4c298077f26ca8c2/LICENSE). Commercial use is licensed only to organizations with less than US$10 million in annual revenue.",
+      "url": "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/cd0c74c575b5c416f3011b5b4c298077f26ca8c2/LFM3-1.7B-QAD-Q4_0.gguf",
+      "sha256": "43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452",
+      "bytes": 1049615680,
+      "contextMax": 131072,
+      "agentScore": 3,
+      "chatScore": 4,
+      "sizeGB": 1.05
     },
     {
       "id": "embeddinggemma-300m-q8_0",

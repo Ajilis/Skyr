@@ -98,4 +98,26 @@ class ControlTextTest {
         assertEquals(0.6f, Sampling.forArchitecture("qwen3").temperature)
         assertEquals(64, Sampling.forArchitecture("gemma4").topK)
     }
+
+    @Test fun `LFM3 answers without thinking, as its own template does`() {
+        val lfm = ChatFormat.parts("lfm3", listOf("Notes ?", "## Notes", "Un titre ?"))
+        assertEquals(
+            "<|startoftext|><|im_start|>user\nNotes ?<|im_end|>\n<|im_start|>assistant\n<think></think>## Notes<|im_end|>\n" +
+                "<|im_start|>user\nUn titre ?<|im_end|>\n<|im_start|>assistant\n<think></think>",
+            lfm.joinToString("") { it.text },
+        )
+        assertEquals(listOf("Notes ?", "## Notes", "Un titre ?"), lfm.filter { !it.special }.map { it.text })
+        assertEquals(0.1f, Sampling.forArchitecture("lfm3").temperature)
+        assertEquals(1.1f, Sampling.forArchitecture("lfm3").repeatPenalty)
+    }
+
+    @Test fun `Ministral 3 gets a short system prompt of Skyr's, not Le Chat's, and the start token from the tokenizer`() {
+        val mistral = ChatFormat.parts("mistral3", listOf("Notes ?", "## Notes", "Un titre ?"))
+        val text = mistral.joinToString("") { it.text }
+        assertTrue(text.startsWith("[SYSTEM_PROMPT]You help a person with their meetings"))
+        assertTrue(text.endsWith("[/SYSTEM_PROMPT][INST]Notes ?[/INST]## Notes</s>[INST]Un titre ?[/INST]"))
+        assertTrue(mistral.none { it.text == "<s>" })
+        assertEquals(listOf("[INST]", "[/INST]", "</s>", "[INST]", "[/INST]"), mistral.filter { it.special }.map { it.text }.drop(2))
+        assertTrue(Sampling.forArchitecture("mistral3").temperature < 0.1f)
+    }
 }

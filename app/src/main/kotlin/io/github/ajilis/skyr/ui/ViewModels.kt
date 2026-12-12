@@ -350,8 +350,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         .map { graph.notesModel() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), graph.notesModel())
 
-    /** more than the phone's memory advises for this model (ModelPicker's tiers) */
-    fun tooBig(model: ModelEntry): Boolean = ModelPicker.NOTES_TIERS.firstOrNull { it.second == model.id }?.let { it.first > ramGB } ?: false
+    /** more than the phone's memory advises for this model */
+    fun tooBig(model: ModelEntry): Boolean = ModelPicker.tooBig(model, ramGB.toDouble())
 
     /** picking the recommended model goes back to the automatic choice */
     fun useNotesModel(model: ModelEntry) = graph.settings.setNotesModel(model.id.takeIf { it != recommendedNotesModel.id })

@@ -106,6 +106,12 @@ each under its own license; the About screen lists them, with the attribution th
 - Whisper (OpenAI), MIT, GGML conversions by the whisper.cpp project
 - Gemma 4 E2B / E4B (Google), Apache 2.0
 - Qwen3 1.7B (Alibaba Qwen), Apache 2.0
+- Ministral 3 3B Instruct (Mistral AI), Apache 2.0 — https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-GGUF
+- LFM3 1.7B (Liquid AI), LFM Open License v1.0 —
+  https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/blob/cd0c74c575b5c416f3011b5b4c298077f26ca8c2/LICENSE. Commercial use
+  is licensed only to an organization with less than US$10 million in annual revenue (qualified non-profits are exempt
+  for non-commercial or research use). Skyr doesn't distribute the file: the phone downloads it, unchanged, from Liquid
+  AI's repository, and the About screen and the model's card in Settings say so before it is used.
 - EmbeddingGemma 300M (Google), Gemma Terms of Use
 - TitaNet Large by NVIDIA, CC BY 4.0 — https://huggingface.co/nvidia/speakerverification_en_titanet_large, as the ONNX
   file converted by the sherpa-onnx project

@@ -6,9 +6,9 @@ téléphone**, sans compte, sans serveur, sans bot dans l'appel.
 Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https://github.com/FrigadeHQ/yogurt)
 (Frigade, MIT). « Skyr » est un nom de travail.
 
-> **État : version 1.6.0** (jalons M0 à M6, passes d'ergonomie, bibliothèque de modèles, détails des réunions, plusieurs fichiers par réunion, Réglages réorganisés). L'enregistrement, l'import de
+> **État : version 1.7.0** (jalons M0 à M6, passes d'ergonomie, bibliothèque de modèles, détails des réunions, plusieurs fichiers par réunion, Réglages réorganisés, cinq modèles de notes au choix). L'enregistrement, l'import de
 > fichiers, la transcription (whisper.cpp : Parakeet et Whisper), la séparation des voix (sherpa-onnx : TitaNet), les
-> notes et documents (llama.cpp : Gemma 4 ou Qwen3, selon la mémoire du téléphone), la recherche et les réponses aux
+> notes et documents (llama.cpp : Gemma 4 ou Qwen3 selon la mémoire du téléphone, Ministral 3 ou LFM3 au choix), la recherche et les réponses aux
 > questions se font sur le téléphone.
 
 ## Principes
@@ -17,6 +17,8 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
    se connecte). Pas de télémétrie, et la sauvegarde cloud d'Android est désactivée.
 2. **L'utilisateur décide.** Rien ne s'enregistre sans un geste ; l'appli rappelle de prévenir les participants.
 3. **Modèles ouverts, choisis selon l'appareil.** Le catalogue reprend celui de Yogurt : mêmes fichiers, mêmes SHA-256.
+   Deux modèles de notes s'y ajoutent, épinglés de la même façon et comparés aux autres sur des réunions en français
+   ([docs/notes-models.md](docs/notes-models.md)).
 4. **Des notes fiables plutôt que bavardes.** Les prompts de Yogurt sont repris mot pour mot.
 5. **Petite à dessein.** Pas de framework d'injection, pas de bibliothèque de navigation, peu de dépendances.
 6. **Données portables.** Une réunion = un dossier de fichiers lisibles (JSON, Markdown, WAV).
@@ -71,7 +73,10 @@ Skyr porte sur Android les fonctionnalités et la philosophie de [Yogurt](https:
   Son cartouche reprend les étiquettes de la réunion, chacune dans sa couleur, la même que dans l'appli (fond pâle, texte foncé, lisible même
   imprimé en noir et blanc).
 - Notes et titre écrits sur le téléphone avec llama.cpp, par le modèle que permet sa mémoire, comme Yogurt : Gemma 4
-  E4B dès 12 Go, Gemma 4 E2B dès 6 Go, Qwen3 1.7B en dessous (modifiable dans Réglages). Les notes s'affichent pendant
+  E4B dès 12 Go, Gemma 4 E2B dès 6 Go, Qwen3 1.7B en dessous. Dans Réglages, on peut choisir aussi Ministral 3 3B
+  (des notes détaillées, mais lent, dès 8 Go) ou LFM3 1.7B (le plus rapide et le plus léger, mais moins fiable sur les
+  chiffres ; licence gratuite pour le travail sous 10 M$ de chiffre d'affaires). Leur puissance, de 2 à 5, vient d'une
+  comparaison sur deux réunions en français ([docs/notes-models.md](docs/notes-models.md)). Les notes s'affichent pendant
   qu'elles s'écrivent, avec un pourcentage (la lecture de la transcription par le modèle, mesurée, puis l'écriture,
   estimée) ; le titre suivant réutilise ce que le modèle a déjà lu de la transcription.
 - Recherche dans les réunions depuis la liste : titres, détails, documents, notes et ce qui a été dit, sans tenir compte des

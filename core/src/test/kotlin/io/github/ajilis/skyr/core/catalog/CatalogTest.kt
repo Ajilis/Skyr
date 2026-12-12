@@ -24,6 +24,23 @@ class CatalogTest {
         assertEquals("gemma-4-e4b", ModelPicker.notesModel(catalog, 16.0).id)
     }
 
+    @Test fun `every notes model says the memory it needs, and Settings warns below it`() {
+        catalog.role(Role.NOTES).forEach { assertTrue(it.id, it.id in ModelPicker.NOTES_MIN_RAM) }
+        assertTrue(ModelPicker.tooBig(catalog.byId("ministral-3-3b")!!, 6.0))
+        assertFalse(ModelPicker.tooBig(catalog.byId("ministral-3-3b")!!, 8.0))
+        assertFalse(ModelPicker.tooBig(catalog.byId("lfm3-1.7b")!!, 4.0))
+        assertTrue(ModelPicker.tooBig(catalog.byId("gemma-4-e4b")!!, 8.0))
+        assertFalse(ModelPicker.tooBig(catalog.byId("qwen3-1.7b")!!, 3.0))
+    }
+
+    @Test fun `the two notes models of Skyr's own are pinned to a commit, with their exact size`() {
+        listOf("lfm3-1.7b", "ministral-3-3b").map { catalog.byId(it)!! }.forEach {
+            assertTrue(it.url, Regex("/resolve/[0-9a-f]{40}/").containsMatchIn(it.url))
+            assertTrue(it.id, it.bytes != null)
+        }
+        assertTrue(catalog.byId("lfm3-1.7b")!!.attribution!!.contains("10 million"))
+    }
+
     @Test fun `Parakeet for the languages it covers, Whisper for the others`() {
         assertEquals("parakeet-tdt-0.6b-v3-q8_0", ModelPicker.speechModel(catalog, "fr").id)
         assertEquals("parakeet-tdt-0.6b-v3-q8_0", ModelPicker.speechModel(catalog, null).id)

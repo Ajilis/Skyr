@@ -247,6 +247,8 @@ private fun aboutOf(model: ModelEntry): Int = when {
     model.id.startsWith("parakeet") -> R.string.model_parakeet_about
     model.id.startsWith("whisper") -> R.string.model_whisper_about
     model.id == "qwen3-1.7b" -> R.string.model_qwen_about
+    model.id == "lfm3-1.7b" -> R.string.model_lfm3_about
+    model.id == "ministral-3-3b" -> R.string.model_ministral_about
     model.id == "gemma-4-e2b" -> R.string.model_e2b_about
     model.id == "gemma-4-e4b" -> R.string.model_e4b_about
     model.role == Role.VOICES -> R.string.model_titanet_about

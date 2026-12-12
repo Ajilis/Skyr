@@ -1,0 +1,70 @@
+# Les modèles de notes de Skyr : puissance comparée
+
+Mesuré en décembre 2026 avec `tools/model-check` (workflow « Model check »), pour fixer la jauge de puissance des
+Réglages sur une seule échelle. Les chiffres publiés par chaque éditeur ne suffisent pas : ils ne portent ni sur des
+notes de réunion, ni sur le français, ni sur le prompt de Skyr.
+
+## Méthode
+
+- Deux réunions inventées en français, dont on connaît chaque fait :
+  - `reunion.txt` : 8 minutes, trois personnes nommées, un budget, des dates, une condition (diagnostic amiante) ;
+  - `prospect.txt` : un appel commercial enregistré par « You », avec un chiffre corrigé en cours de route (6 caméras
+    de parking ramenées à 4), un appel personnel à laisser de côté et le prix d'un concurrent.
+- Pour chaque modèle, le prompt de notes de Skyr (`NotesWriter`), son format de conversation (`ChatFormat`) et ses
+  réglages d'échantillonnage (`Sampling`), tels que l'appli les envoie.
+- llama.cpp à la version de Skyr (sous-module), sur le processeur d'un serveur GitHub Actions (4 cœurs), graine fixe.
+  Deux passages : les notes sont identiques d'un passage à l'autre, seules les vitesses changent avec la machine.
+- Notes relues ligne par ligne contre la transcription : erreur = un fait faux, inventé ou attribué à la mauvaise
+  personne. Les oublis comptent dans la complétude, pas dans les erreurs.
+
+## Résultats
+
+| Modèle | Fichier | Erreurs (réunion + appel) | Complétude | Écriture | Lecture | Notes de la réunion |
+|---|---|---|---|---|---|---|
+| Gemma 4 E4B | 5,15 Go | 3 (2 + 1) | bonne, concise | 0,5 × | 0,3 × | 65 s |
+| Gemma 4 E2B | 3,35 Go | 4 (2 + 2) | très bonne | 1 × | 1 × | 39 s |
+| Ministral 3 3B | 2,15 Go | 7 (6 + 1) | très bonne | 0,5 × | 0,2 × | 85 s |
+| Qwen3 1.7B | 1,83 Go | 6 (3 + 3) | faible, notes courtes | 0,6 × | 0,3 × | 50 s |
+| LFM3 1.7B | 1,05 Go | 9 (4 + 5) | bonne | 1,45 × | 0,5 × | 33 s |
+
+Vitesses relatives à Gemma 4 E2B (moyenne des deux passages) ; temps : premier passage, 2 400 jetons de transcription
+lus et 400 à 760 écrits. Sur téléphone les temps sont plus longs, l'ordre devrait rester le même.
+
+Ce que les erreurs veulent dire :
+
+- **Gemma 4 E4B** : une tâche attribuée à « You » au lieu de Claire, l'option de formation mal comprise.
+- **Gemma 4 E2B** : « bâtiment B » au lieu de C une fois, l'option de formation ; il oublie la visite du 7 janvier.
+  Le plus complet sur l'appel commercial. Lit la transcription deux à cinq fois plus vite que les autres.
+- **Ministral 3 3B** : sur la réunion, des années inventées (« 16 mars 2024 », « 21 décembre 2023 »), un prix
+  attribué au mauvais poste, une acceptation du client qui n'a pas eu lieu ; sur l'appel, presque parfait sauf le
+  total de caméras (15 au lieu de 22). Le plus lent à lire.
+- **Qwen3 1.7B** : la date limite du diagnostic fausse, la proposition envoyée par la cliente au lieu de « You » ;
+  titres en anglais (« Next steps »). Sur un Pixel 6a, il avait écrit tout en anglais.
+- **LFM3 1.7B** : sur l'appel, une décision inventée (« Choix retenu : 33 000 € ») et la correction 6 → 4 caméras
+  ratée ; avec le prompt court des petits modèles, un devis à 45 500 € au lieu de 48 500 €. Le plus rapide à écrire.
+
+Les indices publics ne départagent pas ces modèles : Artificial Analysis leur donne des scores voisins (6 pour Gemma 4
+E2B sans raisonnement, 7 pour Ministral 3 3B, 6 pour LFM3 1.7B en raisonnant), et Liquid AI annonce pour LFM3 un
+meilleur suivi d'instructions que Gemma 4 E4B (IFEval 96,7 contre 90,0). Aucun ne mesure des notes de réunion en
+français ni la fidélité aux faits, ce qui compte ici.
+
+## Échelle retenue (Réglages › Modèles d'IA › Notes)
+
+| Niveau affiché | Modèle | Puissance | Mémoire conseillée |
+|---|---|---|---|
+| Avancé | Gemma 4 E4B | 5 | 12 Go |
+| Équilibré | Gemma 4 E2B | 4 | 6 Go |
+| Détaillé | Ministral 3 3B | 3 | 8 Go |
+| Compact | Qwen3 1.7B | 2 | — |
+| Rapide | LFM3 1.7B | 2 | 4 Go |
+
+Le choix automatique ne change pas (Gemma 4 E4B, E2B ou Qwen3 selon la mémoire). LFM3 n'est pas proposé d'office :
+il invente plus que Qwen3, et sa licence (LFM Open License v1.0) ne couvre l'usage commercial que pour les
+organisations de moins de 10 millions de dollars de chiffre d'affaires annuel. Ministral 3 3B demande 8 Go : ses
+2,15 Go de poids sont tous en mémoire, plus environ 0,9 Go de cache à 8 000 jetons.
+
+## Refaire la mesure
+
+Ajouter le modèle à `tools/model-check/models.txt` (le workflow donne URL, taille, SHA-256 et format de conversation),
+régénérer `tools/model-check/prompts/` avec `NotesWriter` et `ChatFormat`, pousser : le workflow écrit les notes de
+chaque modèle et ses vitesses dans son journal.
