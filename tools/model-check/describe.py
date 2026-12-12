@@ -77,6 +77,8 @@ def main():
         print("MODEL " + json.dumps(info, ensure_ascii=False))
         print("TEMPLATE " + name + "\n" + (field(r, "tokenizer.chat_template") or "(none)") + "\nEND TEMPLATE")
         sys.stdout.flush()
+        del r
+        os.remove(path)  # the runner's disk doesn't hold them all; generate.py downloads again what it runs
 
 
 if __name__ == "__main__":
