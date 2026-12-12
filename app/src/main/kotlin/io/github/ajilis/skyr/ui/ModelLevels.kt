@@ -39,7 +39,7 @@ fun levelOf(model: ModelEntry): ModelLevel = when {
     // meetings with known facts, Skyr's own prompts), not their makers' benchmarks
     model.id == "lfm3-1.7b" -> ModelLevel(R.string.level_fast, 2)
     model.id == "qwen3-1.7b" -> ModelLevel(R.string.level_compact, 2)
-    model.id == "ministral-3-3b" -> ModelLevel(R.string.level_detailed, 3)
+    model.id == "ministral-3-3b" -> ModelLevel(R.string.level_detailed, 4)
     model.id == "gemma-4-e2b" -> ModelLevel(R.string.level_balanced, 4)
     model.id == "gemma-4-e4b" -> ModelLevel(R.string.level_advanced, 5)
     else -> ModelLevel(R.string.level_light, null)

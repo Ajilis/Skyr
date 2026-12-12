@@ -90,7 +90,8 @@ object ChatFormat {
     /** Ministral 3's scene: what Skyr asks of it, in every language (the prompts say which to write in) */
     const val MISTRAL_SYSTEM =
         "You help a person with their meetings: you write notes and documents from what was said, and answer their " +
-            "questions about it. Use only what you are given, never invent, and write in the language asked."
+            "questions about it. Use only what you are given, never invent, and write in the language asked. Write " +
+            "dates as they were said: never add a year that wasn't said."
 }
 
 /**

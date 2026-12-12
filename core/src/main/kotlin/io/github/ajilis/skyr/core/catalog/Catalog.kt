@@ -76,8 +76,8 @@ object ModelPicker {
 
     /**
      * The RAM each notes model needs, the ones the picker never chooses too: Settings warns below it. Ministral 3 3B
-     * is a plain 3.4B model, with no part left on storage like Gemma 4's "E" models: 2.15 GB of weights and about
-     * 0.9 GB of cache at 8k tokens. LFM3 1.7B is 1.05 GB and keeps little cache (most of its layers aren't attention).
+     * is a plain 3.4B model, with no part left on storage like Gemma 4's "E" models: 3.65 GB of weights in 8 bits
+     * (the 4-bit file made twice the mistakes, docs/notes-models.md) and about 0.9 GB of cache at 8k tokens. LFM3 1.7B is 1.05 GB and keeps little cache (most of its layers aren't attention).
      */
     val NOTES_MIN_RAM: Map<String, Double> = NOTES_TIERS.associate { (ram, id) -> id to ram } +
         mapOf("ministral-3-3b" to 8.0, "lfm3-1.7b" to 4.0)

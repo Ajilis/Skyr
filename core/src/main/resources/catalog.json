@@ -89,13 +89,13 @@
       "role": "notes",
       "name": "Ministral 3 3B",
       "license": "Apache-2.0",
-      "url": "https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-GGUF/resolve/eb599d408350ea2bb60452cb86be7c7b2fc28227/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf",
-      "sha256": "9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8",
-      "bytes": 2147023008,
+      "url": "https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-GGUF/resolve/eb599d408350ea2bb60452cb86be7c7b2fc28227/Ministral-3-3B-Instruct-2512-Q8_0.gguf",
+      "sha256": "8c2b72eb5861304fcfd5e82f1eddd6efa4115737f4239fd216a028a8852413ef",
+      "bytes": 3652204704,
       "contextMax": 131072,
       "agentScore": 4,
       "chatScore": 4,
-      "sizeGB": 2.15
+      "sizeGB": 3.65
     },
     {
       "id": "qwen3-1.7b",
