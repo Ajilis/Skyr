@@ -1,0 +1,34 @@
+# Checks the notes models listed in tools/model-check/models.txt: exact size, SHA-256 and what each GGUF says about
+# itself (inspect.py), then, when tools/model-check/prompts/ holds prompts, has llama.cpp (the pinned submodule,
+# Skyr's own version) write each model's answer to them (generate.py). On demand, or when the tool changes.
+name: Model check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/model-check/**"
+      - ".github/workflows/model-check.yml"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install gguf==0.17.1
+      - name: Inspect the models
+        run: python3 tools/model-check/inspect.py
+      - name: Build llama.cpp
+        if: hashFiles('tools/model-check/prompts/*.json') != ''
+        run: |
+          cmake -S third_party/llama.cpp -B /tmp/llama -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_TESTS=OFF
+          cmake --build /tmp/llama --target llama-completion -j 4
+      - name: Write the answers
+        if: hashFiles('tools/model-check/prompts/*.json') != ''
+        run: python3 tools/model-check/generate.py /tmp/llama/bin/llama-completion
