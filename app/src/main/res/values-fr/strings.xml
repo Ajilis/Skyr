@@ -378,7 +378,7 @@
     <string name="chip_in_use">En service</string>
     <string name="chip_recommended">Recommandé</string>
     <string name="chip_for_meetings">Pour vos réunions</string>
-    <string name="notes_power_help">Plus un modèle est puissant, mieux il rédige, mais plus il est lourd et lent.</string>
+    <string name="notes_power_help">Plus un modèle est puissant, mieux il rédige ; le plus souvent, il est aussi plus lourd et plus lent.</string>
     <string name="after_transcription">Après chaque transcription</string>
     <string name="after_transcription_help">Ce que Skyr fait seul, sans rien vous demander.</string>
     <string name="voices_switch">Séparer les voix</string>

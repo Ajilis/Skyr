@@ -376,7 +376,7 @@
     <string name="chip_in_use">In use</string>
     <string name="chip_recommended">Recommended</string>
     <string name="chip_for_meetings">For your meetings</string>
-    <string name="notes_power_help">The more powerful a model, the better it writes, but the heavier and slower it is.</string>
+    <string name="notes_power_help">The more powerful a model, the better it writes; most often, the heavier and slower it is too.</string>
     <string name="after_transcription">After each transcription</string>
     <string name="after_transcription_help">What Skyr does by itself, without asking.</string>
     <string name="voices_switch">Tell voices apart</string>
