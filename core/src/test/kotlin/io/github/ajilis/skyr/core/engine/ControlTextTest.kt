@@ -107,6 +107,8 @@ class ControlTextTest {
             lfm.joinToString("") { it.text },
         )
         assertEquals(listOf("Notes ?", "## Notes", "Un titre ?"), lfm.filter { !it.special }.map { it.text })
+        assertEquals(lfm, ChatFormat.parts("lfm2moe", listOf("Notes ?", "## Notes", "Un titre ?")))
+        assertEquals(80, Sampling.forArchitecture("lfm2moe").topK)
         assertEquals(0.1f, Sampling.forArchitecture("lfm3").temperature)
         assertEquals(1.1f, Sampling.forArchitecture("lfm3").repeatPenalty)
     }

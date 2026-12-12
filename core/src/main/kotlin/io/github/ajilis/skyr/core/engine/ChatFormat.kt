@@ -36,7 +36,9 @@ object ChatFormat {
                 }
                 special("<|turn>model\n")
             }
-            LFM3 -> {
+            // LFM2.5's MoE has LFM3's ChatML; its template has no switch for reasoning, so its thought is given empty
+            // the same way (tools/model-check compares it with and without)
+            LFM3, LFM2MOE -> {
                 special("<|startoftext|>")
                 turns.forEachIndexed { i, text ->
                     if (i % 2 == 0) special("<|im_start|>user\n") else special("<|im_start|>assistant\n$NO_THOUGHT")
@@ -79,6 +81,7 @@ object ChatFormat {
     const val GEMMA4 = "gemma4"
     const val QWEN3 = "qwen3"
     const val LFM3 = "lfm3"
+    const val LFM2MOE = "lfm2moe"
     const val MISTRAL3 = "mistral3"
 
     /** LFM3's thought, given empty: no reasoning before the answer */
@@ -111,12 +114,15 @@ data class Sampling(
         private val GEMMA4 = Sampling(temperature = 1f, topP = 0.95f, topK = 64)
         /** Liquid's "general" preset for LFM3: temperature 0.1, top-k 50, repetition penalty 1.1 */
         private val LFM3 = Sampling(temperature = 0.1f, topP = 1f, topK = 50, repeatPenalty = 1.1f)
+        /** what Liquid's model page runs LFM2.5-8B-A1B with: temperature 0.2, top-k 80, repetition penalty 1.05 */
+        private val LFM2MOE = Sampling(temperature = 0.2f, topP = 1f, topK = 80, repeatPenalty = 1.05f)
         /** Mistral asks for a temperature below 0.1 in production */
         private val MISTRAL3 = Sampling(temperature = 0.07f, topP = 0.95f, topK = 0)
 
         fun forArchitecture(architecture: String): Sampling = when (architecture) {
             ChatFormat.GEMMA4 -> GEMMA4
             ChatFormat.LFM3 -> LFM3
+            ChatFormat.LFM2MOE -> LFM2MOE
             ChatFormat.MISTRAL3 -> MISTRAL3
             else -> QWEN
         }
