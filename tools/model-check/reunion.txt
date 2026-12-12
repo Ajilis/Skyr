@@ -1,0 +1,44 @@
+00:00 Claire Martin: Bon, on commence. Merci à tous les deux. L'objet de ce point, c'est le projet de contrôle d'accès pour l'Hôpital Saint-Joseph. Je voudrais qu'on sorte d'ici avec une date de mise en service, un budget validé et la liste de ce que chacun fait.
+00:22 Marc Dubois: Oui. Alors côté client, j'ai eu le directeur des services techniques, monsieur Perrin, mardi au téléphone. Ils veulent démarrer par deux bâtiments, le A et le C, les urgences et la pharmacie. Le bâtiment B viendra plus tard, sans doute en 2028.
+00:48 Claire Martin: D'accord, donc un pilote sur deux bâtiments. Combien de portes au total ?
+00:55 Sophie Laurent: Sur le relevé que j'ai fait en novembre, il y a trente-quatre portes contrôlées. Vingt et une dans le bâtiment A, treize dans le C. Et sur ces trente-quatre, six sont des portes coupe-feu qui demandent des ventouses spécifiques.
+01:20 Marc Dubois: Et ils veulent cent vingt badges au départ, pour le personnel des urgences et de la pharmacie, avec la possibilité d'en ajouter.
+01:32 Claire Martin: Cent vingt badges. Marc, le budget, on en est où ?
+01:38 Marc Dubois: Le premier devis était à cinquante-deux mille euros hors taxes. Monsieur Perrin m'a dit clairement que leur enveloppe est de cinquante mille maximum. J'ai retravaillé, en retirant l'intégration avec la vidéosurveillance et en passant sur des lecteurs standard pour les portes intérieures, on arrive à quarante-huit mille cinq cents euros hors taxes.
+02:05 Claire Martin: Quarante-huit mille cinq cents. Sophie, ça te va techniquement de retirer la vidéo ?
+02:12 Sophie Laurent: Pour le pilote, oui. Par contre il faut qu'on prévoie le câblage pour la vidéo dès maintenant, sinon on refera des travaux plus tard. Ça ajoute peut-être une journée de pose, mais ça reste dans le budget de Marc si on prend sur la marge de main-d'œuvre.
+02:35 Marc Dubois: Oui, j'ai gardé deux jours de marge, donc une journée pour le pré-câblage, c'est jouable.
+02:44 Claire Martin: Très bien. Donc on valide le devis à quarante-huit mille cinq cents euros hors taxes, sans la vidéosurveillance, avec le pré-câblage inclus. La vidéo, on la propose en option pour une deuxième phase. Tout le monde est d'accord ?
+02:58 Sophie Laurent: D'accord.
+03:00 Marc Dubois: D'accord pour moi.
+03:03 Claire Martin: Parfait. Maintenant le calendrier. Le client voulait une mise en service quand, Marc ?
+03:10 Marc Dubois: Ils voulaient fin février, pour leur audit de sécurité qui est le 23 mars.
+03:18 Sophie Laurent: Fin février, ça me paraît très juste. Il y a un point qui m'inquiète sur le bâtiment C. Les faux plafonds sont anciens et il y a un diagnostic amiante à faire avant qu'on perce quoi que ce soit. Tant qu'on n'a pas ce diagnostic, je ne peux pas engager mes équipes là-bas.
+03:42 Claire Martin: Qui doit faire ce diagnostic ?
+03:46 Sophie Laurent: C'est à l'hôpital de le commander, c'est le maître d'ouvrage. Et d'après ce que je sais, il faut compter trois semaines pour avoir les résultats.
+04:00 Marc Dubois: Je peux appeler monsieur Perrin pour qu'il le lance tout de suite, avant les fêtes.
+04:06 Claire Martin: Oui, fais-le, c'est prioritaire. Alors, en tenant compte des trois semaines de diagnostic et des congés, je propose qu'on vise une mise en service le 16 mars. Ça laisse une semaine avant l'audit du 23 mars. Sophie, c'est réaliste ?
+04:25 Sophie Laurent: Le 16 mars, oui, à condition que le diagnostic amiante soit lancé avant le 21 décembre. Si c'est plus tard, on décale tout.
+04:35 Claire Martin: OK. Donc mise en service le 16 mars, sous réserve que le diagnostic soit commandé avant le 21 décembre. On commence par le bâtiment A en janvier, et le C dès qu'on a le feu vert amiante.
+04:52 Sophie Laurent: Et j'aimerais faire une visite technique sur place le 7 janvier, avec l'électricien de l'hôpital, pour valider les passages de câbles et les six portes coupe-feu.
+05:05 Claire Martin: Le 7 janvier, noté. Marc, tu peux prévenir le client pour la visite ?
+05:10 Marc Dubois: Oui, je leur envoie une invitation. Je mets aussi le responsable sécurité, monsieur Haddad, parce que c'est lui qui gère les badges.
+05:22 Claire Martin: Bonne idée. Autre sujet, la formation. Qui forme les agents d'accueil à l'outil de gestion des badges ?
+05:30 Sophie Laurent: Normalement c'est nous, une demi-journée sur site. Je propose de la faire la semaine de la mise en service, donc la semaine du 16 mars.
+05:40 Marc Dubois: Le client a demandé si on pouvait faire deux sessions, parce qu'ils ont des équipes de jour et de nuit.
+05:48 Claire Martin: Deux sessions d'une demi-journée, ça te va Sophie ?
+05:52 Sophie Laurent: Oui, mais il faut que ce soit chiffré. Ce n'est pas dans le devis actuel.
+05:58 Marc Dubois: Je l'ajoute comme ligne séparée. Une demi-journée supplémentaire, c'est six cents euros hors taxes. Je pense qu'ils accepteront.
+06:10 Claire Martin: D'accord, mais on garde le devis principal à quarante-huit mille cinq cents, et la deuxième session de formation en option à six cents euros. Marc, tu envoies le devis révisé quand ?
+06:22 Marc Dubois: Je peux l'envoyer vendredi, le 18 décembre.
+06:27 Claire Martin: Parfait, vendredi 18 décembre. Sophie, de ton côté, il me faudrait la liste du matériel à commander, parce que les ventouses coupe-feu ont des délais.
+06:38 Sophie Laurent: Les ventouses, c'est six semaines de délai chez le fournisseur. Donc il faut commander au plus tard début janvier. Je t'envoie la liste lundi prochain.
+06:50 Claire Martin: Lundi 21 décembre, donc. Et moi je m'occupe du planning détaillé et je le partage avec vous deux avant la fin de l'année.
+07:02 Marc Dubois: Une question encore. Le client a parlé d'une application mobile pour ouvrir les portes avec le téléphone. On en parle maintenant ?
+07:10 Claire Martin: Non, on ne l'a pas chiffrée et ce n'est pas dans le périmètre du pilote. On la note comme sujet ouvert pour la phase deux, avec la vidéosurveillance.
+07:20 Sophie Laurent: D'accord. Par contre il faudra vérifier que les lecteurs qu'on pose sont compatibles avec les badges mobiles, pour ne pas tout changer en phase deux.
+07:30 Marc Dubois: Je pose la question au fournisseur et je reviens vers vous.
+07:35 Claire Martin: Merci. Je récapitule rapidement. Pilote sur les bâtiments A et C, trente-quatre portes dont six coupe-feu, cent vingt badges. Devis à quarante-huit mille cinq cents euros hors taxes sans vidéo, avec pré-câblage. Mise en service le 16 mars si le diagnostic amiante est lancé avant le 21 décembre. Ça vous va ?
+07:58 Marc Dubois: C'est bon pour moi.
+08:00 Sophie Laurent: Oui. Juste, pense à noter que le bâtiment B n'est pas concerné, pour éviter toute confusion avec le client.
+08:08 Claire Martin: Exact, bâtiment B hors périmètre. Merci à vous deux, on se refait un point le 8 janvier, après la visite technique.

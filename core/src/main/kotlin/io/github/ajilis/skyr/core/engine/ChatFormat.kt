@@ -10,6 +10,12 @@ data class PromptPart(val text: String, val special: Boolean)
  * How each model family wants a conversation written, as node-llama-cpp writes it for Yogurt: Gemma 4 with its
  * reasoning off (Gemma4ChatWrapper({ reasoning: false })), Qwen3 in ChatML with an empty thought (what Yogurt's
  * thinking budget of 0 amounts to). No system message: Yogurt's notes send none.
+ *
+ * Two more, written as their own chat templates write them (read from the GGUF files by tools/model-check):
+ * LFM3 in ChatML after its start token (its tokenizer doesn't add it), every answer opened by an empty thought, which
+ * is how the template turns reasoning off (enable_thinking=False); Ministral 3 in Mistral's [INST] format, with a
+ * short system prompt of our own in place of its default one (Le Chat's, which asks to use tools and to question the
+ * person back), since Mistral asks for one that sets the scene.
  */
 object ChatFormat {
     /**
@@ -30,6 +36,31 @@ object ChatFormat {
                 }
                 special("<|turn>model\n")
             }
+            LFM3 -> {
+                special("<|startoftext|>")
+                turns.forEachIndexed { i, text ->
+                    if (i % 2 == 0) special("<|im_start|>user\n") else special("<|im_start|>assistant\n$NO_THOUGHT")
+                    words(text)
+                    special("<|im_end|>\n")
+                }
+                special("<|im_start|>assistant\n$NO_THOUGHT")
+            }
+            MISTRAL3 -> {
+                // the start token is the tokenizer's own (add_bos)
+                special("[SYSTEM_PROMPT]")
+                words(MISTRAL_SYSTEM)
+                special("[/SYSTEM_PROMPT]")
+                turns.forEachIndexed { i, text ->
+                    if (i % 2 == 0) {
+                        special("[INST]")
+                        words(text)
+                        special("[/INST]")
+                    } else {
+                        words(text)
+                        special("</s>")
+                    }
+                }
+            }
             else -> {
                 // ChatML: Qwen and most others
                 turns.forEachIndexed { i, text ->
@@ -47,6 +78,16 @@ object ChatFormat {
 
     const val GEMMA4 = "gemma4"
     const val QWEN3 = "qwen3"
+    const val LFM3 = "lfm3"
+    const val MISTRAL3 = "mistral3"
+
+    /** LFM3's thought, given empty: no reasoning before the answer */
+    private const val NO_THOUGHT = "<think></think>"
+
+    /** Ministral 3's scene: what Skyr asks of it, in every language (the prompts say which to write in) */
+    const val MISTRAL_SYSTEM =
+        "You help a person with their meetings: you write notes and documents from what was said, and answer their " +
+            "questions about it. Use only what you are given, never invent, and write in the language asked."
 }
 
 /**
@@ -68,7 +109,16 @@ data class Sampling(
         /** Qwen's settings, also the careful choice for anything unknown */
         private val QWEN = Sampling(temperature = 0.6f, topP = 0.95f, topK = 20)
         private val GEMMA4 = Sampling(temperature = 1f, topP = 0.95f, topK = 64)
+        /** Liquid's "general" preset for LFM3: temperature 0.1, top-k 50, repetition penalty 1.1 */
+        private val LFM3 = Sampling(temperature = 0.1f, topP = 1f, topK = 50, repeatPenalty = 1.1f)
+        /** Mistral asks for a temperature below 0.1 in production */
+        private val MISTRAL3 = Sampling(temperature = 0.07f, topP = 0.95f, topK = 0)
 
-        fun forArchitecture(architecture: String): Sampling = if (architecture == ChatFormat.GEMMA4) GEMMA4 else QWEN
+        fun forArchitecture(architecture: String): Sampling = when (architecture) {
+            ChatFormat.GEMMA4 -> GEMMA4
+            ChatFormat.LFM3 -> LFM3
+            ChatFormat.MISTRAL3 -> MISTRAL3
+            else -> QWEN
+        }
     }
 }
