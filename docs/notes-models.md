@@ -92,6 +92,33 @@ identiques à celles des passages précédents.
   (le comité du 8 janvier, la vérification des alarmes Arcan).
 - Les trois remettent à « You » le planning de Claire, comme Gemma 4 E4B.
 
+## Écarté : Luciole (LINAGORA, OpenLLM-France)
+
+La famille de modèles français ouverts (Apache 2.0), version Instruct 1.1 : 1B (Transformer, `nemotron`) et 8B
+(hybride Mamba/Transformer, `nemotron_h`) ; le 23B est trop gros pour un téléphone. Son propre message système et
+l'échantillonnage de son Modelfile (température 0,2, top-k 20, top-p 0,95, min-p 0,1). Qwen3 1.7B et Gemma 4 E2B ont
+tourné sur la même machine (E2B : 84 s pour la réunion).
+
+| Modèle | Fichier | Erreurs (réunion + appel) | Temps, réunion | Écriture | Lecture |
+|---|---|---|---|---|---|
+| Luciole 1B, 4 bits (Q4_K_M) | 1,02 Go | 18 environ (10 + 8) | 119 s | 0,86 × | 0,62 × |
+| Luciole 1B, 8 bits (Q8_0) | 1,68 Go | 15 et plus (7 + 8), appel coupé | 92 s | 0,74 × | 0,49 × |
+| Luciole 8B, 4 bits (Q4_K_M) | 4,96 Go | 6 (4 + 2) | 336 s | 0,34 × | 0,10 × |
+
+- **Luciole 1B** invente : Géodis devient un fournisseur, un devis à 48 200 €, une visite le 14 janvier, des années
+  (« octobre 2024 », « 15 février 2025 »), « 4 caméras par quai ». En 8 bits, les notes de l'appel tournent en boucle
+  jusqu'à la limite de longueur. Inutilisable pour des notes, au-dessous de Qwen3 1.7B et de LFM3 1.7B.
+- **Luciole 8B** écrit des notes complètes et en bon français, mais avec 6 erreurs (une année inventée, « 2025 », des
+  prix par session, une marge de 4 jours) ; il lit la transcription dix fois moins vite que Gemma 4 E2B et pèse
+  autant que Gemma 4 E4B, plus fidèle et deux fois plus rapide.
+- Sa fiche le dit elle-même : l'entraînement à suivre des consignes s'est fait presque entièrement en anglais, et le
+  modèle hallucine facilement. Une prochaine version plus française pourra être remesurée (`ChatFormat` garde son
+  format).
+
+Les notes varient d'une machine à l'autre (de petits écarts de calcul font diverger le texte) : sur ce passage, Gemma 4
+E2B a écrit d'autres notes, avec environ 3 erreurs au lieu de 4. Les comptes sont donc des ordres de grandeur, mais le
+classement tient.
+
 ## Échelle retenue (Réglages › Modèles d'IA › Notes)
 
 | Niveau affiché | Modèle | Puissance | Mémoire conseillée |

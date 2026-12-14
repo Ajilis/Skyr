@@ -88,7 +88,10 @@ object ChatFormat {
     const val LFM3 = "lfm3"
     const val LFM2MOE = "lfm2moe"
     const val MISTRAL3 = "mistral3"
-    /** Luciole 1B and 8B (OpenLLM-France); NVIDIA's own Nemotron models have another format, and aren't in the catalog */
+    /**
+     * Luciole 1B and 8B (OpenLLM-France), only for tools/model-check: measured and not in the catalog
+     * (docs/notes-models.md). NVIDIA's own Nemotron models have another format.
+     */
     const val NEMOTRON = "nemotron"
     const val NEMOTRON_H = "nemotron_h"
 
