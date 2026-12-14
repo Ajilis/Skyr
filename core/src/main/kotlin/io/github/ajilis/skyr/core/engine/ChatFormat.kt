@@ -64,7 +64,12 @@ object ChatFormat {
                 }
             }
             else -> {
-                // ChatML: Qwen and most others
+                // ChatML: Qwen and most others. Luciole's template always opens with a system turn, its own by default
+                if (architecture == NEMOTRON || architecture == NEMOTRON_H) {
+                    special("<|im_start|>system\n")
+                    words(LUCIOLE_SYSTEM)
+                    special("<|im_end|>\n")
+                }
                 turns.forEachIndexed { i, text ->
                     special(if (i % 2 == 0) "<|im_start|>user\n" else "<|im_start|>assistant\n")
                     words(text)
@@ -83,6 +88,12 @@ object ChatFormat {
     const val LFM3 = "lfm3"
     const val LFM2MOE = "lfm2moe"
     const val MISTRAL3 = "mistral3"
+    /** Luciole 1B and 8B (OpenLLM-France); NVIDIA's own Nemotron models have another format, and aren't in the catalog */
+    const val NEMOTRON = "nemotron"
+    const val NEMOTRON_H = "nemotron_h"
+
+    /** the system turn Luciole's template puts when none is given */
+    private const val LUCIOLE_SYSTEM = "You are a helpful AI assistant named Luciole, trained by LINAGORA and OpenLLM France."
 
     /** LFM3's thought, given empty: no reasoning before the answer */
     private const val NO_THOUGHT = "<think></think>"
@@ -119,12 +130,15 @@ data class Sampling(
         private val LFM2MOE = Sampling(temperature = 0.2f, topP = 1f, topK = 80, repeatPenalty = 1.05f)
         /** Mistral asks for a temperature below 0.1 in production */
         private val MISTRAL3 = Sampling(temperature = 0.07f, topP = 0.95f, topK = 0)
+        /** Luciole's Modelfile: temperature 0.2, top-k 20, top-p 0.95, min-p 0.1 */
+        private val LUCIOLE = Sampling(temperature = 0.2f, topP = 0.95f, topK = 20, minP = 0.1f)
 
         fun forArchitecture(architecture: String): Sampling = when (architecture) {
             ChatFormat.GEMMA4 -> GEMMA4
             ChatFormat.LFM3 -> LFM3
             ChatFormat.LFM2MOE -> LFM2MOE
             ChatFormat.MISTRAL3 -> MISTRAL3
+            ChatFormat.NEMOTRON, ChatFormat.NEMOTRON_H -> LUCIOLE
             else -> QWEN
         }
     }

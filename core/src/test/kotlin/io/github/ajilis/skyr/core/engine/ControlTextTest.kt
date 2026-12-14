@@ -113,6 +113,17 @@ class ControlTextTest {
         assertEquals(1.1f, Sampling.forArchitecture("lfm3").repeatPenalty)
     }
 
+    @Test fun `Luciole opens with its own system turn, then ChatML`() {
+        val luciole = ChatFormat.parts("nemotron_h", listOf("Notes ?"))
+        assertEquals(
+            "<|im_start|>system\nYou are a helpful AI assistant named Luciole, trained by LINAGORA and OpenLLM France.<|im_end|>\n" +
+                "<|im_start|>user\nNotes ?<|im_end|>\n<|im_start|>assistant\n",
+            luciole.joinToString("") { it.text },
+        )
+        assertEquals(luciole, ChatFormat.parts("nemotron", listOf("Notes ?")))
+        assertEquals(0.1f, Sampling.forArchitecture("nemotron").minP)
+    }
+
     @Test fun `Ministral 3 gets a short system prompt of Skyr's, not Le Chat's, and the start token from the tokenizer`() {
         val mistral = ChatFormat.parts("mistral3", listOf("Notes ?", "## Notes", "Un titre ?"))
         val text = mistral.joinToString("") { it.text }
