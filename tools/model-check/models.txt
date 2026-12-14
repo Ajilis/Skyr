@@ -1,6 +1,8 @@
 # repo file: the notes models checked by describe.py (and compared by generate.py)
+# in the catalog
 LiquidAI/LFM3-1.7B-GGUF LFM3-1.7B-QAD-Q4_0.gguf
-mistralai/Ministral-3-3B-Instruct-2512-GGUF Ministral-3-3B-Instruct-2512-Q4_K_M.gguf
 mistralai/Ministral-3-3B-Instruct-2512-GGUF Ministral-3-3B-Instruct-2512-Q8_0.gguf
-bartowski/mistralai_Ministral-3-8B-Instruct-2512-GGUF mistralai_Ministral-3-8B-Instruct-2512-Q4_0.gguf
-bartowski/mistralai_Ministral-3-8B-Instruct-2512-GGUF mistralai_Ministral-3-8B-Instruct-2512-IQ3_M.gguf
+# being checked
+OpenLLM-France/Luciole-1B-Instruct-1.1-GGUF Luciole-1B-Instruct-1.1-Q4_K_M.gguf
+OpenLLM-France/Luciole-1B-Instruct-1.1-GGUF Luciole-1B-Instruct-1.1-Q8_0.gguf
+OpenLLM-France/Luciole-8B-Instruct-1.1-GGUF Luciole-8B-Instruct-1.1-Q4_K_M.gguf
